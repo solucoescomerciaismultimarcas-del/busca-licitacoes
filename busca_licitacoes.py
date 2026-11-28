@@ -2209,7 +2209,11 @@ async function paginaGastos() {
   alvo.querySelector("#g-q").addEventListener("input", (e) => {
     clearTimeout(esperaG);
     const q = e.target.value.trim();
-    if (sem_acentoLen(q) < 4) return;
+    if (sem_acentoLen(q) < 4) {  // apagou a palavra: limpa o resultado para começar de novo
+      pedidoG++; res.innerHTML = "";
+      if (!q) history.replaceState(null, "", "/gastos");
+      return;
+    }
     esperaG = setTimeout(() => { history.replaceState(null, "", "/gastos?q=" + encodeURIComponent(q)); mostrar(q); }, 1200);
   });
   alvo.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(esperaG); const q = alvo.querySelector("#g-q").value.trim(); if (q) { history.replaceState(null, "", "/gastos?q=" + encodeURIComponent(q)); mostrar(q); } });
