@@ -679,6 +679,18 @@ SINONIMOS = {"geriatrica": "adulto", "geriatrico": "adulto", "infantil": "infant
              "celular": "smartphone", "a4": "a4"}
 
 
+# na descrição das compras, algumas palavras aparecem como medida ou outro nome
+ALTERNATIVAS = {"casal": ["casal", "1,38", "138 x", "1.38"], "queen": ["queen", "1,58"], "king": ["king", "1,93"],
+                "solteiro": ["solteiro", "0,88", "0,78"]}
+
+
+PALAVRAS_VAZIAS = {"de", "da", "do", "das", "dos", "para", "pra", "com", "sem", "e", "em", "a", "o", "as", "os", "um", "uma", "tipo"}
+
+
+def _palavras(texto):
+    return [SINONIMOS.get(_raiz(p), _raiz(p)) for p in sem_acento(texto).split() if p not in PALAVRAS_VAZIAS]
+
+
 def _raiz(p):
     """Tira o plural simples, para "fraldas geriátricas" achar "fralda geriátrica"."""
     if len(p) > 4 and p.endswith("oes"):
@@ -693,22 +705,24 @@ def _raiz(p):
 def procurar_pdm(texto):
     """Produtos do catálogo cujo nome tem as palavras digitadas. Se nenhum nome tiver todas,
     tenta com menos palavras (as que sobram filtram a descrição de cada compra)."""
-    palavras = [SINONIMOS.get(_raiz(p), _raiz(p)) for p in sem_acento(texto).split()]
+    palavras = _palavras(texto)
     iguais = [cod for cod, _, sa in lista_pdm() if sa == " ".join(palavras)]
     if iguais:  # o nome digitado é exatamente um produto do catálogo: usa só ele
         return iguais
     for k in range(len(palavras), 0, -1):
         achados = [(0 if sa.startswith(" ".join(palavras[:k])) else 1, cod) for cod, nome, sa in lista_pdm()
-                   if all(p in sa.split() or (len(p) >= 4 and p in sa) or any(w.startswith(p) for w in sa.split()) for p in palavras[:k])]
+                   if all(p in sa.split() or (len(p) >= 6 and p in sa) or (len(p) >= 5 and any(w.startswith(p) for w in sa.split())) for p in palavras[:k])]
         if achados:
             achados.sort()
+            if achados[0][0] == 0:  # há produtos cujo nome começa com a palavra: usa só eles (cama, não "lençol cama")
+                achados = [a for a in achados if a[0] == 0]
             return [c for _, c in achados[:25]]
     return []
 
 
 def gasto_pdm(texto):
     """Compras registradas para os produtos com as palavras digitadas, já somadas para os gráficos."""
-    palavras = [SINONIMOS.get(_raiz(p), _raiz(p)) for p in sem_acento(texto).split()]
+    palavras = _palavras(texto)
     if not palavras or len(" ".join(palavras)) < 3:
         raise ValueError("Digite o nome do produto.")
     codigos = [str(c) for c in procurar_pdm(texto)]
@@ -757,7 +771,7 @@ def gasto_pdm(texto):
         total = qtd_total = total_geral = 0.0
         for r in linhas:
             desc = sem_acento(r.get("descricaoItem") or "")
-            if not all(p in desc for p in palavras_desc):
+            if not all(any(alt in desc for alt in ALTERNATIVAS.get(p, [p])) for p in palavras_desc):
                 continue
             q, pu = float(r.get("quantidade") or 0), float(r.get("precoUnitario") or 0)
             v = q * pu
