@@ -1189,7 +1189,10 @@ tr.escolhido td{background:var(--gold-soft)}
 .g-ano{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
 .g-ano i{display:block;width:100%;max-width:64px;background:var(--gold);border-radius:6px 6px 2px 2px;min-height:2px}
 .g-ano small{font:600 11px var(--mono);color:var(--muted);white-space:nowrap}.g-ano span{font:700 12px var(--font)}
-.g-dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.g-dois{grid-template-columns:1fr}}
+.g-dois{display:grid;grid-template-columns:minmax(260px,1fr) 2.2fr;gap:16px}
+.g-uf .g-lin{grid-template-columns:34px 1fr auto}
+.g-org .g-lin{grid-template-columns:minmax(200px,62%) 1fr auto}
+@media (max-width:800px){.g-org .g-lin{grid-template-columns:minmax(0,58%) 1fr auto}}@media(max-width:800px){.g-dois{grid-template-columns:1fr}}
 .g-nota{font-size:12.5px;color:var(--muted)}
 #g-res td:last-child,#g-res td:nth-last-child(2){white-space:nowrap}
 @media (max-width:560px){.top .aba-op+.conta{margin-left:auto;width:auto}}
@@ -2178,8 +2181,8 @@ async function paginaGastos() {
       </div>
       <section class="secao"><h3>Por ano</h3><div class="g-anos">${d.anos.map(([a, v]) => `<div class="g-ano"><small>${brlCurto(v)}</small><i style="height:${Math.max(1, v / maxA * 100)}%"></i><span>${a}</span></div>`).join("")}</div></section>
       <div class="g-dois">
-        <section class="secao"><h3>Estados que mais compraram</h3><div class="g-barras">${d.ufs.slice(0, 10).map(([u, v]) => lin(u, v, maxU)).join("")}</div></section>
-        <section class="secao"><h3>Órgãos que mais compraram</h3><div class="g-barras">${d.orgaos.map((o) => lin(o.nome + " · " + o.uf, o.valor, maxO)).join("")}</div></section>
+        <section class="secao g-uf"><h3>Estados que mais compraram</h3><div class="g-barras">${d.ufs.slice(0, 10).map(([u, v]) => lin(u, v, maxU)).join("")}</div></section>
+        <section class="secao g-org"><h3>Órgãos que mais compraram</h3><div class="g-barras">${d.orgaos.map((o) => lin(new RegExp("\\b" + o.uf + "$").test(o.nome) ? o.nome : o.nome + " · " + o.uf, o.valor, maxO)).join("")}</div></section>
       </div>
       <section class="secao"><h3>Preço pago por modelo</h3><div class="tw"><table><thead><tr><th style="text-align:left">Descrição</th><th>Un.</th><th>Compras</th><th>Preço mais comum</th><th>Faixa de preço</th><th>Total</th></tr></thead><tbody>
         ${d.itens.map((i) => `<tr><td class="d">${esc(i.descricao)}<button type="button" class="copiar" data-t="${esc(i.descricao)}">📋 Copiar</button></td><td>${esc(i.unidade)}</td><td>${i.compras}</td><td><b>${brl(i.mediana)}</b></td><td>${brl(i.min)} a ${brl(i.max)}</td><td>${brlCurto(i.valor)}</td></tr>`).join("")}
