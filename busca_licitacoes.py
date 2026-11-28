@@ -987,7 +987,8 @@ button{font-family:inherit}
 .busca .q{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;padding:0 18px}
 .busca .q svg{color:var(--dim);flex:none}
 .busca input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 16px var(--font);padding:11px 0}
-.busca .q #limpa{flex:none;width:30px;height:30px;padding:0;border-radius:50%;background:transparent;color:var(--dim);font:400 24px/1 var(--font);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.busca .q #limpa{flex:none;align-self:center;width:30px;height:30px;padding:0;border-radius:50%;background:transparent;color:var(--dim);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.busca .q #limpa svg{display:block}
 .busca .q #limpa:hover{background:var(--surf2);color:var(--ink)}
 .busca .q #limpa[hidden]{display:none}
 .busca input::placeholder{color:var(--dim)}
@@ -1247,7 +1248,7 @@ footer{font-size:12px;color:var(--dim)}
   <form class="busca" id="f" autocomplete="off">
     <label class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" placeholder="O que sua empresa vende? Ex.: material de escritório" aria-label="Palavra-chave">
-      <button type="button" id="limpa" title="Apagar o texto" aria-label="Apagar o texto" hidden>&times;</button></label>
+      <button type="button" id="limpa" title="Apagar o texto" aria-label="Apagar o texto" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
     <select id="uf" aria-label="Estado"></select>
     <button id="bt" type="submit">Buscar</button>
   </form>
