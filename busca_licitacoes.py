@@ -1168,6 +1168,8 @@ tr.escolhido td{background:var(--gold-soft)}
 .aba-gasto+.aba-op{margin-left:10px}
 .top .aba-op+.conta{margin-left:14px}
 .conta+.aba-gasto{margin-left:12px}
+.g-tit{margin:0;display:flex;align-items:center;gap:12px}
+.g-ico{flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.g-ico svg{width:24px!important;height:24px!important}
 .g-busca{display:flex;gap:10px;flex-wrap:wrap}.g-busca input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font:500 15px var(--font)}
 .g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
 .g-chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -2152,7 +2154,7 @@ async function paginaGastos() {
   document.querySelector(".grade").after(alvo);
   document.title = "Gastos do governo · SigaLicita";
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 style="margin:0">📊 Quanto o governo comprou</h2><p class="g-nota" style="margin:4px 0 0">Digite um produto e veja quanto os órgãos compraram nos últimos 12 meses, quem mais compra e o preço pago.</p></div>
+    <div><h2 class="g-tit"><span class="g-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 17v-6"/><path d="M11 17V5"/><path d="M16 17v-9"/><path d="M21 17v-4" opacity=".55"/></svg></span>Quanto o governo comprou</h2><p class="g-nota" style="margin:4px 0 0">Digite um produto e veja quanto os órgãos compraram nos últimos 12 meses, quem mais compra e o preço pago.</p></div>
     <form class="g-busca" id="g-f"><input id="g-q" placeholder="Ex.: caneta esferográfica, ventilador, notebook" autocomplete="off"><button type="submit">Pesquisar</button></form>
     <div id="g-res" style="display:grid;gap:16px"></div>`;
   const res = alvo.querySelector("#g-res");
