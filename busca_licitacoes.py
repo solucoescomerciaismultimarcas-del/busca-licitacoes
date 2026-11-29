@@ -2594,7 +2594,7 @@ async function paginaMensagens() {
     const l = LIC.find((x) => x.id === sel);
     const ehDesc = (m) => m.tipo === "desclass" || /desclassific|inabilit/.test(semAc(m.texto));
     const minhas = l.msgs.filter((m) => m.paraMim).length, descs = l.msgs.filter(ehDesc).length;
-    const lista = l.msgs.slice().reverse().filter((m) => filtro === "todas" || (filtro === "mim" ? m.paraMim : ehDesc(m)));
+    const lista = l.msgs.slice().filter((m) => filtro === "todas" || (filtro === "mim" ? m.paraMim : ehDesc(m)));
     alvo.innerHTML = topo + `
       ${urg ? `<div class="mg-agora">⏱ <b class="t" data-fim="${urg.prazo.fim}">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b>${urg.prazo.item ? " · item " + esc(urg.prazo.item) : ""} · prazo pedido pelo pregoeiro</span></div>` : ""}
       <div class="mg"><div class="mg-lista">${LIC.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
