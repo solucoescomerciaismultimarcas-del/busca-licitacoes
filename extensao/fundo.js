@@ -35,7 +35,7 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
   if (m.tipo === "dados") { ler().then(responder); return true; }
   if (m.tipo === "diag") {
     chrome.storage.local.get({ diag: [] }, ({ diag }) => {
-      const chave = m.url.split("?")[0];
+      const chave = m.url.startsWith("WS ") ? m.url + "#" + (m.amostra || "").slice(0, 40) : m.url.split("?")[0];
       diag = diag.filter((x) => x.chave !== chave);
       diag.unshift({ chave, url: m.url, amostra: m.amostra, pagina: m.pagina });
       chrome.storage.local.set({ diag: diag.slice(0, 40) });

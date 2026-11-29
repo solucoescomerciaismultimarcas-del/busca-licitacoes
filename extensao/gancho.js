@@ -1,9 +1,9 @@
 // Roda dentro da página do Compras.gov.br e só LÊ o que a própria página recebe (mensagens, itens e dados da compra).
 (function () {
   const RE = [
-    [/\/comprasnet-mensagem\/api\/v\d+\/chat\/(\d{10,20})/, "mensagens"],
-    [/\/api\/public\/v\d+\/compras\/(\d{10,20})\/itens/, "itens"],
-    [/\/api\/public\/v\d+\/compras\/(\d{10,20})(?:\?|$)/, "compra"],
+    [/\/comprasnet-mensagem\/api\/v\d+\/(?:[a-z-]+\/)*chat\/(\d{10,20})/, "mensagens"],
+    [/\/api\/(?:public\/|[a-z-]+\/)*v\d+\/(?:[a-z-]+\/)*compras\/(\d{10,20})\/itens/, "itens"],
+    [/\/api\/(?:public\/|[a-z-]+\/)*v\d+\/(?:[a-z-]+\/)*compras\/(\d{10,20})(?:\?|$)/, "compra"],
   ];
   const IGNORAR = /\.(js|css|png|jpe?g|gif|svg|woff2?|ttf|ico)(\?|$)|googletag|google-analytics|hcaptcha|\/enums|captcha\/configuracao/i;
   function avisar(url, texto) {
@@ -18,6 +18,24 @@
       return;
     }
   }
+  // conexões "ao vivo" (WebSocket): anota também o que chega por elas
+  const WS0 = window.WebSocket;
+  if (WS0) {
+    window.WebSocket = function (url, prot) {
+      const ws = prot !== undefined ? new WS0(url, prot) : new WS0(url);
+      try {
+        ws.addEventListener("message", (ev) => {
+          const t = typeof ev.data === "string" ? ev.data : "";
+          try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "WS " + String(url).replace(/([?&](captcha|token|access_token)=)[^&]*/gi, "$1…"), amostra: t.slice(0, 1500) }, "*"); } catch (e) {}
+        });
+      } catch (e) {}
+      return ws;
+    };
+    window.WebSocket.prototype = WS0.prototype;
+    Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  }
+  // marca que a extensão está rodando nesta página (aparece no diagnóstico)
+  try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "PAGINA " + location.href.split("?")[0], amostra: "extensão ativa · " + (window.top === window ? "página principal" : "quadro interno") }, "*"); } catch (e) {}
   const f0 = window.fetch;
   window.fetch = async function (...a) {
     const r = await f0.apply(this, a);
