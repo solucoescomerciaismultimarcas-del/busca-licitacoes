@@ -828,7 +828,7 @@ def gasto_pdm(texto):
     return res
 
 
-def _html_email(novas, urgentes, ufs, portais, palavras):
+def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
     from html import escape as e
 
     def linha(x):
@@ -856,6 +856,8 @@ def _html_email(novas, urgentes, ufs, portais, palavras):
                 f'<table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f0;border-radius:8px">{corpo}{extra}</table>')
 
     filtro = f'{", ".join(portais) or "todos os portais"} · {", ".join(ufs)}' + (f' · palavras: {", ".join(palavras)}' if palavras else "")
+    if filtro_txt:
+        filtro = filtro_txt
     return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
             f'<div style="max-width:720px;margin:auto">'
             f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="193" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
@@ -922,12 +924,131 @@ def enviar_email(assunto, html):
         return r.status
 
 
+# ===== Banco de dados (Supabase). No Render: SUPABASE_URL e SUPABASE_KEY (chave secreta, só no servidor).
+def _sb_ligado():
+    return bool(os.environ.get("SUPABASE_URL", "").strip() and os.environ.get("SUPABASE_KEY", "").strip())
+
+
+def _sb(metodo, caminho, corpo=None, prefer=None):
+    """Chama a API do Supabase (PostgREST). caminho ex.: 'alertas?usuario=eq.x@y.com'."""
+    base = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    chave = os.environ.get("SUPABASE_KEY", "").strip()
+    cab = {"apikey": chave, "Content-Type": "application/json", "Accept": "application/json"}
+    if chave.startswith("eyJ"):  # chave antiga (JWT) também precisa ir no Authorization
+        cab["Authorization"] = "Bearer " + chave
+    if prefer:
+        cab["Prefer"] = prefer
+    dados = json.dumps(corpo).encode() if corpo is not None else None
+    req = urllib.request.Request(f"{base}/rest/v1/{caminho}", data=dados, headers=cab, method=metodo)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        txt = r.read().decode() or "null"
+    return json.loads(txt)
+
+
+def _email_dono():
+    """Por enquanto o site tem uma dona só; quando tiver assinantes, cada login terá o seu e-mail."""
+    return (os.environ.get("ALERTA_EMAIL", "") or _usuario_site() or "dona").split(",")[0].strip().lower()
+
+
+CAMPOS_ALERTA = ("nome", "palavras", "categoria", "ufs", "tipo", "portais", "valor", "ligado")
+
+
+def _limpar_alerta(a):
+    lista = lambda v: [str(x).strip()[:60] for x in (v or []) if str(x).strip()][:30]
+    return {"nome": str(a.get("nome") or "Alerta").strip()[:80], "palavras": lista(a.get("palavras")),
+            "categoria": str(a.get("categoria") or "")[:60], "ufs": [u for u in lista(a.get("ufs")) if len(u) == 2],
+            "tipo": a.get("tipo") if a.get("tipo") in ("Produto", "Serviço") else "", "portais": lista(a.get("portais")),
+            "valor": max(0.0, float(a.get("valor") or 0)), "ligado": bool(a.get("ligado", True))}
+
+
+def alertas_listar(email):
+    return _sb("GET", "alertas?usuario=eq." + urllib.parse.quote(email) + "&order=id.asc&select=id," + ",".join(CAMPOS_ALERTA))
+
+
+def alertas_acao(email, pedido):
+    acao = pedido.get("acao")
+    if acao == "salvar":
+        a = _limpar_alerta(pedido.get("alerta") or {})
+        if not a["palavras"] and not a["categoria"]:
+            raise ValueError("Coloque pelo menos uma palavra ou escolha uma categoria.")
+        _sb("POST", "usuarios?on_conflict=email", {"email": email}, "resolution=ignore-duplicates,return=minimal")
+        aid = (pedido.get("alerta") or {}).get("id")
+        if aid:
+            a["atualizado"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            _sb("PATCH", f"alertas?id=eq.{int(aid)}&usuario=eq.{urllib.parse.quote(email)}", a, "return=minimal")
+        else:
+            _sb("POST", "alertas", dict(a, usuario=email), "return=minimal")
+    elif acao == "ligar":
+        _sb("PATCH", f"alertas?id=eq.{int(pedido['id'])}&usuario=eq.{urllib.parse.quote(email)}", {"ligado": bool(pedido.get("ligado"))}, "return=minimal")
+    elif acao == "apagar":
+        _sb("DELETE", f"alertas?id=eq.{int(pedido['id'])}&usuario=eq.{urllib.parse.quote(email)}", None, "return=minimal")
+    else:
+        raise ValueError("ação desconhecida")
+    return alertas_listar(email)
+
+
+def _bate_alerta(x, a):
+    if a.get("ufs") and x.get("uf") not in a["ufs"]:
+        return False
+    if a.get("tipo") and (x.get("tipo") or "Produto") != a["tipo"]:
+        return False
+    if a.get("portais") and x.get("portal") not in a["portais"]:
+        return False
+    if float(a.get("valor") or 0) and not (x.get("valor") or 0) >= float(a["valor"]):
+        return False
+    texto = sem_acento(x.get("objeto", "") + " " + x.get("orgao", "") + " " + x.get("unidade", ""))
+    pal = [sem_acento(p).strip() for p in a.get("palavras") or [] if p.strip()]
+    if pal and any(re.search(r"(?<![a-z])" + re.escape(p), texto) for p in pal):
+        return True
+    return bool(a.get("categoria")) and a["categoria"] in (x.get("categorias") or [])
+
+
+def montar_resumo_alertas(alertas):
+    """Como montar_resumo, mas só com o que bate com os alertas ligados da pessoa."""
+    todas = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR",
+             "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"]
+    ufs = sorted({u for a in alertas for u in a.get("ufs") or []}) if all(a.get("ufs") for a in alertas) else todas
+    itens, vistos = [], set()
+    for uf in ufs:
+        for x in buscar(uf, list(MODALIDADES_PADRAO))["itens"]:
+            if x["id"] not in vistos:
+                vistos.add(x["id"])
+                itens.append(x)
+    agora = time.time()
+    ontem = time.strftime("%Y-%m-%dT%H:%M", time.localtime(agora - 86400))
+    daqui2 = time.strftime("%Y-%m-%dT%H:%M", time.localtime(agora + 2 * 86400))
+    agora_s = time.strftime("%Y-%m-%dT%H:%M", time.localtime(agora))
+    hoje_br = time.strftime("%Y-%m-%d", time.gmtime(agora - 3 * 3600))
+    sel = []
+    for x in itens:
+        if (x.get("encerramento") or "9")[:10] <= hoje_br:
+            continue
+        nomes = [a["nome"] for a in alertas if _bate_alerta(x, a)]
+        if nomes:
+            sel.append(dict(x, categorias=list(x.get("categorias", [])) + ["🔔 " + n for n in nomes]))
+    novas = sorted([x for x in sel if (x.get("publicacao") or "") >= ontem], key=lambda x: x.get("encerramento") or "9")
+    urgentes = sorted([x for x in sel if agora_s <= (x.get("encerramento") or "") <= daqui2], key=lambda x: x.get("encerramento") or "9")
+    filtro = "Seus alertas: " + ", ".join(a["nome"] for a in alertas)
+    return novas, urgentes, ufs if ufs != todas else ["Brasil"], filtro
+
+
 def tarefa_email():
     _envio["rodando"] = True
     try:
-        novas, urgentes, ufs, portais, palavras = montar_resumo()
-        assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} · {len(urgentes)} encerrando em 2 dias ({', '.join(ufs)})"
-        enviar_email(assunto, _html_email(novas, urgentes, ufs, portais, palavras))
+        alertas = []
+        if _sb_ligado():
+            try:
+                alertas = [x for x in alertas_listar(_email_dono()) if x.get("ligado")]
+            except Exception:
+                alertas = []  # banco fora do ar: manda o resumo de sempre
+        if alertas:
+            novas, urgentes, ufs, filtro = montar_resumo_alertas(alertas)
+            assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} nos seus alertas · {len(urgentes)} encerrando em 2 dias"
+            enviar_email(assunto, _html_email(novas, urgentes, ufs, [], [], filtro))
+        else:
+            novas, urgentes, ufs, portais, palavras = montar_resumo()
+            assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} · {len(urgentes)} encerrando em 2 dias ({', '.join(ufs)})"
+            enviar_email(assunto, _html_email(novas, urgentes, ufs, portais, palavras))
         _envio["ultimo"] = time.strftime("%d/%m/%Y %H:%M") + f" · enviado ({len(novas)} novas, {len(urgentes)} urgentes)"
         _envio["dia"] = time.strftime("%Y-%m-%d")
     except Exception as e:
@@ -1232,6 +1353,29 @@ tr.escolhido td{background:var(--gold-soft)}
 #salva-slot .salvar-todas:hover{background:var(--gold-soft)!important;color:var(--gold)}
 @media (max-width:560px){#salva-slot{padding:0}#salva-slot .salvar-todas{padding:8px 2px;gap:3px}#salva-slot .salvar-todas b{font-size:12px}}
 @media (max-width:560px){.abas{gap:0}.aba{flex:1 1 auto;justify-content:center;padding:10px 4px;font-size:13px;gap:5px}.aba svg{width:16px;height:16px}#aba-op b{min-width:18px;height:18px;padding:0 4px}}
+.al-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.al{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.al.off{border-left-color:var(--line2);opacity:.65}
+.al-top{display:flex;align-items:center;gap:10px}.al-top b{font-size:15.5px}
+.al-top .sw{margin-left:auto}
+.al-chips{display:flex;flex-wrap:wrap;gap:6px}
+.al-chips span{font:600 12px var(--font);padding:3px 9px;border-radius:999px;background:var(--surf2);border:1px solid var(--line2);color:var(--ink)}
+.al-chips span.k{color:var(--accent);border-color:var(--accent-soft)}
+.al-info{font-size:12.5px;color:var(--muted)}
+.al-ac{display:flex;gap:8px}.al-ac button{font:600 12.5px var(--font);padding:5px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+.al-ac button:hover{color:var(--ink);border-color:var(--muted)}.al-ac button.del:hover{color:var(--bad);border-color:var(--bad)}
+.sw{position:relative;width:38px;height:22px;flex:none}.sw input{opacity:0;width:0;height:0}.sw i{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.15s}
+.sw i:before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.sw input:checked+i{background:var(--good)}.sw input:checked+i:before{transform:translateX(16px)}
+.al-form{display:grid;gap:12px}
+.al-form label{display:grid;gap:5px;font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.al-form input[type=text],.al-form select{padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:500 14px var(--font);text-transform:none;letter-spacing:0}
+.al-form .dica{font:500 12px var(--font);text-transform:none;letter-spacing:0;color:var(--muted)}
+.al-ufs{display:flex;flex-wrap:wrap;gap:6px}.al-ufs button{font:700 12px var(--font);min-width:40px;padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+.al-ufs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.al-dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.al-ac .al-bt,.al-bt{justify-self:start;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 14px var(--font);padding:11px 22px;cursor:pointer}
+.al-ac .al-bt:hover{color:var(--accent-ink);filter:brightness(1.08)}
+.al-novo{justify-self:start;font:700 14px var(--font);padding:9px 16px;border-radius:999px;border:1px dashed var(--accent);background:transparent;color:var(--accent);cursor:pointer}
 .voltar{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px}
 .pg h2{margin:6px 0 4px;font-size:clamp(19px,2.6vw,26px);font-weight:800;line-height:1.3;text-transform:uppercase;overflow-wrap:anywhere}
 .pg .org{color:var(--accent);font-weight:700}
@@ -1290,6 +1434,7 @@ footer{font-size:12px;color:var(--dim)}
   <nav class="abas" aria-label="Partes do site">
     <a class="aba" id="aba-lic" href="/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Licitações</a>
     <button type="button" class="aba" id="aba-op" aria-pressed="false" title="Licitações que você salvou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Oportunidades <b id="n-salvas">0</b></button>
+    <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <span id="salva-slot"></span>
   </nav>
@@ -2260,11 +2405,92 @@ async function paginaGastos() {
   if (q0) { alvo.querySelector("#g-q").value = q0; mostrar(q0); } else alvo.querySelector("#g-q").focus();
 }
 
+// ===== Meus alertas: o que entra no e-mail do dia =====
+const UFS_TODAS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+let ALERTAS = [], ALERTAS_ERRO = "";
+async function apiAlertas(pedido) {
+  const r = await fetch("/api/alertas", pedido ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(pedido)} : {});
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.erro || "Falha no banco.");
+  ALERTAS = d.map((a) => Object.assign(a, {on: a.ligado}));
+  return ALERTAS;
+}
+function paginaAlertas() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Meus alertas · SigaLicita";
+  $("#aba-alerta").setAttribute("aria-current", "page");
+  let editando = null;
+  const valorTxt = (v) => v ? "acima de " + brl(v) : "";
+  function desenhar() {
+    const l = ALERTAS;
+    let h = `<div><h2 class="g-tit"><span class="g-ico">${document.querySelector("#aba-alerta svg").outerHTML}</span>Meus alertas</h2>
+      <p class="g-nota" style="margin:6px 0 0">Todo dia de manhã chega no seu e-mail só as licitações <b>novas</b> que combinam com os alertas ligados.</p></div>`;
+    h += l.length ? `<div class="al-lista">${l.map((a, i) => `<div class="al${a.on ? "" : " off"}">
+        <div class="al-top"><b>${esc(a.nome || "Alerta")}</b><label class="sw" title="${a.on ? "Ligado" : "Desligado"}"><input type="checkbox" data-on="${i}"${a.on ? " checked" : ""}><i></i></label></div>
+        <div class="al-chips">${(a.palavras || []).map((p) => `<span class="k">${esc(p)}</span>`).join("")}${a.categoria ? `<span class="k">${esc(a.categoria)}</span>` : ""}</div>
+        <div class="al-info">${esc([(a.ufs || []).length ? a.ufs.join(", ") : "Todo o Brasil", {Produto: "Só produtos", "Serviço": "Só serviços"}[a.tipo] || "Produtos e serviços", (a.portais || []).length ? a.portais.join(", ") : "Todos os portais", valorTxt(a.valor)].filter(Boolean).join(" · "))}</div>
+        <div class="al-ac"><button type="button" data-ed="${i}">Editar</button><button type="button" class="del" data-del="${i}">Apagar</button></div></div>`).join("")}</div>`
+      : `<div class="aviso">Você ainda não tem alertas. Crie o primeiro abaixo.</div>`;
+    h += editando === null ? `<button type="button" class="al-novo" id="al-novo">+ Novo alerta</button>` : formulario(editando >= 0 ? l[editando] : {on: true, ufs: ["DF"], tipo: "Produto"});
+    if (ALERTAS_ERRO) h = h.replace("</div>", "</div>") + `<div class="erro">${esc(ALERTAS_ERRO)}</div>`;
+    alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>` + h;
+  }
+  async function fazer(pedido) {
+    try { ALERTAS_ERRO = ""; await apiAlertas(pedido); return true; }
+    catch (e) { ALERTAS_ERRO = e.message; return false; }
+    finally { desenhar(); }
+  }
+  function formulario(a) {
+    const portais = CFG.portais.map((p) => p[0]);
+    return `<section class="secao"><h3>${editando >= 0 ? "Editar alerta" : "Novo alerta"}</h3><form class="al-form" id="al-f">
+      <label>Nome do alerta<input type="text" name="nome" value="${esc(a.nome || "")}" placeholder="Ex.: Limpeza no DF"></label>
+      <label>Palavras<input type="text" name="palavras" value="${esc((a.palavras || []).join(", "))}" placeholder="Ex.: detergente, desinfetante, água sanitária"><span class="dica">Separe por vírgula. Basta uma delas aparecer na licitação.</span></label>
+      <label>Ou uma categoria pronta<select name="categoria"><option value="">— nenhuma —</option>${CFG.categorias.map(([n]) => `<option${a.categoria === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <label>Estados <span class="dica">(nenhum marcado = todo o Brasil)</span><div class="al-ufs">${UFS_TODAS.map((u) => `<button type="button" data-uf="${u}" aria-pressed="${(a.ufs || []).includes(u)}">${u}</button>`).join("")}</div></label>
+      <div class="al-dois">
+        <label>Tipo<select name="tipo"><option value="Produto"${a.tipo === "Produto" ? " selected" : ""}>Só produtos</option><option value=""${!a.tipo ? " selected" : ""}>Produtos e serviços</option><option value="Serviço"${a.tipo === "Serviço" ? " selected" : ""}>Só serviços</option></select></label>
+        <label>Portal<select name="portal"><option value="">Todos os portais</option>${portais.map((p) => `<option${(a.portais || [])[0] === p ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label>
+        <label>Valor mínimo (R$)<input type="text" name="valor" inputmode="numeric" value="${a.valor || ""}" placeholder="Ex.: 5000"></label>
+      </div>
+      <div class="al-ac"><button type="submit" class="al-bt">Salvar alerta</button><button type="button" id="al-cancela">Cancelar</button></div>
+    </form></section>`;
+  }
+  alvo.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.id === "al-novo") { editando = -1; desenhar(); return; }
+    if (t.id === "al-cancela") { editando = null; desenhar(); return; }
+    if (t.dataset.uf) { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") !== "true"); return; }
+    if (t.dataset.ed) { editando = +t.dataset.ed; desenhar(); return; }
+    if (t.dataset.del) { const a = ALERTAS[+t.dataset.del]; if (confirm("Apagar o alerta \"" + (a.nome || "") + "\"?")) fazer({acao: "apagar", id: a.id}); }
+  });
+  alvo.addEventListener("change", (e) => { if (e.target.dataset.on) { const a = ALERTAS[+e.target.dataset.on]; fazer({acao: "ligar", id: a.id, ligado: e.target.checked}); } });
+  alvo.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target, l = ALERTAS;
+    const a = {nome: f.nome.value.trim(), palavras: f.palavras.value.split(",").map((x) => x.trim()).filter(Boolean), categoria: f.categoria.value,
+      ufs: [...f.querySelectorAll("[data-uf][aria-pressed=true]")].map((b) => b.dataset.uf), tipo: f.tipo.value,
+      portais: f.portal.value ? [f.portal.value] : [], valor: Number(String(f.valor.value).replace(/\D/g, "")) || 0, on: true};
+    if (!a.palavras.length && !a.categoria) { alert("Coloque pelo menos uma palavra ou escolha uma categoria."); return; }
+    if (!a.nome) a.nome = a.palavras[0] || a.categoria;
+    if (editando >= 0) { a.id = l[editando].id; a.ligado = l[editando].ligado; } else a.ligado = true;
+    const bt = f.querySelector(".al-bt"); bt.disabled = true; bt.textContent = "Salvando…";
+    (async () => { if (await fazer({acao: "salvar", alerta: a})) { editando = null; desenhar(); } })();
+  });
+  alvo.innerHTML = `<div class="carregando"><div class="spin"></div>Carregando seus alertas…</div>`;
+  fazer(null);
+}
+
 const qs = new URLSearchParams(location.search);
 if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaLicitacao(qs.get("id"));
 } else if (location.pathname === "/gastos") {
   paginaGastos();
+} else if (location.pathname === "/alertas") {
+  paginaAlertas();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -2554,6 +2780,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
+        caminho = urllib.parse.urlparse(self.path).path
+        if caminho == "/api/alertas":
+            if _barrar_sem_senha(self, caminho):
+                return
+            try:
+                tam = min(int(self.headers.get("Content-Length") or 0), 20000)
+                res = alertas_acao(_email_dono(), json.loads(self.rfile.read(tam).decode("utf-8") or "{}"))
+                return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
+            except ValueError as e:
+                return self._send(400, json.dumps({"erro": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as e:
+                return self._send(502, json.dumps({"erro": "Não consegui salvar no banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
         if not _tratar_entrar_sair(self):
             self.send_response(404)
             self.send_header("Content-Length", "0")
@@ -2562,7 +2800,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
-        if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos"):
+        if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas"):
             return _redirecionar(self, "https://sigalicita.com.br" + self.path)
         if _tratar_entrar_sair(self) or _barrar_sem_senha(self, u.path):
             return
@@ -2596,6 +2834,13 @@ class Handler(BaseHTTPRequestHandler):
             if not _envio["rodando"]:
                 threading.Thread(target=tarefa_email, daemon=True).start()
             return self._send(200, "ok: o resumo está sendo preparado e chega no e-mail em 1 ou 2 minutos", "text/plain; charset=utf-8")
+        if u.path == "/api/alertas":
+            if not _sb_ligado():
+                return self._send(503, json.dumps({"erro": "O banco de dados ainda não foi ligado (SUPABASE_URL e SUPABASE_KEY no Render)."}, ensure_ascii=False), "application/json; charset=utf-8")
+            try:
+                return self._send(200, json.dumps(alertas_listar(_email_dono()), ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as e:
+                return self._send(502, json.dumps({"erro": "Não consegui ler o banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/gasto":
             q = urllib.parse.parse_qs(u.query)
             try:
@@ -2646,7 +2891,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas"):
             pagina = PAGINA
             if _senha_site():
                 from html import escape
