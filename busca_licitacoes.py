@@ -1226,6 +1226,10 @@ tr.escolhido td{background:var(--gold-soft)}
 #aba-op[aria-pressed="true"]{border-bottom-color:var(--gold)}#aba-op[aria-pressed="true"] svg{fill:currentColor}
 #aba-op b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;border:1px solid #7a5a12;color:var(--gold);font-size:11px}
 .salvar-todas.ic svg{width:18px!important;height:18px!important}
+#salva-slot{display:flex;align-items:center;padding:0 4px}#salva-slot:empty{display:none}
+#salva-slot .salvar-todas{margin-left:0;border:0!important;background:transparent!important;padding:8px 8px;border-radius:8px}
+#salva-slot .salvar-todas:hover{background:var(--gold-soft)!important;color:var(--gold)}
+@media (max-width:560px){#salva-slot{padding:0}#salva-slot .salvar-todas{padding:8px 2px;gap:3px}#salva-slot .salvar-todas b{font-size:12px}}
 @media (max-width:560px){.abas{gap:0}.aba{flex:1 1 auto;justify-content:center;padding:10px 4px;font-size:13px;gap:5px}.aba svg{width:16px;height:16px}#aba-op b{min-width:18px;height:18px;padding:0 4px}}
 .voltar{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px}
 .pg h2{margin:6px 0 4px;font-size:clamp(19px,2.6vw,26px);font-weight:800;line-height:1.3;text-transform:uppercase;overflow-wrap:anywhere}
@@ -1286,6 +1290,7 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-lic" href="/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Licitações</a>
     <button type="button" class="aba" id="aba-op" aria-pressed="false" title="Licitações que você salvou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Oportunidades <b id="n-salvas">0</b></button>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
+    <span id="salva-slot"></span>
   </nav>
 
   <div class="grade">
@@ -1841,10 +1846,12 @@ function desenhar() {
   desenharPortais(); desenharCats(); desenharMods(); desenharUfs();
   $("#aba-op").setAttribute("aria-pressed", VER_SALVAS);
   if (location.pathname === "/") { if (VER_SALVAS) $("#aba-lic").removeAttribute("aria-current"); else $("#aba-lic").setAttribute("aria-current", "page"); }
+  $("#salva-slot").innerHTML = "";
   if (VER_SALVAS) return desenharSalvas();
   if (!DADOS) return;
   const lista = filtrar(), nome = DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
-  let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} em <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span>${botaoSalvarTodas(lista)}<span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
+  $("#salva-slot").innerHTML = botaoSalvarTodas(lista);
+  let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} em <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
   if (DADOS.guardada) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Mostrando a lista de ${esc(DADOS.atualizado)}. Atualizando com o PNCP…</div>`;
   if (DADOS.progresso) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Carregando os estados: ${DADOS.progresso.feitos} de ${DADOS.progresso.total}. As licitações vão aparecendo enquanto isso.</div>`;
   if (DADOS.erros.length) h += (DADOS.uf === "BR" || DADOS.uf === "MEUS")
@@ -2042,6 +2049,7 @@ $("#f-mod").addEventListener("change", (e) => {
   if (!PREF.mods.length) { PREF.mods = [m]; e.target.checked = true; }
   salvar(); buscar();
 });
+$("#salva-slot").addEventListener("click", (e) => { if (e.target.closest("[data-salvar-todas]")) salvarTodas(); });
 $("#res").addEventListener("click", (e) => {
   if (e.target.id === "mais") { MOSTRAR += 40; desenhar(); return; }
   const bs = e.target.closest("[data-salvar]");
