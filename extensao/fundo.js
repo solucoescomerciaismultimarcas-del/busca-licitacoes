@@ -1,0 +1,76 @@
+// Guarda as licitações acompanhadas e avisa quando chega mensagem nova.
+const SIGA = "https://sigalicita.com.br/mensagens";
+const MOD = { 5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão" };
+function semAc(s) { return String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+function soNum(s) { return String(s || "").replace(/\D/g, ""); }
+async function ler() { return chrome.storage.local.get({ compras: {}, config: { cnpjs: "", nomes: "", palavras: "" } }); }
+function praMim(texto, cfg) {
+  const t = semAc(texto), n = soNum(texto);
+  const cnpjs = cfg.cnpjs.split(/[,;\n]/).map(soNum).filter((x) => x.length >= 8);
+  if (cnpjs.some((c) => n.includes(c.slice(0, 8)))) return true;
+  const nomes = (cfg.nomes + "," + cfg.palavras).split(/[,;\n]/).map(semAc).map((x) => x.trim()).filter((x) => x.length >= 4);
+  return nomes.some((x) => t.includes(x));
+}
+function titulo(c) {
+  const i = c.info || {};
+  return i.numero ? `${MOD[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id;
+}
+async function atualizarSelo() {
+  const { compras } = await ler();
+  const n = Object.values(compras).reduce((s, c) => s + (c.novas || 0), 0);
+  chrome.action.setBadgeText({ text: n ? String(n) : "" });
+  chrome.action.setBadgeBackgroundColor({ color: "#e5484d" });
+}
+chrome.runtime.onMessage.addListener((m, quem, responder) => {
+  if (m.tipo === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
+  if (m.tipo === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
+  if (m.tipo === "dados") { ler().then(responder); return true; }
+  if (!m.compra) return;
+  fila = fila.then(() => processar(m)).catch(() => {});  // um de cada vez, para não perder dados
+});
+let fila = Promise.resolve();
+async function processar(m) {
+  {
+    const { compras, config } = await ler();
+    const c = compras[m.compra] || (compras[m.compra] = { id: m.compra, msgs: {}, novas: 0, criada: Date.now() });
+    c.pagina = m.pagina; c.visto = Date.now();
+    if (m.tipo === "compra") c.info = m.dados;
+    if (m.tipo === "itens" && Array.isArray(m.dados)) c.itens = m.dados.map((i) => ({ n: i.numero || i.identificador, descricao: i.descricao, situacao: i.situacao, fase: i.fase, qtd: i.quantidadeSolicitada, valor: i.valorEstimadoUnitario }));
+    if (m.tipo === "mensagens" && Array.isArray(m.dados)) {
+      const primeiraVez = !Object.keys(c.msgs).length;
+      for (const x of m.dados) {
+        const id = x.chaveMensagemNaOrigem || (x.dataHora + x.texto);
+        if (c.msgs[id]) continue;
+        const msg = { id, texto: x.texto || "", item: x.identificadorItem || "", quando: x.dataHora || "", remetente: String(x.tipoRemetente ?? ""), categoria: String(x.categoria ?? "") };
+        msg.paraMim = praMim(msg.texto, config);
+        c.msgs[id] = msg;
+        if (!primeiraVez) {
+          c.novas = (c.novas || 0) + 1;
+          chrome.notifications.create("siga-" + id.slice(0, 40), {
+            type: "basic", iconUrl: "icone.png", priority: msg.paraMim ? 2 : 0, requireInteraction: msg.paraMim,
+            title: (msg.paraMim ? "📣 Para você · " : "Nova mensagem · ") + titulo(c) + (msg.item ? " · Item " + msg.item : ""),
+            message: msg.texto.slice(0, 250),
+          });
+        }
+      }
+    }
+    await chrome.storage.local.set({ compras });
+    atualizarSelo();
+  }
+}
+async function marcarLidas(id) {
+  const { compras } = await ler();
+  if (id && compras[id]) compras[id].novas = 0;
+  if (!id) Object.values(compras).forEach((c) => { c.novas = 0; });
+  await chrome.storage.local.set({ compras });
+  atualizarSelo();
+}
+// O site do SigaLicita pede os dados para mostrar na aba Mensagens
+chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
+  if (m && m.pedido === "dados") { ler().then(responder); return true; }
+  if (m && m.pedido === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
+  if (m && m.pedido === "remover") { ler().then(({ compras }) => { delete compras[m.compra]; return chrome.storage.local.set({ compras }); }).then(() => { atualizarSelo(); responder(true); }); return true; }
+  if (m && m.pedido === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
+});
+chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: SIGA }));
+chrome.runtime.onInstalled.addListener(atualizarSelo);

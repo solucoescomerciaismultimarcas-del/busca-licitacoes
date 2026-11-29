@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+body{width:380px;margin:0;font:13px system-ui,sans-serif;background:#0d1422;color:#e8eef8}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #26344f}header img{width:28px;height:28px}h1{font-size:14px;margin:0}
+.bt{display:block;margin:10px 14px;padding:10px;border:0;border-radius:9px;font:700 13px system-ui;background:#38bdf8;color:#06243a;cursor:pointer;text-align:center;text-decoration:none}
+ul{list-style:none;margin:0;padding:0 14px;max-height:220px;overflow:auto}li{padding:9px 0;border-bottom:1px solid #1b2740}li b{font-size:13px}li small{display:block;color:#94a3bb;font-size:11.5px;margin-top:2px}
+.n{float:right;background:#e5484d;color:#fff;border-radius:999px;padding:0 7px;font:700 11px system-ui;line-height:18px}
+details{margin:8px 14px 12px}summary{cursor:pointer;color:#94a3bb;font-weight:600}label{display:block;margin-top:8px;font-size:11.5px;color:#94a3bb}
+input{width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:7px;border:1px solid #31415f;background:#151f32;color:#e8eef8}
+.ok{color:#3ecf8e;font-size:12px;margin-top:6px;display:none}
+.vazio{color:#94a3bb;padding:10px 0}
+</style></head><body>
+<header><img src="icone.png" alt=""><div><h1>Mensagens do Pregoeiro</h1><small style="color:#94a3bb">SigaLicita</small></div></header>
+<a class="bt" href="https://sigalicita.com.br/mensagens" target="_blank">Abrir no SigaLicita</a>
+<ul id="lista"></ul>
+<details><summary>⚙ Meus dados para as mensagens</summary>
+<label>CNPJ (pode colocar mais de um, separado por vírgula)<input id="cnpjs" placeholder="11.326.833/0001-63"></label>
+<label>Razão social e nome do responsável<input id="nomes" placeholder="Soluções Comerciais, Rute Pereira da Silva"></label>
+<label>Palavras para destacar<input id="palavras" placeholder="amostra, diligência, laudo"></label>
+<button class="bt" id="salvar" style="margin:10px 0 0;width:100%">Salvar</button><div class="ok" id="ok">✔ Salvo</div>
+</details>
+<script src="janela.js"></script></body></html>

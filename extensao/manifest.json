@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "SigaLicita – Mensagens do Pregoeiro",
+  "version": "0.2",
+  "description": "Lê as mensagens do pregoeiro no Compras.gov.br enquanto você acompanha a licitação e avisa quando chegar algo para você.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvD+2uNJeXPkUsrKq6i6UoIr3bk+a2UQBhZ2L37pm5PEzphLuMCufNHY1vDqlBl/QCeUrst77IS6aaWNIOhVy92jmShQBYj7k7MrKNESDVpdcr7x/clHMn81VzhMGDcur7EkPY3uQTsCG5ObB8lIR1Ip50G5HYtZHEyh2/JUABVtxcMQd3aZBWWeFRCjRbW8dsOo9WKT7QRallD1QXn9rYQXbltKwcTUYUeO6OO2GNoQmNKobLjCxKOtAOL3A5v/1SVkqCt4CV51TzC7lyCK89Xf0U4Blk5lA8kZghtJtuOd5KAOLglZwpIF3LiQQiGrb/ZQornPn6Z9tzCg45Ht6TQIDAQAB",
+  "permissions": [
+    "storage",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://cnetmobile.estaleiro.serpro.gov.br/*"
+  ],
+  "background": {
+    "service_worker": "fundo.js"
+  },
+  "action": {
+    "default_title": "SigaLicita – Mensagens",
+    "default_popup": "janela.html",
+    "default_icon": {
+      "128": "icone.png"
+    }
+  },
+  "icons": {
+    "128": "icone.png"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://sigalicita.com.br/*",
+      "https://*.sigalicita.com.br/*",
+      "http://127.0.0.1/*",
+      "http://localhost/*"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://cnetmobile.estaleiro.serpro.gov.br/*"
+      ],
+      "js": [
+        "gancho.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://cnetmobile.estaleiro.serpro.gov.br/*"
+      ],
+      "js": [
+        "ponte.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
