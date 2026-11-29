@@ -1216,7 +1216,8 @@ tr.escolhido td{background:var(--gold-soft)}
 .g-kpis{grid-template-columns:1fr 1fr;gap:8px}.g-kpi{padding:10px 12px}.g-kpi b{font-size:18px}
 .g-anos{gap:4px}.g-ano small{font-size:9px}.g-ano span{font-size:11px}
 .g-lin{grid-template-columns:minmax(40px,42%) 1fr auto;gap:6px;font-size:12.5px}.g-lin .v{font-size:11.5px}}
-.abas{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:-2px 0 2px;overflow-x:auto}
+.abas{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:-2px 0 2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.abas::-webkit-scrollbar{display:none}
 .aba{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:700 14px var(--font);text-decoration:none;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .aba svg{width:18px;height:18px;flex:none}
 .aba:hover{color:var(--ink)}
