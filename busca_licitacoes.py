@@ -2250,11 +2250,13 @@ PAGINA = PAGINA.replace("__CONFIG_PNCP__", json.dumps({
 # (busca-licitacoes e consulta-orgaos).
 # Entrando uma vez em sigalicita.com.br, o navegador fica liberado também em score.sigalicita.com.br (por 30 dias).
 # Sem SITE_SENHA configurada, o site continua aberto como antes.
+import base64
 import hashlib
 import hmac
+import secrets
 
 COOKIE_ACESSO = "sl_acesso"
-ABERTOS_SEM_SENHA = ("/entrar", "/sair", "/tarefa/email", "/logo-email.png")
+ABERTOS_SEM_SENHA = ("/entrar", "/entrar/google", "/sair", "/tarefa/email", "/logo-email.png")
 
 
 def _senha_site():
@@ -2300,7 +2302,99 @@ def _volta_segura(v):
     return v if v.startswith("/") and not v.startswith("//") and "\n" not in v and "\r" not in v else "/"
 
 
+# ===== Entrar com Google (OAuth). No Render: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e GOOGLE_EMAILS
+# (e-mails liberados, separados por vírgula). Sem essas variáveis, o botão não aparece.
+COOKIE_GOOGLE = "sl_google_estado"
+
+
+def _google_ligado():
+    return bool(os.environ.get("GOOGLE_CLIENT_ID", "").strip() and os.environ.get("GOOGLE_CLIENT_SECRET", "").strip())
+
+
+def _google_emails():
+    lista = os.environ.get("GOOGLE_EMAILS", "") or _usuario_site()
+    return {x.strip().lower() for x in lista.split(",") if x.strip()}
+
+
+def _google_volta_url(handler):
+    host = _host(handler)
+    if host.endswith("sigalicita.com.br"):
+        return f"https://{host}/entrar/google"
+    return f"http://{handler.headers.get('Host')}/entrar/google"
+
+
+def _botao_google(volta):
+    from html import escape as e
+    return f'''<div class="ou"><span>ou</span></div>
+<a class="google" href="/entrar/google?volta={e(urllib.parse.quote(_volta_segura(volta), safe=''))}"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Entrar com Google</a>'''
+
+
+def _entrar_google(handler):
+    """GET /entrar/google: sem 'code' manda para o Google; com 'code' confere e libera o acesso."""
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
+    cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    segredo = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+    if not _google_ligado() or not _senha_site():
+        return _redirecionar(handler, "/")
+    seguro = "; Secure" if _host(handler).endswith("sigalicita.com.br") else ""
+
+    def falhou(texto):
+        corpo = _pagina_entrar("/", erro=texto).encode("utf-8")
+        handler.send_response(200)
+        handler.send_header("Content-Type", "text/html; charset=utf-8")
+        handler.send_header("Content-Length", str(len(corpo)))
+        handler.send_header("Cache-Control", "no-store")
+        handler.send_header("Set-Cookie", f"{COOKIE_GOOGLE}=; Path=/entrar/google; Max-Age=0; HttpOnly; SameSite=Lax{seguro}")
+        handler.end_headers()
+        handler.wfile.write(corpo)
+
+    if "code" not in q:
+        if "error" in q:
+            return falhou("O login com Google foi cancelado.")
+        volta = _volta_segura((q.get("volta") or ["/"])[0])
+        nonce = secrets.token_urlsafe(24)
+        estado = nonce + "." + base64.urlsafe_b64encode(volta.encode()).decode().rstrip("=")
+        url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
+            "client_id": cid, "redirect_uri": _google_volta_url(handler), "response_type": "code",
+            "scope": "openid email", "state": estado, "prompt": "select_account"})
+        return _redirecionar(handler, url, f"{COOKIE_GOOGLE}={nonce}; Path=/entrar/google; Max-Age=600; HttpOnly; SameSite=Lax{seguro}")
+
+    # volta do Google: confere se foi este navegador que pediu (evita login forjado)
+    estado = (q.get("state") or [""])[0]
+    nonce, _, volta64 = estado.partition(".")
+    guardado = ""
+    for parte in (handler.headers.get("Cookie") or "").split(";"):
+        nome, _, valor = parte.strip().partition("=")
+        if nome == COOKIE_GOOGLE:
+            guardado = valor
+    if not nonce or not guardado or not hmac.compare_digest(nonce, guardado):
+        return falhou("O login com Google expirou. Tente de novo.")
+    try:
+        volta = _volta_segura(base64.urlsafe_b64decode(volta64 + "=" * (-len(volta64) % 4)).decode())
+    except Exception:
+        volta = "/"
+    try:
+        corpo = urllib.parse.urlencode({"code": q["code"][0], "client_id": cid, "client_secret": segredo,
+                                        "redirect_uri": _google_volta_url(handler), "grant_type": "authorization_code"}).encode()
+        req = urllib.request.Request("https://oauth2.googleapis.com/token", data=corpo,
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            token = json.loads(r.read().decode())
+        info = http_get("https://oauth2.googleapis.com/tokeninfo?" + urllib.parse.urlencode({"id_token": token["id_token"]}), timeout=20)
+    except Exception:
+        return falhou("Não consegui falar com o Google. Tente de novo em instantes.")
+    email = str(info.get("email") or "").lower()
+    if info.get("aud") != cid or str(info.get("email_verified")).lower() != "true" or not email:
+        return falhou("O Google não confirmou o seu e-mail.")
+    if email not in _google_emails():
+        time.sleep(1)
+        return falhou(f"O e-mail {email} não está liberado para entrar no SigaLicita.")
+    _redirecionar(handler, volta, [_cookie_acesso(handler, _token_site(), 30 * 86400),
+                                   f"{COOKIE_GOOGLE}=; Path=/entrar/google; Max-Age=0; HttpOnly; SameSite=Lax{seguro}"])
+
+
 def _pagina_entrar(volta="/", erro=False):
+    msg = erro if isinstance(erro, str) else "E-mail ou senha incorretos. Tente de novo."
     from html import escape as e
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>SigaLicita · Entrar</title>
@@ -2322,16 +2416,19 @@ html{{color-scheme:dark}}
 .olho:hover{{background:#26344f!important}}
 .olho{{color:#c9d5ea;display:grid;place-items:center}}.olho:hover{{color:#fff}}.olho .f,.olho.on .a{{display:none}}.olho.on .f{{display:block}}
 button{{width:100%;margin-top:14px;font:inherit;font-weight:800;padding:12px;border:0;border-radius:10px;background:#38bdf8;color:#06243a;cursor:pointer}}
+.ou{{display:flex;align-items:center;gap:10px;margin:18px 0 4px;color:#6b7a93;font-size:13px}}.ou:before,.ou:after{{content:"";flex:1;height:1px;background:#26344f}}
+.google{{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;padding:11px;border-radius:10px;background:#fff;color:#1f1f1f;font-weight:600;text-decoration:none;border:1px solid #dadce0}}
+.google:hover{{background:#f2f4f7}}
 .erro{{background:#371a1c;border:1px solid #7a2f2f;color:#f6766f;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}}
 </style></head><body><form class="box" method="post" action="/entrar">
 <img class="logo" src="{LOGO_ENTRAR}" alt="SigaLicita"><p>Área restrita. Entre com o seu e-mail e senha.</p>
-{'<div class="erro">E-mail ou senha incorretos. Tente de novo.</div>' if erro else ''}
+{f'<div class="erro">{e(msg)}</div>' if erro else ''}
 <label for="u">E-mail</label><input id="u" name="usuario" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="seu@email.com" autofocus required>
 <label for="s" style="margin-top:12px">Senha</label>
 <div class="sw"><input id="s" name="senha" type="password" autocomplete="current-password" required>
 <button type="button" class="olho" id="olho" aria-label="Mostrar senha" title="Mostrar senha" onclick="var s=document.getElementById('s'),v=s.type==='password';s.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.title=this.getAttribute('aria-label');this.classList.toggle('on',v);"><svg class="a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="f" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg></button></div>
 <input type="hidden" name="volta" value="{e(_volta_segura(volta))}">
-<button type="submit">Entrar</button></form></body></html>"""
+<button type="submit">Entrar</button>{_botao_google(volta) if _google_ligado() else ""}</form></body></html>"""
 
 
 def _barrar_sem_senha(handler, caminho):
@@ -2356,8 +2453,8 @@ def _barrar_sem_senha(handler, caminho):
 def _redirecionar(handler, destino, cookie=None):
     handler.send_response(303)
     handler.send_header("Location", destino)
-    if cookie:
-        handler.send_header("Set-Cookie", cookie)
+    for c in ([cookie] if isinstance(cookie, str) else (cookie or [])):
+        handler.send_header("Set-Cookie", c)
     handler.send_header("Content-Length", "0")
     handler.send_header("Cache-Control", "no-store")
     handler.end_headers()
@@ -2368,6 +2465,9 @@ def _tratar_entrar_sair(handler):
     caminho = urllib.parse.urlparse(handler.path).path
     if handler.command == "GET" and caminho == "/sair":
         _redirecionar(handler, "/", _cookie_acesso(handler, "", 0))
+        return True
+    if handler.command == "GET" and caminho == "/entrar/google":
+        _entrar_google(handler)
         return True
     if handler.command == "GET" and caminho == "/entrar":
         _redirecionar(handler, "/")
