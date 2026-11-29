@@ -30,3 +30,9 @@ document.getElementById("buscar").onclick = async () => {
   nomes.value = atuais.join(", ");
   ok.textContent = "✔ Preenchido. Confira e clique em Salvar.";
 };
+
+document.getElementById("copDiag").onclick = () => chrome.storage.local.get({ diag: [] }, ({ diag }) => {
+  const txt = diag.map((a) => `PÁGINA: ${a.pagina}\n${a.url}\n${a.amostra}`).join("\n\n----\n\n");
+  navigator.clipboard.writeText(txt || "(nada anotado)").then(() => { const o = document.getElementById("okd"); o.style.display = "block"; o.textContent = "✔ Copiado (" + diag.length + " anotações)"; });
+});
+document.getElementById("limDiag").onclick = () => chrome.storage.local.set({ diag: [] }, () => { const o = document.getElementById("okd"); o.style.display = "block"; o.textContent = "✔ Limpo"; });

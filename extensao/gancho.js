@@ -5,8 +5,11 @@
     [/\/api\/public\/v\d+\/compras\/(\d{10,20})\/itens/, "itens"],
     [/\/api\/public\/v\d+\/compras\/(\d{10,20})(?:\?|$)/, "compra"],
   ];
+  const IGNORAR = /\.(js|css|png|jpe?g|gif|svg|woff2?|ttf|ico)(\?|$)|googletag|google-analytics|hcaptcha|\/enums|captcha\/configuracao/i;
   function avisar(url, texto) {
     url = String(url || "");
+    // modo diagnóstico: anota os endereços que a página usa (sem o captcha/token), para descobrir a área logada
+    if (!IGNORAR.test(url)) { try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: url.replace(/([?&](captcha|token|access_token)=)[^&]*/gi, "$1…"), amostra: String(texto || "").slice(0, 1500) }, "*"); } catch (e) {} }
     for (const [re, tipo] of RE) {
       const m = url.match(re);
       if (!m) continue;

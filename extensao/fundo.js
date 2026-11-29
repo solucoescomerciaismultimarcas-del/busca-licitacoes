@@ -33,6 +33,15 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
   if (m.tipo === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
   if (m.tipo === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
   if (m.tipo === "dados") { ler().then(responder); return true; }
+  if (m.tipo === "diag") {
+    chrome.storage.local.get({ diag: [] }, ({ diag }) => {
+      const chave = m.url.split("?")[0];
+      diag = diag.filter((x) => x.chave !== chave);
+      diag.unshift({ chave, url: m.url, amostra: m.amostra, pagina: m.pagina });
+      chrome.storage.local.set({ diag: diag.slice(0, 40) });
+    });
+    return;
+  }
   if (!m.compra) return;
   fila = fila.then(() => processar(m)).catch(() => {});  // um de cada vez, para não perder dados
 });
