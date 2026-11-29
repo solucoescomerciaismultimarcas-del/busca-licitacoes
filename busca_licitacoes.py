@@ -1381,6 +1381,39 @@ tr.escolhido td{background:var(--gold-soft)}
 .al-ac .al-bt,.al-bt{justify-self:start;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 14px var(--font);padding:11px 22px;cursor:pointer}
 .al-ac .al-bt:hover{color:var(--accent-ink);filter:brightness(1.08)}
 .al-novo{justify-self:start;font:700 14px var(--font);padding:9px 16px;border-radius:999px;border:1px dashed var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.nmsg{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px}
+.mg-agora{display:flex;align-items:center;gap:12px;background:var(--bad-bg);border:1px solid var(--bad);border-radius:12px;padding:12px 16px;color:var(--ink)}
+.mg-agora b.t{font:700 22px var(--mono);color:var(--bad)}
+.mg{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.mg-lista{display:grid;gap:10px}
+.mg-c{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:12px;padding:12px 14px;cursor:pointer;display:grid;gap:4px;text-align:left;color:inherit;font:inherit}
+.mg-c:hover{border-color:var(--accent)}.mg-c.on{border-color:var(--accent);border-left-color:var(--accent);background:var(--surf2)}
+.mg-c.novo{border-left-color:var(--bad)}
+.mg-c .l1{display:flex;align-items:center;gap:8px}.mg-c .l1 b{font-size:14px}.mg-c .l1 .nmsg{margin-left:auto}
+.mg-c .org{font-size:12px;color:var(--muted)}.mg-c .ult{font-size:12.5px;color:var(--ink);opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-c .qd{font:600 11px var(--mono);color:var(--dim)}
+.mg-chat{background:var(--surf);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:520px}
+.mg-cab{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mg-cab h3{margin:0;font-size:16px}.mg-cab span{color:var(--muted);font-size:12.5px}
+.mg-cab a{margin-left:auto;font:600 12.5px var(--font);color:var(--accent);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:5px 12px}
+.mg-corpo{padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:620px}
+.bal{max-width:78%;background:var(--surf2);border:1px solid var(--line2);border-radius:4px 14px 14px 14px;padding:10px 14px;display:grid;gap:6px}
+.bal.pre{border-color:var(--accent-soft);background:var(--accent-soft)}
+.bal.voce{align-self:flex-end;border-radius:14px 4px 14px 14px;background:var(--gold-soft);border-color:#7a5a12}
+.bal .de{display:flex;gap:8px;align-items:center;font:700 11.5px var(--font);color:var(--accent)}.bal.voce .de{color:var(--gold)}
+.bal .de i{font-style:normal;margin-left:auto;font:600 11px var(--font);color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:1px 8px}
+.bal p{margin:0;font-size:14px;line-height:1.45}.bal small{justify-self:end;font:600 11px var(--mono);color:var(--dim)}
+.mg-itens{border-bottom:1px solid var(--line);padding:10px 18px;display:grid;gap:6px}
+.mg-it{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.mg-it .pos{font:800 13px var(--font);min-width:64px;text-align:center;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.mg-it .pos.p1{background:var(--gold);border-color:var(--gold);color:#241a00}.mg-it .pos.p2,.mg-it .pos.p3{color:var(--gold);border-color:#7a5a12}
+.mg-it .nm{font-size:13.5px}.mg-it .nm small{display:block;color:var(--muted);font-size:12px}
+.mg-it .cr{font:700 14px var(--mono);color:var(--bad)}
+.mg-it.conv{border-color:var(--bad);background:var(--bad-bg)}
+.mg-aviso{margin:10px 18px 0;padding:9px 12px;border-radius:10px;background:var(--good-bg);color:var(--good);font:600 13px var(--font)}
+.mg-c .pos-m{font:700 11px var(--font);color:var(--gold)}
+.mg-dia{align-self:center;font:700 11px var(--font);color:var(--dim);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+@media(max-width:860px){.mg{grid-template-columns:1fr}.bal{max-width:92%}}
 .voltar{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px}
 .pg h2{margin:6px 0 4px;font-size:clamp(19px,2.6vw,26px);font-weight:800;line-height:1.3;text-transform:uppercase;overflow-wrap:anywhere}
 .pg .org{color:var(--accent);font-weight:700}
@@ -1439,6 +1472,7 @@ footer{font-size:12px;color:var(--dim)}
   <nav class="abas" aria-label="Partes do site">
     <a class="aba" id="aba-lic" href="/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Licitações</a>
     <button type="button" class="aba" id="aba-op" aria-pressed="false" title="Licitações que você salvou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Oportunidades <b id="n-salvas">0</b></button>
+    <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do pregoeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens <b class="nmsg" id="n-msg">3</b></a>
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <span id="salva-slot"></span>
@@ -2490,6 +2524,60 @@ function paginaAlertas() {
   fazer(null);
 }
 
+// ===== Mensagens do pregoeiro (prévia com dados de exemplo) =====
+const MSG_EXEMPLO = [
+  {id: "12000606002982026", titulo: "Dispensa 298/2026", orgao: "MAER-GAPBR · Grupamento de Apoio de Brasília/DF", uasg: "120006", novas: 3, prazo: null,
+   itens: [{n: 1, nome: "Refil", pos: 0, sit: "Revogado"}, {n: 2, nome: "Refil", pos: 0, sit: "Revogado"}, {n: 3, nome: "Botão", pos: 0, sit: "Revogado"}],
+   msgs: [
+    {de: "Sistema", item: "Item 3", quando: "17/11/2026 09:51", texto: "O item 3 foi revogado pelo comprador. Motivo: revogação para republicação devido à manutenção do sistema ocorrida em 16/11/2026, que impossibilitou a adequada fase de disputa, excluindo diversas licitantes do certame."},
+    {de: "Sistema", item: "Item 2", quando: "17/11/2026 09:51", texto: "O item 2 foi revogado pelo comprador. Motivo: revogação para republicação devido à manutenção do sistema ocorrida em 16/11/2026."},
+    {de: "Sistema", item: "Item 1", quando: "17/11/2026 09:51", texto: "O item 1 foi revogado pelo comprador. Motivo: revogação para republicação devido à manutenção do sistema ocorrida em 16/11/2026."}]},
+  {id: "92508806000472026", titulo: "Dispensa 47/2026", orgao: "UASG 925088", uasg: "925088", novas: 0, prazo: {txt: "para enviar os anexos do item 1", fim: Date.now() + (1 * 3600 + 45 * 60 + 20) * 1000},
+   itens: [{n: 1, nome: "Caneca plástica 300 ml", pos: 1, sit: "Convocada: enviar proposta e anexos", prazo: true},
+           {n: 2, nome: "Garrafa térmica 1 L", pos: 2, sit: "Aguardando: o 1º está em análise"},
+           {n: 3, nome: "Copo descartável 200 ml", pos: 4, sit: "Na fila"}],
+   aviso: "Você subiu para 2º no item 2: o 1º colocado foi desclassificado.",
+   msgs: [
+    {de: "Você", item: "Item 1", quando: "29/11/2026 10:20", texto: "Bom dia, pregoeiro. Estamos providenciando o envio."},
+    {de: "Pregoeiro", item: "Item 1", quando: "29/11/2026 10:12", texto: "Senhor fornecedor SOLUÇÕES COMERCIAIS, favor encaminhar a proposta ajustada e os documentos de habilitação no prazo de 2 horas."}]}
+];
+function paginaMensagens() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Mensagens · SigaLicita";
+  $("#aba-msg").setAttribute("aria-current", "page");
+  let sel = MSG_EXEMPLO[0].id;
+  const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
+  function desenhar() {
+    const urg = MSG_EXEMPLO.find((l) => l.prazo);
+    const l = MSG_EXEMPLO.find((x) => x.id === sel);
+    alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+      <div><h2 class="g-tit"><span class="g-ico">${document.querySelector("#aba-msg svg").outerHTML}</span>Mensagens do pregoeiro</h2>
+      <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do SigaLicita no Chrome.</p></div>
+      ${urg ? `<div class="mg-agora">⏱ <b class="t" id="cron">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b> · ${esc(urg.prazo.txt)}</span></div>` : ""}
+      <div class="mg"><div class="mg-lista">${MSG_EXEMPLO.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
+          <span class="l1"><b>${esc(x.titulo)}</b>${x.novas ? `<span class="nmsg">${x.novas}</span>` : ""}</span>
+          <span class="org">${esc(x.orgao)}</span>
+          ${(x.itens || []).some((i) => i.pos) ? `<span class="pos-m">${(x.itens || []).filter((i) => i.pos).map((i) => (i.pos === 1 ? "🥇" : i.pos === 2 ? "🥈" : i.pos === 3 ? "🥉" : "") + " " + i.pos + "º no item " + i.n).join(" · ")}</span>` : ""}
+          <span class="ult">${esc(x.msgs[0].de)}: ${esc(x.msgs[0].texto)}</span>
+          <span class="qd">${esc(x.msgs[0].quando)}</span></button>`).join("")}</div>
+        <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}</span>
+          <a href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=${l.id}" target="_blank" rel="noopener">Abrir no Compras.gov.br ↗</a></div>
+          ${l.aviso ? `<div class="mg-aviso">🔔 ${esc(l.aviso)}</div>` : ""}
+          <div class="mg-itens">${(l.itens || []).map((i) => `<div class="mg-it${i.prazo ? " conv" : ""}"><span class="pos${i.pos ? " p" + i.pos : ""}">${i.pos ? (i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "") + i.pos + "º lugar" : "—"}</span>
+            <span class="nm">Item ${i.n} · ${esc(i.nome)}<small>${esc(i.sit)}</small></span>${i.prazo && l.prazo ? `<span class="cr" data-cron>${hms(l.prazo.fim - Date.now())}</span>` : "<span></span>"}</div>`).join("")}</div>
+          <div class="mg-corpo"><span class="mg-dia">${esc(l.msgs[0].quando.slice(0, 10))}</span>
+          ${l.msgs.slice().reverse().map((m) => `<div class="bal${m.de === "Pregoeiro" ? " pre" : m.de === "Você" ? " voce" : ""}"><span class="de">${m.de === "Pregoeiro" ? "👤 Pregoeiro" : m.de === "Você" ? "Você" : "⚙ Mensagem do sistema"}<i>${esc(m.item)}</i></span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11))}</small></div>`).join("")}
+          </div></section></div>`;
+  }
+  alvo.addEventListener("click", (e) => { const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; desenhar(); } });
+  setInterval(() => { const u = MSG_EXEMPLO.find((l) => l.prazo); if (!u) return; const t = hms(u.prazo.fim - Date.now()); const c = document.getElementById("cron"); if (c) c.textContent = t; document.querySelectorAll("[data-cron]").forEach((e) => { e.textContent = t; }); }, 1000);
+  desenhar();
+}
+
 const qs = new URLSearchParams(location.search);
 if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaLicitacao(qs.get("id"));
@@ -2497,6 +2585,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaGastos();
 } else if (location.pathname === "/alertas") {
   paginaAlertas();
+} else if (location.pathname === "/mensagens") {
+  paginaMensagens();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -2806,7 +2896,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
-        if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas"):
+        if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
             return _redirecionar(self, "https://sigalicita.com.br" + self.path)
         if _tratar_entrar_sair(self) or _barrar_sem_senha(self, u.path):
             return
@@ -2897,7 +2987,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
             pagina = PAGINA
             if _senha_site():
                 from html import escape
