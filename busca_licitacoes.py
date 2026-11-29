@@ -1412,6 +1412,10 @@ tr.escolhido td{background:var(--gold-soft)}
 .mg-it.conv{border-color:var(--bad);background:var(--bad-bg)}
 .mg-aviso{margin:10px 18px 0;padding:9px 12px;border-radius:10px;background:var(--good-bg);color:var(--good);font:600 13px var(--font)}
 .mg-c .pos-m{font:700 11px var(--font);color:var(--gold)}
+.mg-filtro{display:flex;gap:6px;padding:10px 18px 0}.mg-filtro button{font:700 12.5px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+.mg-filtro button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+.bal.mim{border:2px solid var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.bal .pm{font:800 11px var(--font);color:#241a00;background:var(--gold);border-radius:999px;padding:1px 8px}
 .mg-dia{align-self:center;font:700 11px var(--font);color:var(--dim);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
 @media(max-width:860px){.mg{grid-template-columns:1fr}.bal{max-width:92%}}
 .voltar{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px}
@@ -2539,8 +2543,12 @@ const MSG_EXEMPLO = [
    aviso: "Você subiu para 2º no item 2: o 1º colocado foi desclassificado.",
    msgs: [
     {de: "Você", item: "Item 1", quando: "29/11/2026 10:20", texto: "Bom dia, pregoeiro. Estamos providenciando o envio."},
-    {de: "Pregoeiro", item: "Item 1", quando: "29/11/2026 10:12", texto: "Senhor fornecedor SOLUÇÕES COMERCIAIS, favor encaminhar a proposta ajustada e os documentos de habilitação no prazo de 2 horas."}]}
+    {de: "Pregoeiro", item: "Item 1", quando: "29/11/2026 10:12", texto: "Senhor Fornecedor 11.326.833 SOLUÇÕES COMERCIAIS, favor anexar a proposta ajustada e os documentos de habilitação no prazo de 2 horas."},
+    {de: "Pregoeiro", item: "Item 2", quando: "29/11/2026 09:40", texto: "Senhor Fornecedor 22.333.444 COMERCIAL EXEMPLO LTDA, sua proposta foi desclassificada por não atender ao item 5.2 do termo de referência."},
+    {de: "Pregoeiro", item: "Geral", quando: "29/11/2026 09:30", texto: "Bom dia, senhores fornecedores. Daremos início à análise das propostas."}]}
 ];
+const MEU_ID = ["11326833", "11.326.833", "solucoes comerciais", "rute pereira da silva"];  // no site de verdade: o CNPJ e o nome da conta
+function praMim(t) { const n = semAc(t); return MEU_ID.some((x) => n.includes(semAc(x))); }
 function paginaMensagens() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
@@ -2549,7 +2557,7 @@ function paginaMensagens() {
   document.querySelector(".grade").after(alvo);
   document.title = "Mensagens · SigaLicita";
   $("#aba-msg").setAttribute("aria-current", "page");
-  let sel = MSG_EXEMPLO[0].id;
+  let sel = MSG_EXEMPLO[0].id, soMinhas = false;
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
   function desenhar() {
     const urg = MSG_EXEMPLO.find((l) => l.prazo);
@@ -2569,11 +2577,12 @@ function paginaMensagens() {
           ${l.aviso ? `<div class="mg-aviso">🔔 ${esc(l.aviso)}</div>` : ""}
           <div class="mg-itens">${(l.itens || []).map((i) => `<div class="mg-it${i.prazo ? " conv" : ""}"><span class="pos${i.pos ? " p" + i.pos : ""}">${i.pos ? (i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "") + i.pos + "º lugar" : "—"}</span>
             <span class="nm">Item ${i.n} · ${esc(i.nome)}<small>${esc(i.sit)}</small></span>${i.prazo && l.prazo ? `<span class="cr" data-cron>${hms(l.prazo.fim - Date.now())}</span>` : "<span></span>"}</div>`).join("")}</div>
+          <div class="mg-filtro"><button type="button" data-f="0" aria-pressed="${!soMinhas}">Todas</button><button type="button" data-f="1" aria-pressed="${soMinhas}">📣 Para mim (${l.msgs.filter((m) => praMim(m.texto)).length})</button></div>
           <div class="mg-corpo"><span class="mg-dia">${esc(l.msgs[0].quando.slice(0, 10))}</span>
-          ${l.msgs.slice().reverse().map((m) => `<div class="bal${m.de === "Pregoeiro" ? " pre" : m.de === "Você" ? " voce" : ""}"><span class="de">${m.de === "Pregoeiro" ? "👤 Pregoeiro" : m.de === "Você" ? "Você" : "⚙ Mensagem do sistema"}<i>${esc(m.item)}</i></span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11))}</small></div>`).join("")}
+          ${l.msgs.slice().reverse().filter((m) => !soMinhas || praMim(m.texto) || m.de === "Você").map((m) => `<div class="bal${m.de === "Pregoeiro" ? " pre" : m.de === "Você" ? " voce" : ""}${m.de !== "Você" && praMim(m.texto) ? " mim" : ""}"><span class="de">${m.de === "Pregoeiro" ? "👤 Pregoeiro" : m.de === "Você" ? "Você" : "⚙ Mensagem do sistema"}${m.de !== "Você" && praMim(m.texto) ? `<b class="pm">📣 Para você</b>` : ""}<i>${esc(m.item)}</i></span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11))}</small></div>`).join("")}
           </div></section></div>`;
   }
-  alvo.addEventListener("click", (e) => { const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; desenhar(); } });
+  alvo.addEventListener("click", (e) => { const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; desenhar(); } const f = e.target.closest("[data-f]"); if (f) { soMinhas = f.dataset.f === "1"; desenhar(); } });
   setInterval(() => { const u = MSG_EXEMPLO.find((l) => l.prazo); if (!u) return; const t = hms(u.prazo.fim - Date.now()); const c = document.getElementById("cron"); if (c) c.textContent = t; document.querySelectorAll("[data-cron]").forEach((e) => { e.textContent = t; }); }, 1000);
   desenhar();
 }
