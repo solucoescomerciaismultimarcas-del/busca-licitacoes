@@ -1420,6 +1420,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .mg-disp{font:700 12px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
 .mg-disp:hover{color:var(--ink);border-color:var(--muted)}.mg-disp.on{color:var(--gold);border-color:var(--gold)}
 .mg-it.meu{border-color:#7a5a12}
+.mg-it .pos.p4{color:var(--muted)}
 .mg-vt{justify-self:start;font:600 12.5px var(--font);border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 0}
 .mg-dia{align-self:center;font:700 11px var(--font);color:var(--dim);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
 @media(max-width:860px){.mg{grid-template-columns:1fr}.bal{max-width:92%}}
@@ -2582,7 +2583,7 @@ async function paginaMensagens() {
       const i = c.info || {}, msgs = Object.values(c.msgs || {}).sort((a, b) => (a.quando < b.quando ? 1 : -1));
       const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
       return {id: c.id, novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id,
-        orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + String(c.id).slice(0, 6), objeto: i.objeto || i.objetoCompra || "",
+        orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
         itens: c.itens || [], meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
     // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
@@ -2614,11 +2615,15 @@ async function paginaMensagens() {
       <div class="mg"><div class="mg-lista">${LIC.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
           <span class="l1"><b>${esc(x.titulo)}</b>${x.novas ? `<span class="nmsg">${x.novas}</span>` : ""}</span>
           <span class="org">${esc(x.orgao)}</span>
+          ${x.itens.some((i) => i.pos) ? `<span class="pos-m">${x.itens.filter((i) => i.pos).map((i) => (i.pos === 1 ? "🥇" : i.pos === 2 ? "🥈" : i.pos === 3 ? "🥉" : "") + " " + i.pos + "º no item " + i.n).join(" · ")}</span>` : ""}
           <span class="ult">${x.msgs[0] ? esc(remetente(x.msgs[0])) + ": " + esc(x.msgs[0].texto) : "Sem mensagens ainda"}</span>
           <span class="qd">${esc(x.msgs[0] ? x.msgs[0].quando.slice(0, 10).split("-").reverse().join("/") + " " + x.msgs[0].quando.slice(11, 16) : "")}</span></button>`).join("")}</div>
         <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}${l.objeto ? " · " + esc(l.objeto) : ""}</span>
           <a href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=${l.id}" target="_blank" rel="noopener">Abrir no Compras.gov.br ↗</a></div>
-          ${l.itens.length ? `<div class="mg-itens">${l.meus.length ? "" : `<p class="g-nota" style="margin:0 0 4px">Marque os itens em que você está disputando: aparecem só eles, e só eles apitam.</p>`}${itensVer.map((i) => { const meu = l.meus.includes(String(i.n)); return `<div class="mg-it${meu ? " meu" : ""}"><span class="pos${meu ? " p1" : ""}">Item ${esc(i.n)}</span><span class="nm">${esc(i.descricao)}<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? " · estimado " + brl(i.valor) : ""}</small></span><button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button></div>`; }).join("")}
+          ${l.itens.length ? `<div class="mg-itens">${l.meus.length ? "" : `<p class="g-nota" style="margin:0 0 4px">Marque os itens em que você está disputando: aparecem só eles, e só eles apitam. (Entrando logada no Compras.gov.br, eles são marcados sozinhos.)</p>`}${itensVer.map((i) => { const meu = l.meus.includes(String(i.n)); const med = i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "";
+              return `<div class="mg-it${meu ? " meu" : ""}${i.chatAberto ? " conv" : ""}"><span class="pos${i.pos ? " p" + Math.min(i.pos, 4) : meu ? " p1" : ""}">${i.pos ? med + i.pos + "º lugar" : "Item " + esc(i.n)}</span>
+              <span class="nm">${i.pos ? "Item " + esc(i.n) + " · " : ""}${esc(i.descricao)}<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? " · estimado " + brl(i.valor) : ""}${i.meuLance != null ? " · <b>seu lance " + brl(i.meuLance) + "</b>" : ""}${i.marca ? " · " + esc(i.marca) : ""}${i.chatAberto ? " · <b style='color:var(--bad)'>💬 chat aberto com você</b>" : ""}</small></span>
+              ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
             ${l.meus.length && l.itens.length > l.meus.length ? `<button type="button" class="mg-vt" data-vt="1">${verTodosItens ? "Mostrar só os meus itens" : `Ver todos os itens (${l.itens.length})`}</button>` : ""}</div>` : ""}
           <div class="mg-filtro"><button type="button" data-f="todas" aria-pressed="${filtro === "todas"}">Todas (${l.msgs.length})</button><button type="button" data-f="mim" aria-pressed="${filtro === "mim"}">📣 Para mim (${minhas})</button><button type="button" data-f="desc" aria-pressed="${filtro === "desc"}">❌ Desclassificações (${descs})</button></div>
           <div class="mg-corpo">${lista.length ? lista.map((m, k) => {

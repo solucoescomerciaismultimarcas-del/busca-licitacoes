@@ -55,7 +55,34 @@ async function processar(m) {
     const c = compras[m.compra] || (compras[m.compra] = { id: m.compra, msgs: {}, novas: 0, criada: Date.now() });
     c.pagina = m.pagina; c.visto = Date.now();
     if (m.tipo === "compra") c.info = m.dados;
-    if (m.tipo === "itens" && Array.isArray(m.dados)) c.itens = m.dados.map((i) => ({ n: i.numero || i.identificador, descricao: i.descricao, situacao: i.situacao, fase: i.fase, qtd: i.quantidadeSolicitada, valor: i.valorEstimadoUnitario }));
+    if (m.tipo === "itens" && Array.isArray(m.dados) && m.dados.some((i) => i && typeof i === "object" && (i.numero || i.descricao))) {
+      const antes = {}; (c.itens || []).forEach((i) => { antes[i.n] = i; });
+      const novos = m.dados.filter((i) => i && typeof i === "object").map((i) => {
+        const p = i.propostaItem || null, v = p && p.valores ? p.valores : {};
+        const lance = ((v.valorPropostaInicialOuLances || {}).valorInformado) ?? ((v.valorPropostaInicial || {}).valorInformado) ?? null;
+        const n = String(i.numero || i.identificador);
+        const ant = antes[n] || {};
+        return { n, descricao: i.descricao, situacao: i.situacao, fase: i.fase, qtd: i.quantidadeSolicitada, valor: i.valorEstimadoUnitario,
+          participo: !!p || !!ant.participo, pos: p ? (p.classificacao || null) : (ant.pos || null), meuLance: p ? lance : (ant.meuLance ?? null),
+          marca: p ? [p.marcaFabricante, p.modeloVersao].filter(Boolean).join(" · ") : (ant.marca || ""), chatAberto: p ? !!p.canalChatAberto : !!ant.chatAberto };
+      });
+      // junta com o que já tinha (a página pode mandar os itens em partes)
+      const mapa = {}; (c.itens || []).forEach((i) => { mapa[i.n] = i; }); novos.forEach((i) => { mapa[i.n] = Object.assign({}, mapa[i.n] || {}, i); });
+      c.itens = Object.values(mapa).sort((a, b) => Number(a.n) - Number(b.n));
+      // avisos de posição e de chat aberto
+      for (const i of novos) {
+        const ant = antes[i.n];
+        if (!ant) continue;
+        if (i.pos && ant.pos && i.pos < ant.pos) aviso(c, i.pos === 1 ? `🥇 Você está em 1º lugar no item ${i.n}!` : `⬆ Você subiu para ${i.pos}º no item ${i.n}`, `${i.descricao || ""} · ${titulo(c)}. Fique atenta: pode ser chamada.`, true);
+        if (i.chatAberto && !ant.chatAberto) aviso(c, `💬 O pregoeiro abriu o chat com você · item ${i.n}`, `${titulo(c)} · ${i.descricao || ""}`, true);
+      }
+      // marca sozinho os itens em que tenho proposta (se eu não marquei na mão)
+      if (!c.meusItensManual && c.itens.some((i) => i.participo)) c.meusItens = c.itens.filter((i) => i.participo).map((i) => String(i.n));
+    }
+    if (m.tipo === "mensagens" && Array.isArray(m.dados) && !c.info) {
+      const k = (m.dados.find((x) => x && x.chaveCompra) || {}).chaveCompra;
+      if (k) c.info = { modalidade: k.idModalidade, numero: k.numero, ano: k.ano, numeroUasg: k.numeroUasg || k.idUasgIdentificacao, nomeUasg: "" };
+    }
     if (m.tipo === "mensagens" && Array.isArray(m.dados)) {
       const primeiraVez = !Object.keys(c.msgs).length;
       for (const x of m.dados) {
@@ -81,6 +108,10 @@ async function processar(m) {
     atualizarSelo();
   }
 }
+function aviso(c, titulo, texto, importante) {
+  c.novas = (c.novas || 0) + 1;
+  chrome.notifications.create("siga-av-" + Date.now(), { type: "basic", iconUrl: "icone.png", priority: importante ? 2 : 0, requireInteraction: !!importante, title: titulo, message: texto });
+}
 async function marcarLidas(id) {
   const { compras } = await ler();
   if (id && compras[id]) compras[id].novas = 0;
@@ -93,7 +124,7 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
   if (m && m.pedido === "dados") { ler().then(responder); return true; }
   if (m && m.pedido === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
   if (m && m.pedido === "remover") { ler().then(({ compras }) => { delete compras[m.compra]; return chrome.storage.local.set({ compras }); }).then(() => { atualizarSelo(); responder(true); }); return true; }
-  if (m && m.pedido === "meusItens") { ler().then(({ compras }) => { if (compras[m.compra]) compras[m.compra].meusItens = (m.itens || []).map(String); return chrome.storage.local.set({ compras }); }).then(() => responder(true)); return true; }
+  if (m && m.pedido === "meusItens") { ler().then(({ compras }) => { if (compras[m.compra]) compras[m.compra].meusItens = (m.itens || []).map(String); if (!m.auto) compras[m.compra].meusItensManual = true; return chrome.storage.local.set({ compras }); }).then(() => responder(true)); return true; }
   if (m && m.pedido === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
 });
 chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: SIGA }));
