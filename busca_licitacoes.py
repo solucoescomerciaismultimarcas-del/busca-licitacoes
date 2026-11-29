@@ -2585,6 +2585,14 @@ async function paginaMensagens() {
         orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + String(c.id).slice(0, 6), objeto: i.objeto || i.objetoCompra || "",
         itens: c.itens || [], meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
+    // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
+    for (const l of LIC) {
+      const c = (r.compras || {})[l.id] || {}, k = String((c.info || {}).chaveCompraPncp || "");
+      if (l.meus.length || c.meusItensAuto || k.length !== 25) continue;
+      const salva = SALVAS[`${k.slice(0, 14)}-${k[14]}-${k.slice(15, 21)}/${k.slice(21)}`];
+      const itens = ((salva || {}).meusItens || []).map((m) => String(m.n));
+      if (itens.length) { l.meus = itens; await pedirExtensao({pedido: "meusItens", compra: l.id, itens, auto: true}); }
+    }
     if (!sel || !LIC.some((l) => l.id === sel)) sel = (LIC[0] || {}).id;
     return true;
   }
