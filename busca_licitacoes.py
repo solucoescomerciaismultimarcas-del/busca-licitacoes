@@ -1100,6 +1100,8 @@ aside summary::-webkit-details-marker{display:none}
 .acoes a,.acoes button{font:600 13px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);color:var(--ink);background:transparent;text-decoration:none;cursor:pointer}
 .acoes a.pri{background:transparent;border-color:var(--accent);color:var(--accent)}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
+.acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
+.conta .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);letter-spacing:.02em;flex:none}
 .acoes button.salvar{color:var(--ink)}
 .acoes button.salvar.on{background:var(--gold);border-color:var(--gold);color:#241a00}
 .acoes button.remover{color:var(--bad);border-color:#7a2f2f}
@@ -1753,7 +1755,7 @@ function seloPortal(p) {
 }
 // ===== botão Score: abre o Consulta Pagador com o CNPJ do órgão =====
 function htmlNota(cnpj) {
-  return `<a class="pag" href="${CONSULTA}${cnpj}" target="_blank" rel="noopener" title="Ver a nota do órgão no Consulta Pagador">📊 Score</a>`;
+  return `<a class="pag" href="${CONSULTA}${cnpj}" target="_blank" rel="noopener" title="Ver a nota do órgão no SigaScore"><svg class="ic-score" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>Score</a>`;
 }
 function pedirNotas() {}
 const ICDOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7l-4-4z"/><path d="M14 3v4h4M12 11v6M9 14l3 3 3-3"/></svg>';
@@ -2615,7 +2617,7 @@ class Handler(BaseHTTPRequestHandler):
             if _senha_site():
                 from html import escape
                 nome = os.environ.get("SITE_NOME", "").strip() or "Rute Silva"
-                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Você está conectada">👤 <b>{escape(nome)}</b>'
+                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Você está conectada"><span class="av">{escape("".join(w[0] for w in nome.split()[:2]).upper())}</span><b>{escape(nome)}</b>'
                                         '<a href="/sair" title="Sair do SigaLicita (e do Score)">Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
