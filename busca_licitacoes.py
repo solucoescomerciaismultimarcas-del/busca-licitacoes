@@ -2565,7 +2565,7 @@ async function paginaMensagens() {
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Mensagens do pregoeiro</h2>
     <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do SigaLicita no Chrome.</p></div>`;
-  let LIC = [], sel = null, soMinhas = false;
+  let LIC = [], sel = null, filtro = "todas";
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
   async function carregar() {
     const r = await pedirExtensao({pedido: "dados"});
@@ -2592,8 +2592,9 @@ async function paginaMensagens() {
     }
     const urg = LIC.filter((l) => l.prazo).sort((a, b) => a.prazo.fim - b.prazo.fim)[0];
     const l = LIC.find((x) => x.id === sel);
-    const minhas = l.msgs.filter((m) => m.paraMim).length;
-    const lista = l.msgs.slice().reverse().filter((m) => !soMinhas || m.paraMim);
+    const ehDesc = (m) => m.tipo === "desclass" || /desclassific|inabilit/.test(semAc(m.texto));
+    const minhas = l.msgs.filter((m) => m.paraMim).length, descs = l.msgs.filter(ehDesc).length;
+    const lista = l.msgs.slice().reverse().filter((m) => filtro === "todas" || (filtro === "mim" ? m.paraMim : ehDesc(m)));
     alvo.innerHTML = topo + `
       ${urg ? `<div class="mg-agora">⏱ <b class="t" data-fim="${urg.prazo.fim}">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b>${urg.prazo.item ? " · item " + esc(urg.prazo.item) : ""} · prazo pedido pelo pregoeiro</span></div>` : ""}
       <div class="mg"><div class="mg-lista">${LIC.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
@@ -2604,17 +2605,17 @@ async function paginaMensagens() {
         <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}${l.objeto ? " · " + esc(l.objeto) : ""}</span>
           <a href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=${l.id}" target="_blank" rel="noopener">Abrir no Compras.gov.br ↗</a></div>
           ${l.itens.length ? `<div class="mg-itens">${l.itens.map((i) => `<div class="mg-it"><span class="pos">Item ${esc(i.n)}</span><span class="nm">${esc(i.descricao)}<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? " · estimado " + brl(i.valor) : ""}</small></span><span></span></div>`).join("")}</div>` : ""}
-          <div class="mg-filtro"><button type="button" data-f="0" aria-pressed="${!soMinhas}">Todas (${l.msgs.length})</button><button type="button" data-f="1" aria-pressed="${soMinhas}">📣 Para mim (${minhas})</button></div>
+          <div class="mg-filtro"><button type="button" data-f="todas" aria-pressed="${filtro === "todas"}">Todas (${l.msgs.length})</button><button type="button" data-f="mim" aria-pressed="${filtro === "mim"}">📣 Para mim (${minhas})</button><button type="button" data-f="desc" aria-pressed="${filtro === "desc"}">❌ Desclassificações (${descs})</button></div>
           <div class="mg-corpo">${lista.length ? lista.map((m, k) => {
             const dia = m.quando.slice(0, 10), ant = k ? lista[k - 1].quando.slice(0, 10) : "";
             const quem = remetente(m);
             return (dia !== ant ? `<span class="mg-dia">${esc(dia.split("-").reverse().join("/"))}</span>` : "") +
-              `<div class="bal${quem === "Pregoeiro" ? " pre" : quem === "Fornecedor" ? " voce" : ""}${m.paraMim ? " mim" : ""}"><span class="de">${quem === "Pregoeiro" ? "👤 Pregoeiro" : quem === "Fornecedor" ? "Fornecedor" : "⚙ Mensagem do sistema"}${m.paraMim ? `<b class="pm">📣 Para você</b>` : ""}${m.item ? `<i>Item ${esc(m.item)}</i>` : ""}</span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11, 16))}</small></div>`;
-          }).join("") : `<p class="g-nota">Nenhuma mensagem${soMinhas ? " para você" : ""} ainda.</p>`}</div></section></div>`;
+              `<div class="bal${quem === "Pregoeiro" ? " pre" : quem === "Fornecedor" ? " voce" : ""}${m.paraMim ? " mim" : ""}"><span class="de">${quem === "Pregoeiro" ? "👤 Pregoeiro" : quem === "Fornecedor" ? "Fornecedor" : "⚙ Mensagem do sistema"}${m.paraMim ? `<b class="pm">📣 Para você</b>` : ehDesc(m) ? `<b class="pm" style="background:var(--bad);color:#fff">❌ Desclassificação</b>` : ""}${m.item ? `<i>Item ${esc(m.item)}</i>` : ""}</span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11, 16))}</small></div>`;
+          }).join("") : `<p class="g-nota">Nenhuma mensagem ${filtro === "mim" ? "para você " : filtro === "desc" ? "de desclassificação " : ""}ainda.</p>`}</div></section></div>`;
   }
   alvo.addEventListener("click", async (e) => {
     const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; await pedirExtensao({pedido: "lidas", compra: sel}); await carregar(); desenhar(); }
-    const f = e.target.closest("[data-f]"); if (f) { soMinhas = f.dataset.f === "1"; desenhar(); }
+    const f = e.target.closest("[data-f]"); if (f) { filtro = f.dataset.f; desenhar(); }
   });
   setInterval(() => document.querySelectorAll("[data-fim]").forEach((e) => { e.textContent = hms(+e.dataset.fim - Date.now()); }), 1000);
   setInterval(async () => { if (await carregar()) desenhar(); }, 20000);  // atualiza sozinho

@@ -3,7 +3,7 @@ const SIGA = "https://sigalicita.com.br/mensagens";
 const MOD = { 5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão" };
 function semAc(s) { return String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
 function soNum(s) { return String(s || "").replace(/\D/g, ""); }
-async function ler() { return chrome.storage.local.get({ compras: {}, config: { cnpjs: "", nomes: "", palavras: "", avisarGerais: true, avisarSistema: false } }); }
+async function ler() { return chrome.storage.local.get({ compras: {}, config: { cnpjs: "", nomes: "", palavras: "", avisarGerais: true, avisarSistema: false, avisarDesclass: true } }); }
 function praMim(texto, cfg) {
   const t = semAc(texto), n = soNum(texto);
   const cnpjs = cfg.cnpjs.split(/[,;\n]/).map(soNum).filter((x) => x.length >= 8);
@@ -14,6 +14,7 @@ function praMim(texto, cfg) {
 // mensagem para outro fornecedor: o pregoeiro cita um CNPJ que não é o seu
 function tipoMsg(msg) {
   if (msg.paraMim) return "mim";
+  if (/desclassific|inabilit|recusad|nao aceit|rejeitad|nao atende/.test(semAc(msg.texto))) return "desclass";
   if (msg.remetente === "0") return "sistema";
   if (/\b\d{2}\.?\d{3}\.?\d{3}\b/.test(msg.texto)) return "outro";
   return "geral";
@@ -52,13 +53,13 @@ async function processar(m) {
         msg.paraMim = praMim(msg.texto, config);
         msg.tipo = tipoMsg(msg);
         c.msgs[id] = msg;
-        const apita = msg.tipo === "mim" || (msg.tipo === "geral" && config.avisarGerais !== false) || (msg.tipo === "sistema" && config.avisarSistema);
+        const apita = msg.tipo === "mim" || (msg.tipo === "geral" && config.avisarGerais !== false) || (msg.tipo === "sistema" && config.avisarSistema) || (msg.tipo === "desclass" && config.avisarDesclass !== false);
         if (!primeiraVez && apita) {
           c.novas = (c.novas || 0) + 1;
           chrome.notifications.create("siga-" + id.slice(0, 40), {
             type: "basic", iconUrl: "icone.png", priority: msg.paraMim ? 2 : 0, requireInteraction: msg.paraMim,
-            title: (msg.paraMim ? "📣 Para você · " : msg.tipo === "geral" ? "📢 Aviso do pregoeiro · " : "Mensagem do sistema · ") + titulo(c) + (msg.item ? " · Item " + msg.item : ""),
-            message: msg.texto.slice(0, 250),
+            title: (msg.paraMim ? "📣 Para você · " : msg.tipo === "desclass" ? "❌ Desclassificação · " : msg.tipo === "geral" ? "📢 Aviso do pregoeiro · " : "Mensagem do sistema · ") + titulo(c) + (msg.item ? " · Item " + msg.item : ""),
+            message: (msg.tipo === "desclass" ? "Você pode ser chamada! " : "") + msg.texto.slice(0, 250),
           });
         }
       }

@@ -7,10 +7,10 @@ chrome.runtime.sendMessage({ tipo: "dados" }, ({ compras, config }) => {
     return `<li>${c.novas ? `<span class="n">${c.novas}</span>` : ""}<b>${esc(i.numero ? (MOD[i.modalidade] || "Compra") + " " + i.numero + "/" + i.ano : "Compra " + c.id)}</b><small>${esc(i.nomeUasg || "")}</small><small>${esc(ms[0] ? ms[0].texto.slice(0, 90) : "Sem mensagens ainda")}</small></li>`;
   }).join("") : `<li class="vazio">Abra uma licitação no Compras.gov.br e o painel de Mensagens. Ela passa a ser acompanhada aqui.</li>`;
   for (const k of ["cnpjs", "nomes", "palavras"]) document.getElementById(k).value = config[k] || "";
-  avisarGerais.checked = config.avisarGerais !== false; avisarSistema.checked = !!config.avisarSistema;
+  avisarGerais.checked = config.avisarGerais !== false; avisarSistema.checked = !!config.avisarSistema; avisarDesclass.checked = config.avisarDesclass !== false;
 });
 document.getElementById("salvar").onclick = () => {
-  const config = { cnpjs: cnpjs.value, nomes: nomes.value, palavras: palavras.value, avisarGerais: avisarGerais.checked, avisarSistema: avisarSistema.checked };
+  const config = { cnpjs: cnpjs.value, nomes: nomes.value, palavras: palavras.value, avisarGerais: avisarGerais.checked, avisarSistema: avisarSistema.checked, avisarDesclass: avisarDesclass.checked };
   chrome.runtime.sendMessage({ tipo: "config", config }, () => { document.getElementById("ok").style.display = "block"; });
 };
 
