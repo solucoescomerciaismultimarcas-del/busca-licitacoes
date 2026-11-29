@@ -1381,6 +1381,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .al-ac .al-bt,.al-bt{justify-self:start;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 14px var(--font);padding:11px 22px;cursor:pointer}
 .al-ac .al-bt:hover{color:var(--accent-ink);filter:brightness(1.08)}
 .al-novo{justify-self:start;font:700 14px var(--font);padding:9px 16px;border-radius:999px;border:1px dashed var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.nmsg[hidden]{display:none!important}
 .nmsg{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px}
 .mg-agora{display:flex;align-items:center;gap:12px;background:var(--bad-bg);border:1px solid var(--bad);border-radius:12px;padding:12px 16px;color:var(--ink)}
 .mg-agora b.t{font:700 22px var(--mono);color:var(--bad)}
@@ -1476,7 +1477,7 @@ footer{font-size:12px;color:var(--dim)}
   <nav class="abas" aria-label="Partes do site">
     <a class="aba" id="aba-lic" href="/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Licitações</a>
     <button type="button" class="aba" id="aba-op" aria-pressed="false" title="Licitações que você salvou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Oportunidades <b id="n-salvas">0</b></button>
-    <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do pregoeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens <b class="nmsg" id="n-msg">3</b></a>
+    <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do pregoeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens <b class="nmsg" id="n-msg" hidden>0</b></a>
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <span id="salva-slot"></span>
@@ -2528,28 +2529,31 @@ function paginaAlertas() {
   fazer(null);
 }
 
-// ===== Mensagens do pregoeiro (prévia com dados de exemplo) =====
-const MSG_EXEMPLO = [
-  {id: "12000606002982026", titulo: "Dispensa 298/2026", orgao: "MAER-GAPBR · Grupamento de Apoio de Brasília/DF", uasg: "120006", novas: 3, prazo: null,
-   itens: [{n: 1, nome: "Refil", pos: 0, sit: "Revogado"}, {n: 2, nome: "Refil", pos: 0, sit: "Revogado"}, {n: 3, nome: "Botão", pos: 0, sit: "Revogado"}],
-   msgs: [
-    {de: "Sistema", item: "Item 3", quando: "17/11/2026 09:51", texto: "O item 3 foi revogado pelo comprador. Motivo: revogação para republicação devido à manutenção do sistema ocorrida em 16/11/2026, que impossibilitou a adequada fase de disputa, excluindo diversas licitantes do certame."},
-    {de: "Sistema", item: "Item 2", quando: "17/11/2026 09:51", texto: "O item 2 foi revogado pelo comprador. Motivo: revogação para republicação devido à manutenção do sistema ocorrida em 16/11/2026."},
-    {de: "Sistema", item: "Item 1", quando: "17/11/2026 09:51", texto: "O item 1 foi revogado pelo comprador. Motivo: revogação para republicação devido à manutenção do sistema ocorrida em 16/11/2026."}]},
-  {id: "92508806000472026", titulo: "Dispensa 47/2026", orgao: "UASG 925088", uasg: "925088", novas: 0, prazo: {txt: "para enviar os anexos do item 1", fim: Date.now() + (1 * 3600 + 45 * 60 + 20) * 1000},
-   itens: [{n: 1, nome: "Caneca plástica 300 ml", pos: 1, sit: "Convocada: enviar proposta e anexos", prazo: true},
-           {n: 2, nome: "Garrafa térmica 1 L", pos: 2, sit: "Aguardando: o 1º está em análise"},
-           {n: 3, nome: "Copo descartável 200 ml", pos: 4, sit: "Na fila"}],
-   aviso: "Você subiu para 2º no item 2: o 1º colocado foi desclassificado.",
-   msgs: [
-    {de: "Você", item: "Item 1", quando: "29/11/2026 10:20", texto: "Bom dia, pregoeiro. Estamos providenciando o envio."},
-    {de: "Pregoeiro", item: "Item 1", quando: "29/11/2026 10:12", texto: "Senhor Fornecedor 11.326.833 SOLUÇÕES COMERCIAIS, favor anexar a proposta ajustada e os documentos de habilitação no prazo de 2 horas."},
-    {de: "Pregoeiro", item: "Item 2", quando: "29/11/2026 09:40", texto: "Senhor Fornecedor 22.333.444 COMERCIAL EXEMPLO LTDA, sua proposta foi desclassificada por não atender ao item 5.2 do termo de referência."},
-    {de: "Pregoeiro", item: "Geral", quando: "29/11/2026 09:30", texto: "Bom dia, senhores fornecedores. Daremos início à análise das propostas."}]}
-];
-const MEU_ID = ["11326833", "11.326.833", "solucoes comerciais", "rute pereira da silva"];  // no site de verdade: o CNPJ e o nome da conta
-function praMim(t) { const n = semAc(t); return MEU_ID.some((x) => n.includes(semAc(x))); }
-function paginaMensagens() {
+// ===== Mensagens do pregoeiro: lidas pela extensão do SigaLicita no Chrome =====
+const EXT_ID = "cadkhbhmmbhikdklbifcggdiekpjpkfi";
+const MOD_CN = {5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão"};
+function pedirExtensao(pedido) {
+  return new Promise((ok) => {
+    try {
+      if (!window.chrome || !chrome.runtime || !chrome.runtime.sendMessage) return ok(null);
+      chrome.runtime.sendMessage(EXT_ID, pedido, (r) => { if (chrome.runtime.lastError) ok(null); else ok(r); });
+    } catch (e) { ok(null); }
+  });
+}
+function remetente(m) { return m.remetente === "0" ? "Sistema" : m.remetente === "2" ? "Fornecedor" : "Pregoeiro"; }
+function dataMsg(q) { const d = new Date(String(q).replace(" ", "T")); return isNaN(d) ? null : d; }
+function prazoDe(m) {  // "prazo de 2 horas", "no prazo de 30 minutos"
+  const t = semAc(m.texto), x = t.match(/prazo (?:maximo )?de (\d{1,3})\s*\(?[a-z ]*\)?\s*(hora|minuto)/);
+  const d = dataMsg(m.quando);
+  if (!x || !d) return null;
+  return d.getTime() + Number(x[1]) * (x[2] === "hora" ? 3600e3 : 60e3);
+}
+// mostra quantas mensagens novas tem, na aba
+pedirExtensao({pedido: "dados"}).then((r) => {
+  const n = r ? Object.values(r.compras || {}).reduce((s, c) => s + (c.novas || 0), 0) : 0;
+  const b = document.getElementById("n-msg"); if (b) { b.textContent = n; b.hidden = !n; }
+});
+async function paginaMensagens() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
   const alvo = document.createElement("main");
@@ -2557,34 +2561,65 @@ function paginaMensagens() {
   document.querySelector(".grade").after(alvo);
   document.title = "Mensagens · SigaLicita";
   $("#aba-msg").setAttribute("aria-current", "page");
-  let sel = MSG_EXEMPLO[0].id, soMinhas = false;
+  const icone = document.querySelector("#aba-msg svg").outerHTML;
+  const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Mensagens do pregoeiro</h2>
+    <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do SigaLicita no Chrome.</p></div>`;
+  let LIC = [], sel = null, soMinhas = false;
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
+  async function carregar() {
+    const r = await pedirExtensao({pedido: "dados"});
+    if (!r) {
+      alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do SigaLicita</h3>
+        <p class="txt">As mensagens do pregoeiro são lidas no seu navegador, enquanto a licitação está aberta no Compras.gov.br. Para isso, instale a extensão <b>SigaLicita – Mensagens do Pregoeiro</b> no Chrome e abra esta página de novo.</p></section>`;
+      return false;
+    }
+    LIC = Object.values(r.compras || {}).map((c) => {
+      const i = c.info || {}, msgs = Object.values(c.msgs || {}).sort((a, b) => (a.quando < b.quando ? 1 : -1));
+      const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
+      return {id: c.id, novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id,
+        orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + String(c.id).slice(0, 6), objeto: i.objeto || i.objetoCompra || "",
+        itens: c.itens || [], msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
+    }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
+    if (!sel || !LIC.some((l) => l.id === sel)) sel = (LIC[0] || {}).id;
+    return true;
+  }
   function desenhar() {
-    const urg = MSG_EXEMPLO.find((l) => l.prazo);
-    const l = MSG_EXEMPLO.find((x) => x.id === sel);
-    alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
-      <div><h2 class="g-tit"><span class="g-ico">${document.querySelector("#aba-msg svg").outerHTML}</span>Mensagens do pregoeiro</h2>
-      <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do SigaLicita no Chrome.</p></div>
-      ${urg ? `<div class="mg-agora">⏱ <b class="t" id="cron">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b> · ${esc(urg.prazo.txt)}</span></div>` : ""}
-      <div class="mg"><div class="mg-lista">${MSG_EXEMPLO.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
+    if (!LIC.length) {
+      alvo.innerHTML = topo + `<section class="secao"><h3>Nenhuma licitação acompanhada ainda</h3>
+        <p class="txt">Abra a licitação no Compras.gov.br (botão <b>ComprasGov</b> do cartão) e abra o painel <b>Mensagens</b> de lá. A extensão passa a acompanhar e ela aparece aqui.</p></section>`;
+      return;
+    }
+    const urg = LIC.filter((l) => l.prazo).sort((a, b) => a.prazo.fim - b.prazo.fim)[0];
+    const l = LIC.find((x) => x.id === sel);
+    const minhas = l.msgs.filter((m) => m.paraMim).length;
+    const lista = l.msgs.slice().reverse().filter((m) => !soMinhas || m.paraMim);
+    alvo.innerHTML = topo + `
+      ${urg ? `<div class="mg-agora">⏱ <b class="t" data-fim="${urg.prazo.fim}">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b>${urg.prazo.item ? " · item " + esc(urg.prazo.item) : ""} · prazo pedido pelo pregoeiro</span></div>` : ""}
+      <div class="mg"><div class="mg-lista">${LIC.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
           <span class="l1"><b>${esc(x.titulo)}</b>${x.novas ? `<span class="nmsg">${x.novas}</span>` : ""}</span>
           <span class="org">${esc(x.orgao)}</span>
-          ${(x.itens || []).some((i) => i.pos) ? `<span class="pos-m">${(x.itens || []).filter((i) => i.pos).map((i) => (i.pos === 1 ? "🥇" : i.pos === 2 ? "🥈" : i.pos === 3 ? "🥉" : "") + " " + i.pos + "º no item " + i.n).join(" · ")}</span>` : ""}
-          <span class="ult">${esc(x.msgs[0].de)}: ${esc(x.msgs[0].texto)}</span>
-          <span class="qd">${esc(x.msgs[0].quando)}</span></button>`).join("")}</div>
-        <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}</span>
+          <span class="ult">${x.msgs[0] ? esc(remetente(x.msgs[0])) + ": " + esc(x.msgs[0].texto) : "Sem mensagens ainda"}</span>
+          <span class="qd">${esc(x.msgs[0] ? x.msgs[0].quando.slice(0, 10).split("-").reverse().join("/") + " " + x.msgs[0].quando.slice(11, 16) : "")}</span></button>`).join("")}</div>
+        <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}${l.objeto ? " · " + esc(l.objeto) : ""}</span>
           <a href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=${l.id}" target="_blank" rel="noopener">Abrir no Compras.gov.br ↗</a></div>
-          ${l.aviso ? `<div class="mg-aviso">🔔 ${esc(l.aviso)}</div>` : ""}
-          <div class="mg-itens">${(l.itens || []).map((i) => `<div class="mg-it${i.prazo ? " conv" : ""}"><span class="pos${i.pos ? " p" + i.pos : ""}">${i.pos ? (i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "") + i.pos + "º lugar" : "—"}</span>
-            <span class="nm">Item ${i.n} · ${esc(i.nome)}<small>${esc(i.sit)}</small></span>${i.prazo && l.prazo ? `<span class="cr" data-cron>${hms(l.prazo.fim - Date.now())}</span>` : "<span></span>"}</div>`).join("")}</div>
-          <div class="mg-filtro"><button type="button" data-f="0" aria-pressed="${!soMinhas}">Todas</button><button type="button" data-f="1" aria-pressed="${soMinhas}">📣 Para mim (${l.msgs.filter((m) => praMim(m.texto)).length})</button></div>
-          <div class="mg-corpo"><span class="mg-dia">${esc(l.msgs[0].quando.slice(0, 10))}</span>
-          ${l.msgs.slice().reverse().filter((m) => !soMinhas || praMim(m.texto) || m.de === "Você").map((m) => `<div class="bal${m.de === "Pregoeiro" ? " pre" : m.de === "Você" ? " voce" : ""}${m.de !== "Você" && praMim(m.texto) ? " mim" : ""}"><span class="de">${m.de === "Pregoeiro" ? "👤 Pregoeiro" : m.de === "Você" ? "Você" : "⚙ Mensagem do sistema"}${m.de !== "Você" && praMim(m.texto) ? `<b class="pm">📣 Para você</b>` : ""}<i>${esc(m.item)}</i></span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11))}</small></div>`).join("")}
-          </div></section></div>`;
+          ${l.itens.length ? `<div class="mg-itens">${l.itens.map((i) => `<div class="mg-it"><span class="pos">Item ${esc(i.n)}</span><span class="nm">${esc(i.descricao)}<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? " · estimado " + brl(i.valor) : ""}</small></span><span></span></div>`).join("")}</div>` : ""}
+          <div class="mg-filtro"><button type="button" data-f="0" aria-pressed="${!soMinhas}">Todas (${l.msgs.length})</button><button type="button" data-f="1" aria-pressed="${soMinhas}">📣 Para mim (${minhas})</button></div>
+          <div class="mg-corpo">${lista.length ? lista.map((m, k) => {
+            const dia = m.quando.slice(0, 10), ant = k ? lista[k - 1].quando.slice(0, 10) : "";
+            const quem = remetente(m);
+            return (dia !== ant ? `<span class="mg-dia">${esc(dia.split("-").reverse().join("/"))}</span>` : "") +
+              `<div class="bal${quem === "Pregoeiro" ? " pre" : quem === "Fornecedor" ? " voce" : ""}${m.paraMim ? " mim" : ""}"><span class="de">${quem === "Pregoeiro" ? "👤 Pregoeiro" : quem === "Fornecedor" ? "Fornecedor" : "⚙ Mensagem do sistema"}${m.paraMim ? `<b class="pm">📣 Para você</b>` : ""}${m.item ? `<i>Item ${esc(m.item)}</i>` : ""}</span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11, 16))}</small></div>`;
+          }).join("") : `<p class="g-nota">Nenhuma mensagem${soMinhas ? " para você" : ""} ainda.</p>`}</div></section></div>`;
   }
-  alvo.addEventListener("click", (e) => { const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; desenhar(); } const f = e.target.closest("[data-f]"); if (f) { soMinhas = f.dataset.f === "1"; desenhar(); } });
-  setInterval(() => { const u = MSG_EXEMPLO.find((l) => l.prazo); if (!u) return; const t = hms(u.prazo.fim - Date.now()); const c = document.getElementById("cron"); if (c) c.textContent = t; document.querySelectorAll("[data-cron]").forEach((e) => { e.textContent = t; }); }, 1000);
-  desenhar();
+  alvo.addEventListener("click", async (e) => {
+    const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; await pedirExtensao({pedido: "lidas", compra: sel}); await carregar(); desenhar(); }
+    const f = e.target.closest("[data-f]"); if (f) { soMinhas = f.dataset.f === "1"; desenhar(); }
+  });
+  setInterval(() => document.querySelectorAll("[data-fim]").forEach((e) => { e.textContent = hms(+e.dataset.fim - Date.now()); }), 1000);
+  setInterval(async () => { if (await carregar()) desenhar(); }, 20000);  // atualiza sozinho
+  alvo.innerHTML = topo + `<div class="carregando"><div class="spin"></div>Buscando as mensagens na extensão…</div>`;
+  if (await carregar()) { if (sel) await pedirExtensao({pedido: "lidas", compra: sel}); desenhar(); }
 }
 
 const qs = new URLSearchParams(location.search);
