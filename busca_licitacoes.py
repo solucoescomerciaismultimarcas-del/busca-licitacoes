@@ -2570,7 +2570,7 @@ async function paginaMensagens() {
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Mensagens do pregoeiro</h2>
     <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do SigaLicita no Chrome.</p></div>`;
-  let LIC = [], sel = null, filtro = "todas", verTodosItens = false, verOutrasMsgs = false;
+  let LIC = [], sel = null, filtro = "meus", verTodosItens = false;
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
   async function carregar() {
     const r = await pedirExtensao({pedido: "dados"});
@@ -2606,10 +2606,11 @@ async function paginaMensagens() {
     const urg = LIC.filter((l) => l.prazo).sort((a, b) => a.prazo.fim - b.prazo.fim)[0];
     const l = LIC.find((x) => x.id === sel);
     const ehDesc = (m) => m.tipo === "desclass" || /desclassific|inabilit/.test(semAc(m.texto));
-    const doMeu = (m) => verOutrasMsgs || !l.meus.length || !m.item || l.meus.includes(String(m.item)) || m.paraMim;
-    const base = l.msgs.filter(doMeu), escondidas = l.msgs.length - l.msgs.filter((m) => !l.meus.length || !m.item || l.meus.includes(String(m.item)) || m.paraMim).length;
-    const minhas = base.filter((m) => m.paraMim).length, descs = base.filter(ehDesc).length;
-    const lista = base.filter((m) => filtro === "todas" || (filtro === "mim" ? m.paraMim : ehDesc(m)));
+    const doMeu = (m) => !m.item || l.meus.includes(String(m.item)) || m.paraMim;
+    const meusN = l.meus.length ? l.msgs.filter(doMeu).length : 0;
+    const f = l.meus.length || filtro !== "meus" ? filtro : "todas";
+    const minhas = l.msgs.filter((m) => m.paraMim).length, descs = l.msgs.filter(ehDesc).length;
+    const lista = l.msgs.filter((m) => f === "todas" ? true : f === "meus" ? doMeu(m) : f === "mim" ? m.paraMim : ehDesc(m));
     const itensVer = l.meus.length && !verTodosItens ? l.itens.filter((i) => l.meus.includes(String(i.n))) : l.itens;
     alvo.innerHTML = topo + `
       ${urg ? `<div class="mg-agora">⏱ <b class="t" data-fim="${urg.prazo.fim}">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b>${urg.prazo.item ? " · item " + esc(urg.prazo.item) : ""} · prazo pedido pelo pregoeiro</span></div>` : ""}
@@ -2626,13 +2627,13 @@ async function paginaMensagens() {
               <span class="nm">${i.pos ? "Item " + esc(i.n) + " · " : ""}${esc(i.descricao)}<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? " · estimado " + brl(i.valor) : ""}${i.meuLance != null ? " · <b>seu lance " + brl(i.meuLance) + "</b>" : ""}${i.marca ? " · " + esc(i.marca) : ""}${i.chatAberto ? " · <b style='color:var(--bad)'>💬 chat aberto com você</b>" : ""}</small></span>
               ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
             ${l.meus.length && l.itens.length > l.meus.length ? `<button type="button" class="mg-vt" data-vt="1">${verTodosItens ? "Mostrar só os meus itens" : `Ver todos os itens (${l.itens.length})`}</button>` : ""}</div>` : ""}
-          <div class="mg-filtro"><button type="button" data-f="todas" aria-pressed="${filtro === "todas"}">Todas (${base.length})</button><button type="button" data-f="mim" aria-pressed="${filtro === "mim"}">📣 Para mim (${minhas})</button><button type="button" data-f="desc" aria-pressed="${filtro === "desc"}">❌ Desclassificações (${descs})</button>${escondidas ? `<button type="button" class="mg-vt" data-vo="1" style="margin-left:auto">${verOutrasMsgs ? "Mostrar só as dos meus itens" : `Ver também as ${escondidas} mensagens dos outros itens`}</button>` : ""}</div>
+          <div class="mg-filtro">${l.meus.length ? `<button type="button" data-f="meus" aria-pressed="${f === "meus"}">Meus itens (${meusN})</button>` : ""}<button type="button" data-f="todas" aria-pressed="${f === "todas"}">Todas (${l.msgs.length})</button><button type="button" data-f="mim" aria-pressed="${f === "mim"}">📣 Para mim (${minhas})</button><button type="button" data-f="desc" aria-pressed="${f === "desc"}">❌ Desclassificações (${descs})</button></div>
           <div class="mg-corpo">${lista.length ? lista.map((m, k) => {
             const dia = m.quando.slice(0, 10), ant = k ? lista[k - 1].quando.slice(0, 10) : "";
             const quem = remetente(m);
             return (dia !== ant ? `<span class="mg-dia">${esc(dia.split("-").reverse().join("/"))}</span>` : "") +
               `<div class="bal${quem === "Pregoeiro" ? " pre" : quem === "Fornecedor" ? " voce" : ""}${m.paraMim ? " mim" : ""}"><span class="de">${quem === "Pregoeiro" ? "👤 Pregoeiro" : quem === "Fornecedor" ? "Fornecedor" : "⚙ Mensagem do sistema"}${m.paraMim ? `<b class="pm">📣 Para você</b>` : ehDesc(m) ? `<b class="pm" style="background:var(--bad);color:#fff">❌ Desclassificação</b>` : ""}${m.item ? `<i>Item ${esc(m.item)}</i>` : ""}</span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11, 16))}</small></div>`;
-          }).join("") : `<p class="g-nota">Nenhuma mensagem ${filtro === "mim" ? "para você " : filtro === "desc" ? "de desclassificação " : ""}${l.meus.length && !verOutrasMsgs ? "nos seus itens " : ""}ainda.</p>`}</div></section></div>`;
+          }).join("") : `<p class="g-nota">Nenhuma mensagem ${f === "mim" ? "para você " : f === "desc" ? "de desclassificação " : f === "meus" ? "nos seus itens " : ""}ainda.${f === "meus" && l.msgs.length ? " Clique em <b>Todas</b> para ver as dos outros itens." : ""}</p>`}</div></section></div>`;
   }
   alvo.addEventListener("click", async (e) => {
     const c = e.target.closest("[data-l]"); if (c) { sel = c.dataset.l; await pedirExtensao({pedido: "lidas", compra: sel}); await carregar(); desenhar(); }
@@ -2640,7 +2641,6 @@ async function paginaMensagens() {
     const mi = e.target.closest("[data-meu]");
     if (mi) { const l = LIC.find((x) => x.id === sel), n = String(mi.dataset.meu); l.meus = l.meus.includes(n) ? l.meus.filter((x) => x !== n) : l.meus.concat(n); await pedirExtensao({pedido: "meusItens", compra: sel, itens: l.meus}); desenhar(); }
     if (e.target.closest("[data-vt]")) { verTodosItens = !verTodosItens; desenhar(); }
-    if (e.target.closest("[data-vo]")) { verOutrasMsgs = !verOutrasMsgs; desenhar(); }
   });
   setInterval(() => document.querySelectorAll("[data-fim]").forEach((e) => { e.textContent = hms(+e.dataset.fim - Date.now()); }), 1000);
   setInterval(async () => { if (await carregar()) desenhar(); }, 20000);  // atualiza sozinho
