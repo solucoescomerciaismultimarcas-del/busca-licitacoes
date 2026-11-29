@@ -9,14 +9,21 @@ details{margin:8px 14px 12px}summary{cursor:pointer;color:#94a3bb;font-weight:60
 input{width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:7px;border:1px solid #31415f;background:#151f32;color:#e8eef8}
 .ok{color:#3ecf8e;font-size:12px;margin-top:6px;display:none}
 .vazio{color:#94a3bb;padding:10px 0}
+.ck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#e8eef8}.ck input{width:auto;margin:2px 0 0}
 </style></head><body>
 <header><img src="icone.png" alt=""><div><h1>Mensagens do Pregoeiro</h1><small style="color:#94a3bb">SigaLicita</small></div></header>
 <a class="bt" href="https://sigalicita.com.br/mensagens" target="_blank">Abrir no SigaLicita</a>
 <ul id="lista"></ul>
 <details><summary>⚙ Meus dados para as mensagens</summary>
 <label>CNPJ (pode colocar mais de um, separado por vírgula)<input id="cnpjs" placeholder="11.326.833/0001-63"></label>
+<button class="bt sec" id="buscar" type="button" style="margin:6px 0 0;width:100%;background:#1b2740;color:#e8eef8;border:1px solid #31415f">🔎 Buscar razão social e nome fantasia na Receita</button><div class="ok" id="okr"></div>
 <label>Razão social e nome do responsável<input id="nomes" placeholder="Soluções Comerciais, Rute Pereira da Silva"></label>
 <label>Palavras para destacar<input id="palavras" placeholder="amostra, diligência, laudo"></label>
+<div style="margin-top:12px;font-weight:700;color:#e8eef8">🔔 O que apita</div>
+<label class="ck"><input type="checkbox" checked disabled> Mensagens para mim (sempre)</label>
+<label class="ck"><input type="checkbox" id="avisarGerais"> Avisos gerais do pregoeiro (início da sessão, almoço, retomada)</label>
+<label class="ck"><input type="checkbox" id="avisarSistema"> Mensagens automáticas do sistema</label>
+<label class="ck" style="color:#6b7a93"><input type="checkbox" disabled> Mensagens para outros fornecedores (nunca)</label>
 <button class="bt" id="salvar" style="margin:10px 0 0;width:100%">Salvar</button><div class="ok" id="ok">✔ Salvo</div>
 </details>
 <script src="janela.js"></script></body></html>
