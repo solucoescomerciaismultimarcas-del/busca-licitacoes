@@ -53,7 +53,8 @@ async function processar(m) {
         msg.paraMim = praMim(msg.texto, config);
         msg.tipo = tipoMsg(msg);
         c.msgs[id] = msg;
-        const apita = msg.tipo === "mim" || (msg.tipo === "geral" && config.avisarGerais !== false) || (msg.tipo === "sistema" && config.avisarSistema) || (msg.tipo === "desclass" && config.avisarDesclass !== false);
+        const doMeuItem = !(c.meusItens || []).length || !msg.item || (c.meusItens || []).includes(String(msg.item));
+        const apita = msg.tipo === "mim" || doMeuItem && ( (msg.tipo === "geral" && config.avisarGerais !== false) || (msg.tipo === "sistema" && config.avisarSistema) || (msg.tipo === "desclass" && config.avisarDesclass !== false));
         if (!primeiraVez && apita) {
           c.novas = (c.novas || 0) + 1;
           chrome.notifications.create("siga-" + id.slice(0, 40), {
@@ -80,6 +81,7 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
   if (m && m.pedido === "dados") { ler().then(responder); return true; }
   if (m && m.pedido === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
   if (m && m.pedido === "remover") { ler().then(({ compras }) => { delete compras[m.compra]; return chrome.storage.local.set({ compras }); }).then(() => { atualizarSelo(); responder(true); }); return true; }
+  if (m && m.pedido === "meusItens") { ler().then(({ compras }) => { if (compras[m.compra]) compras[m.compra].meusItens = (m.itens || []).map(String); return chrome.storage.local.set({ compras }); }).then(() => responder(true)); return true; }
   if (m && m.pedido === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
 });
 chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: SIGA }));
