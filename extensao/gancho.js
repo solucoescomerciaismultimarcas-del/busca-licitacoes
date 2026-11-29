@@ -29,6 +29,10 @@
           try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "WS " + String(url).replace(/([?&](captcha|token|access_token)=)[^&]*/gi, "$1…"), amostra: t.slice(0, 1500) }, "*"); } catch (e) {}
         });
       } catch (e) {}
+      try {
+        const env0 = ws.send.bind(ws);
+        ws.send = (dado) => { try { if (typeof dado === "string" && /SUBSCRIBE|SEND/.test(dado)) window.postMessage({ __sigaMsg: true, tipo: "diag", url: "WS-ENVIO " + String(url), amostra: dado.slice(0, 600) }, "*"); } catch (e) {} return env0(dado); };
+      } catch (e) {}
       return ws;
     };
     window.WebSocket.prototype = WS0.prototype;

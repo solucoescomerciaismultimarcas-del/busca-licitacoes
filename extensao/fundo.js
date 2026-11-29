@@ -1,3 +1,4 @@
+let fila = Promise.resolve();
 // Guarda as licitações acompanhadas e avisa quando chega mensagem nova.
 const SIGA = "https://sigalicita.com.br/mensagens";
 const MOD = { 5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão" };
@@ -34,18 +35,20 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
   if (m.tipo === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
   if (m.tipo === "dados") { ler().then(responder); return true; }
   if (m.tipo === "diag") {
-    chrome.storage.local.get({ diag: [] }, ({ diag }) => {
-      const chave = m.url.startsWith("WS ") ? m.url + "#" + (m.amostra || "").slice(0, 40) : m.url.split("?")[0];
+    if (/dataHoraBrasilia|^\s*h\s*$|^\s*$/.test(m.amostra || "")) return;  // tique do relógio e "estou vivo": não interessam
+    fila = fila.then(async () => {  // um de cada vez, para uma anotação não apagar a outra
+      let { diag } = await chrome.storage.local.get({ diag: [] });
+      const dest = ((m.amostra || "").match(/destination:([^\n]+)/) || [])[1] || "";
+      const chave = m.url.startsWith("WS ") ? m.url + "#" + dest + "#" + (m.amostra || "").slice(0, 60) : m.url.split("?")[0];
       diag = diag.filter((x) => x.chave !== chave);
       diag.unshift({ chave, url: m.url, amostra: m.amostra, pagina: m.pagina });
-      chrome.storage.local.set({ diag: diag.slice(0, 40) });
-    });
+      await chrome.storage.local.set({ diag: diag.slice(0, 60) });
+    }).catch(() => {});
     return;
   }
   if (!m.compra) return;
   fila = fila.then(() => processar(m)).catch(() => {});  // um de cada vez, para não perder dados
 });
-let fila = Promise.resolve();
 async function processar(m) {
   {
     const { compras, config } = await ler();
