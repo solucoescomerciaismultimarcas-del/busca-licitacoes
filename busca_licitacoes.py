@@ -910,12 +910,13 @@ def montar_resumo():
     return novas, urgentes, ufs, portais, _lista_env("ALERTA_PALAVRAS")
 
 
-def enviar_email(assunto, html):
+def enviar_email(assunto, html, para=None):
     chave = os.environ.get("RESEND_API_KEY", "")
-    para = os.environ.get("ALERTA_EMAIL", "")
+    para = para or os.environ.get("ALERTA_EMAIL", "")
     if not chave or not para:
         raise RuntimeError("Faltam RESEND_API_KEY ou ALERTA_EMAIL nas configurações do Render.")
-    corpo = json.dumps({"from": "SigaLicita <onboarding@resend.dev>", "to": [para],
+    remetente = os.environ.get("EMAIL_REMETENTE", "SigaLicita <onboarding@resend.dev>")  # para assinantes: domínio verificado no Resend
+    corpo = json.dumps({"from": remetente, "to": [x.strip() for x in str(para).split(",") if x.strip()],
                         "subject": assunto, "html": html}).encode("utf-8")
     req = urllib.request.Request("https://api.resend.com/emails", data=corpo, method="POST",
                                  headers={"Authorization": "Bearer " + chave, "Content-Type": "application/json",
@@ -1036,24 +1037,48 @@ def montar_resumo_alertas(alertas):
     return novas, urgentes, ufs if ufs != todas else ["Brasil"], filtro
 
 
+def _resumo_de(email, alertas, para=None):
+    novas, urgentes, ufs, filtro = montar_resumo_alertas(alertas)
+    assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} nos seus alertas · {len(urgentes)} encerrando em 2 dias"
+    enviar_email(assunto, _html_email(novas, urgentes, ufs, [], [], filtro), para or email)
+    return len(novas), len(urgentes)
+
+
 def tarefa_email():
     _envio["rodando"] = True
     try:
+        enviados, erros = 0, []
         alertas = []
         if _sb_ligado():
             try:
                 alertas = [x for x in alertas_listar(_email_dono()) if x.get("ligado")]
             except Exception:
                 alertas = []  # banco fora do ar: manda o resumo de sempre
+        # 1) a dona (como sempre)
         if alertas:
-            novas, urgentes, ufs, filtro = montar_resumo_alertas(alertas)
-            assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} nos seus alertas · {len(urgentes)} encerrando em 2 dias"
-            enviar_email(assunto, _html_email(novas, urgentes, ufs, [], [], filtro))
+            nn, nu = _resumo_de(_email_dono(), alertas, os.environ.get("ALERTA_EMAIL", ""))
         else:
             novas, urgentes, ufs, portais, palavras = montar_resumo()
-            assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} · {len(urgentes)} encerrando em 2 dias ({', '.join(ufs)})"
+            nn, nu = len(novas), len(urgentes)
+            assunto = f"SigaLicita: {nn} nova{'s' if nn != 1 else ''} · {nu} encerrando em 2 dias ({', '.join(ufs)})"
             enviar_email(assunto, _html_email(novas, urgentes, ufs, portais, palavras))
-        _envio["ultimo"] = time.strftime("%d/%m/%Y %H:%M") + f" · enviado ({len(novas)} novas, {len(urgentes)} urgentes)"
+        enviados += 1
+        # 2) cada assinante em dia, com alertas ligados
+        if _sb_ligado():
+            try:
+                for u in contas_listar():
+                    if u["email"] == _email_dono() or _situacao(u)["bloqueado"]:
+                        continue
+                    try:
+                        al = [x for x in alertas_listar(u["email"]) if x.get("ligado")]
+                        if al:
+                            _resumo_de(u["email"], al)
+                            enviados += 1
+                    except Exception as e:
+                        erros.append(u["email"] + ": " + erro_txt(e)[:80])
+            except Exception as e:
+                erros.append("lista de assinantes: " + erro_txt(e)[:80])
+        _envio["ultimo"] = time.strftime("%d/%m/%Y %H:%M") + f" · enviado para {enviados} pessoa(s) (o seu: {nn} novas, {nu} urgentes)" + (" · falhas: " + "; ".join(erros[:5]) if erros else "")
         _envio["dia"] = time.strftime("%Y-%m-%d")
     except Exception as e:
         _envio["ultimo"] = time.strftime("%d/%m/%Y %H:%M") + " · ERRO: " + erro_txt(e)
@@ -1226,6 +1251,7 @@ aside summary::-webkit-details-marker{display:none}
 .acoes a.pri{background:transparent;border-color:var(--accent);color:var(--accent)}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
+.conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
 .conta .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);letter-spacing:.02em;flex:none}
 .acoes button.salvar{color:var(--ink)}
 .acoes button.salvar.on{background:var(--gold);border-color:var(--gold);color:#241a00}
@@ -1357,6 +1383,7 @@ tr.escolhido td{background:var(--gold-soft)}
 #salva-slot .salvar-todas:hover{background:var(--gold-soft)!important;color:var(--gold)}
 @media (max-width:560px){#salva-slot{padding:0}#salva-slot .salvar-todas{padding:8px 2px;gap:3px}#salva-slot .salvar-todas b{font-size:12px}}
 @media (max-width:560px){.abas{gap:0}.aba{flex:1 1 auto;justify-content:center;padding:10px 4px;font-size:13px;gap:5px}.aba svg{width:16px;height:16px}#aba-op b{min-width:18px;height:18px;padding:0 4px}}
+.ok-bv{background:var(--good-bg);border:1px solid var(--good);color:var(--good);border-radius:12px;padding:12px 16px;font-weight:600;margin-top:10px}
 .al-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .al{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
 .al.off{border-left-color:var(--line2);opacity:.65}
@@ -2531,7 +2558,8 @@ function paginaAlertas() {
     (async () => { if (await fazer({acao: "salvar", alerta: a})) { editando = null; desenhar(); } })();
   });
   alvo.innerHTML = `<div class="carregando"><div class="spin"></div>Carregando seus alertas…</div>`;
-  fazer(null);
+  if (new URLSearchParams(location.search).get("bemvindo")) editando = -1;  // conta nova: já abre o primeiro alerta
+  fazer(null).then(() => { if (new URLSearchParams(location.search).get("bemvindo") && !ALERTAS.length) { const t = alvo.querySelector(".g-tit"); if (t) t.insertAdjacentHTML("afterend", `<div class="ok-bv">🎉 Conta criada! Agora crie seu primeiro alerta: diga o que você vende e onde, e amanhã cedo chega no seu e-mail.</div>`); } });
 }
 
 // ===== Mensagens do pregoeiro: lidas pela extensão do SigaLicita no Chrome =====
@@ -2708,13 +2736,7 @@ def _host(handler):
 
 
 def _logado(handler):
-    if not _senha_site():
-        return True
-    for parte in (handler.headers.get("Cookie") or "").split(";"):
-        nome, _, valor = parte.strip().partition("=")
-        if nome == COOKIE_ACESSO and hmac.compare_digest(valor, _token_site()):
-            return True
-    return False
+    return bool(_conta(handler))
 
 
 def _cookie_acesso(handler, valor, segundos):
@@ -2814,7 +2836,17 @@ def _entrar_google(handler):
     email = str(info.get("email") or "").lower()
     if info.get("aud") != cid or str(info.get("email_verified")).lower() != "true" or not email:
         return falhou("O Google não confirmou o seu e-mail.")
+    limpa = f"{COOKIE_GOOGLE}=; Path=/entrar/google; Max-Age=0; HttpOnly; SameSite=Lax{seguro}"
     if email not in _google_emails():
+        try:
+            u = conta_buscar(email, fresco=True) if _sb_ligado() else None
+            if not u and _sb_ligado():  # primeira vez com Google: cria a conta com o teste grátis
+                conta_criar(email.split("@")[0], "", "", email, "", google=True)
+                return _redirecionar(handler, "/minha-conta?novo=1", [_cookie_conta(handler, email), limpa])
+            if u:
+                return _redirecionar(handler, volta, [_cookie_conta(handler, email), limpa])
+        except Exception:
+            pass
         time.sleep(1)
         return falhou(f"O e-mail {email} não está liberado para entrar no SigaLicita.")
     _redirecionar(handler, volta, [_cookie_acesso(handler, _token_site(), 30 * 86400),
@@ -2856,13 +2888,356 @@ button{{width:100%;margin-top:14px;font:inherit;font-weight:800;padding:12px;bor
 <div class="sw"><input id="s" name="senha" type="password" autocomplete="current-password" required>
 <button type="button" class="olho" id="olho" aria-label="Mostrar senha" title="Mostrar senha" onclick="var s=document.getElementById('s'),v=s.type==='password';s.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.title=this.getAttribute('aria-label');this.classList.toggle('on',v);"><svg class="a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="f" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg></button></div>
 <input type="hidden" name="volta" value="{e(_volta_segura(volta))}">
-<button type="submit">Entrar</button>{_botao_google(volta) if _google_ligado() else ""}</form></body></html>"""
+<button type="submit">Entrar</button>{_botao_google(volta) if _google_ligado() else ""}{'<p style="margin:16px 0 0">Não tem conta? <a href="/criar-conta" style="color:#38bdf8;font-weight:700">Criar conta grátis</a></p>' if _sb_ligado() else ''}</form></body></html>"""
+
+
+# ===== Contas de assinantes (guardadas no Supabase, tabela usuarios) =====
+COOKIE_CONTA = "sl_conta"
+DIAS_TESTE = int(os.environ.get("DIAS_TESTE", "7") or 7)
+DIAS_TOLERANCIA = int(os.environ.get("DIAS_TOLERANCIA", "3") or 3)
+_contas_cache = {}
+
+
+def _cifrar(senha, sal=None):
+    sal = sal or secrets.token_hex(16)
+    return sal + "$" + hashlib.pbkdf2_hmac("sha256", senha.encode(), sal.encode(), 200_000).hex()
+
+
+def _senha_confere(senha, guardada):
+    sal, _, _ = str(guardada or "").partition("$")
+    return bool(sal) and hmac.compare_digest(_cifrar(senha, sal), guardada)
+
+
+def _segredo_sessao():
+    return (os.environ.get("SESSAO_SEGREDO") or _token_site()).encode()
+
+
+def _cookie_conta(handler, email, segundos=30 * 86400):
+    if not email:
+        valor = ""
+    else:
+        corpo = base64.urlsafe_b64encode(email.encode()).decode().rstrip("=") + "." + str(int(time.time()) + segundos)
+        valor = corpo + "." + hmac.new(_segredo_sessao(), corpo.encode(), hashlib.sha256).hexdigest()[:40]
+    return _cookie_acesso(handler, valor, segundos if email else 0).replace(COOKIE_ACESSO + "=", COOKIE_CONTA + "=", 1)
+
+
+def _email_do_cookie(handler):
+    for parte in (handler.headers.get("Cookie") or "").split(";"):
+        nome, _, valor = parte.strip().partition("=")
+        if nome != COOKIE_CONTA or valor.count(".") != 2:
+            continue
+        b64, venc, ass = valor.split(".")
+        if not hmac.compare_digest(hmac.new(_segredo_sessao(), f"{b64}.{venc}".encode(), hashlib.sha256).hexdigest()[:40], ass):
+            return None
+        if not venc.isdigit() or int(venc) < time.time():
+            return None
+        try:
+            return base64.urlsafe_b64decode(b64 + "=" * (-len(b64) % 4)).decode().lower()
+        except Exception:
+            return None
+    return None
+
+
+def conta_buscar(email, fresco=False):
+    email = str(email or "").strip().lower()
+    if not email or not _sb_ligado():
+        return None
+    c = _contas_cache.get(email)
+    if c and not fresco and time.time() - c[0] < 60:
+        return c[1]
+    r = _sb("GET", "usuarios?email=eq." + urllib.parse.quote(email) + "&select=*")
+    u = r[0] if r else None
+    _contas_cache[email] = (time.time(), u)
+    return u
+
+
+def contas_listar():
+    return _sb("GET", "usuarios?select=*&order=criado.desc")
+
+
+def conta_mudar(email, campos):
+    _contas_cache.pop(email, None)
+    _sb("PATCH", "usuarios?email=eq." + urllib.parse.quote(email), campos, "return=minimal")
+
+
+def _data_iso(dias):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + dias * 86400))
+
+
+def _quando(iso):
+    try:
+        return time.mktime(time.strptime(str(iso)[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+    except Exception:
+        return 0
+
+
+def _situacao(u):
+    """Situação da assinatura: teste, ativo, atrasado, bloqueado, cancelado."""
+    agora = time.time()
+    st = (u or {}).get("status") or "teste"
+    if (u or {}).get("dona"):
+        return {"cod": "ativo", "texto": "Dona do SigaLicita", "bloqueado": False}
+    if st == "bloqueado":
+        return {"cod": "bloqueado", "texto": "Bloqueado", "bloqueado": True}
+    if st == "teste":
+        fim = _quando(u.get("teste_ate"))
+        if fim > agora:
+            dias = int((fim - agora) // 86400) + 1
+            return {"cod": "teste", "texto": f"Em teste · {dias} dia{'s' if dias != 1 else ''} restante{'s' if dias != 1 else ''}", "bloqueado": False, "fim": fim}
+        return {"cod": "bloqueado", "texto": "O teste grátis acabou", "bloqueado": True}
+    fim = _quando(u.get("pago_ate"))
+    if st in ("ativo", "cancelado") and fim > agora:
+        return {"cod": st, "texto": ("Ativo" if st == "ativo" else "Cancelado · usa até o fim do período pago"), "bloqueado": False, "fim": fim}
+    if st == "ativo" and fim + DIAS_TOLERANCIA * 86400 > agora:
+        return {"cod": "atrasado", "texto": "Pagamento pendente", "bloqueado": False, "fim": fim}
+    return {"cod": "bloqueado", "texto": "Assinatura vencida", "bloqueado": True}
+
+
+def _conta(handler):
+    """Quem está logado: a dona (login antigo) ou um assinante. None se ninguém."""
+    if not _senha_site():
+        return {"email": _email_dono(), "nome": os.environ.get("SITE_NOME", "") or "Rute Silva", "dona": True}
+    for parte in (handler.headers.get("Cookie") or "").split(";"):
+        nome, _, valor = parte.strip().partition("=")
+        if nome == COOKIE_ACESSO and hmac.compare_digest(valor, _token_site()):
+            return {"email": _email_dono(), "nome": os.environ.get("SITE_NOME", "") or "Rute Silva", "dona": True}
+    email = _email_do_cookie(handler)
+    if not email:
+        return None
+    try:
+        u = conta_buscar(email)
+    except Exception:
+        return None
+    return dict(u, dona=False) if u and u.get("ativo", True) is not False else None
+
+
+def _so_numeros(x):
+    return re.sub(r"\D", "", str(x or ""))
+
+
+def conta_criar(nome, cnpj, empresa, email, senha, google=False):
+    email = str(email or "").strip().lower()
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise ValueError("E-mail inválido.")
+    if not google and len(senha or "") < 8:
+        raise ValueError("A senha precisa ter pelo menos 8 caracteres.")
+    if email == _email_dono() or conta_buscar(email, fresco=True):
+        raise ValueError("Já existe uma conta com esse e-mail. Use Entrar.")
+    cnpj = _so_numeros(cnpj)
+    if cnpj and len(cnpj) != 14:
+        raise ValueError("CNPJ inválido: precisa ter 14 números.")
+    _sb("POST", "usuarios", {"email": email, "nome": str(nome or "").strip()[:80] or email.split("@")[0], "empresa": str(empresa or "").strip()[:120],
+                             "cnpj": cnpj, "senha": _cifrar(senha) if senha else "", "google": bool(google), "plano": "sigalicita",
+                             "status": "teste", "teste_ate": _data_iso(DIAS_TESTE), "ativo": True}, "return=minimal")
+    _contas_cache.pop(email, None)
+
+
+def _pagina_simples(titulo, corpo, largura=440):
+    from html import escape as e
+    base = _pagina_entrar("/")
+    estilo = base[base.index("<style>"):base.index("</style>") + 8]
+    extra = """<style>
+.box{max-width:%dpx}.box h2{margin:0 0 6px;font-size:20px}.box .sub{text-align:left;margin:0 0 16px}
+.selo{text-align:center;margin:-4px auto 12px;width:max-content;font:800 12.5px system-ui;color:#241a00;background:#f0b429;border-radius:999px;padding:5px 12px}
+.ok{background:#0f2e24;border:1px solid #1f6b4c;color:#3ecf8e;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.ck2{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-weight:500;font-size:12.5px;color:#94a3bb}.ck2 input{width:auto;margin-top:2px}
+a{color:#38bdf8}.pe{margin:14px 0 0;text-align:center;color:#94a3bb;font-size:14px}
+.achou{margin-top:6px;font-size:12.5px;color:#3ecf8e;font-weight:600;min-height:16px}
+.lin{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #26344f;font-size:14px}.lin span{color:#94a3bb}.lin b{text-align:right}
+.st{display:inline-block;font:800 12px system-ui;border-radius:999px;padding:3px 10px}
+.st.teste{background:#12324a;color:#38bdf8}.st.ativo{background:#0f2e24;color:#3ecf8e}.st.atrasado{background:#33270f;color:#f5b94a}.st.bloqueado,.st.cancelado{background:#371a1c;color:#f6766f}
+.bt2{display:block;text-align:center;margin-top:12px;padding:12px;border-radius:10px;font-weight:800;text-decoration:none;background:#38bdf8;color:#06243a}
+.bt2.sec{background:transparent;border:1px solid #31415f;color:#e8eef8;font-weight:600}
+table{width:100%%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #26344f;vertical-align:top}th{color:#94a3bb;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+td form{display:inline}td button{width:auto;margin:0 4px 4px 0;padding:5px 10px;font-size:12px;font-weight:700;border-radius:8px}
+td button.sec{background:#1b2740;color:#e8eef8;border:1px solid #31415f}td button.ver{background:#f6766f;color:#371a1c}
+.kp{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}.kp div{flex:1;min-width:120px;background:#0d1422;border:1px solid #26344f;border-radius:10px;padding:10px 12px}.kp small{display:block;color:#94a3bb;font-size:11px}.kp b{font-size:20px}
+</style>""" % largura
+    return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(titulo)} · SigaLicita</title><meta name="robots" content="noindex">{estilo}{extra}</head><body><div class="box"><img class="logo" src="{LOGO_ENTRAR}" alt="SigaLicita">{corpo}</div></body></html>"""
+
+
+def pagina_criar_conta(erro="", dados=None):
+    from html import escape as e
+    d = dados or {}
+    return _pagina_simples("Criar conta", f"""
+<div class="selo">🎁 {DIAS_TESTE} dias grátis · sem cartão</div>
+<p>Crie sua conta e receba as licitações do seu ramo todo dia no e-mail.</p>
+{f'<div class="erro">{e(erro)}</div>' if erro else ''}
+{_botao_google("/").replace("Entrar com Google", "Criar conta com Google").replace('<div class="ou"><span>ou</span></div>', '') if _google_ligado() else ''}
+<div class="ou"><span>ou com e-mail</span></div>
+<form method="post" action="/criar-conta" autocomplete="on">
+<label for="nome">Seu nome</label><input id="nome" name="nome" value="{e(d.get('nome', ''))}" placeholder="Ex.: Maria Souza" required>
+<label for="cnpj" style="margin-top:12px">CNPJ da empresa</label><input id="cnpj" name="cnpj" inputmode="numeric" value="{e(d.get('cnpj', ''))}" placeholder="00.000.000/0000-00" required>
+<input type="hidden" id="empresa" name="empresa" value="{e(d.get('empresa', ''))}"><div class="achou" id="achou"></div>
+<label for="email" style="margin-top:12px">E-mail</label><input id="email" name="email" type="email" value="{e(d.get('email', ''))}" placeholder="seu@email.com" autocomplete="username" required>
+<label for="senha" style="margin-top:12px">Senha</label><input id="senha" name="senha" type="password" placeholder="mínimo 8 caracteres" minlength="8" autocomplete="new-password" required>
+<label class="ck2"><input type="checkbox" name="aceite" required> <span>Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a></span></label>
+<button type="submit">Criar minha conta grátis</button>
+</form>
+<p class="pe">Já tem conta? <a href="/entrar">Entrar</a></p>
+<script>
+const c = document.getElementById("cnpj"), a = document.getElementById("achou"), emp = document.getElementById("empresa");
+c.addEventListener("input", () => {{
+  let v = c.value.replace(/\\D/g, "").slice(0, 14);
+  c.value = v.replace(/^(\\d{{2}})(\\d)/, "$1.$2").replace(/^(\\d{{2}})\\.(\\d{{3}})(\\d)/, "$1.$2.$3").replace(/\\.(\\d{{3}})(\\d)/, ".$1/$2").replace(/(\\d{{4}})(\\d)/, "$1-$2");
+  a.textContent = ""; a.style.color = "";
+  if (v.length !== 14) return;
+  a.textContent = "Buscando na Receita…";
+  fetch("https://brasilapi.com.br/api/cnpj/v1/" + v).then((r) => r.ok ? r.json() : Promise.reject()).then((d) => {{
+    emp.value = d.razao_social || ""; a.textContent = "✔ " + (d.razao_social || "") + (d.municipio ? " · " + d.municipio + "/" + d.uf : "");
+  }}).catch(() => {{ a.textContent = "Não achei esse CNPJ na Receita. Confira os números."; a.style.color = "#f5b94a"; }});
+}});
+</script>""")
+
+
+def pagina_minha_conta(u, aviso=""):
+    from html import escape as e
+    st = _situacao(u)
+    linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
+              ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
+    if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
+        linhas.append(("Pago até", time.strftime("%d/%m/%Y", time.localtime(st["fim"]))))
+    corpo = f"""<h2>Minha conta</h2><p class="sub">Olá, {e((u.get('nome') or '').split(' ')[0])}! Aqui ficam os dados da sua assinatura.</p>
+{f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
+{f'<div class="erro"><b>{e(st["texto"])}.</b> Assine para voltar a usar o SigaLicita.</div>' if st["bloqueado"] else ''}
+{''.join(f'<div class="lin"><span>{a}</span><b>{b if a == "Situação" else e(str(b))}</b></div>' for a, b in linhas)}
+<a class="bt2" href="/assinar">{'Assinar agora' if st["cod"] in ("teste", "bloqueado") else 'Pagar / 2ª via'}</a>
+{'' if st["bloqueado"] else '<a class="bt2 sec" href="/">Voltar para o SigaLicita</a>'}
+<p class="pe"><a href="/sair">Sair</a></p>"""
+    return _pagina_simples("Minha conta", corpo)
+
+
+def _cnpj_fmt(c):
+    c = _so_numeros(c)
+    return f"{c[:2]}.{c[2:5]}.{c[5:8]}/{c[8:12]}-{c[12:]}" if len(c) == 14 else c
+
+
+def pagina_admin(aviso=""):
+    from html import escape as e
+    try:
+        us = contas_listar()
+    except Exception as ex:
+        return _pagina_simples("Administração", f'<div class="erro">Não consegui ler o banco: {e(erro_txt(ex))}</div>', 980)
+    sits = [(u, _situacao(u)) for u in us]
+    conta = lambda c: sum(1 for _, s in sits if s["cod"] == c)
+    lin = "".join(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
+<td>{e(u.get('empresa') or '—')}<br><small>{e(_cnpj_fmt(u.get('cnpj')))}</small></td>
+<td><span class="st {s['cod']}">{e(s['texto'])}</span></td><td><small>{e(str(u.get('criado') or '')[:10].split('-')[::-1] and '/'.join(str(u.get('criado') or '')[:10].split('-')[::-1]))}</small></td>
+<td><form method="post" action="/admin"><input type="hidden" name="email" value="{e(u.get('email'))}">
+<button name="acao" value="mais7" class="sec">+7 dias de teste</button><button name="acao" value="pago30">Pagou 30 dias</button>
+<button name="acao" value="{'liberar' if s['cod'] == 'bloqueado' else 'bloquear'}" class="{'sec' if s['cod'] == 'bloqueado' else 'ver'}">{'Liberar' if s['cod'] == 'bloqueado' else 'Bloquear'}</button></form></td></tr>""" for u, s in sits)
+    corpo = f"""<h2>Administração</h2><p class="sub">Só você vê esta página.</p>
+{f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
+<div class="kp"><div><small>Assinantes</small><b>{len(us)}</b></div><div><small>Ativos</small><b>{conta('ativo')}</b></div><div><small>Em teste</small><b>{conta('teste')}</b></div><div><small>Atrasados</small><b>{conta('atrasado')}</b></div><div><small>Bloqueados</small><b>{conta('bloqueado')}</b></div></div>
+<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Empresa</th><th>Situação</th><th>Desde</th><th>Ações</th></tr>{lin or '<tr><td colspan="5">Nenhum assinante ainda.</td></tr>'}</table></div>
+<p class="pe"><a href="/">Voltar para o SigaLicita</a></p>"""
+    return _pagina_simples("Administração", corpo, 980)
+
+
+def _ler_form(handler, limite=8000):
+    tam = min(int(handler.headers.get("Content-Length") or 0), limite)
+    d = urllib.parse.parse_qs(handler.rfile.read(tam).decode("utf-8", "replace"))
+    return {k: v[0] for k, v in d.items()}
+
+
+def _html(handler, corpo, code=200, cookie=None):
+    dados = corpo.encode("utf-8")
+    handler.send_response(code)
+    handler.send_header("Content-Type", "text/html; charset=utf-8")
+    handler.send_header("Content-Length", str(len(dados)))
+    handler.send_header("Cache-Control", "no-store")
+    if cookie:
+        handler.send_header("Set-Cookie", cookie)
+    handler.end_headers()
+    handler.wfile.write(dados)
+
+
+def _tratar_contas(handler):
+    """Páginas de conta: /criar-conta, /minha-conta, /assinar, /admin. Devolve True se tratou."""
+    caminho = urllib.parse.urlparse(handler.path).path
+    if caminho not in ("/criar-conta", "/minha-conta", "/assinar", "/admin", "/termos", "/privacidade"):
+        return False
+    if caminho in ("/termos", "/privacidade"):
+        _html(handler, _pagina_simples("Termos" if caminho == "/termos" else "Privacidade", "<h2>Em preparação</h2><p class='sub'>Este texto está sendo finalizado e fica disponível antes da cobrança das assinaturas.</p><p class='pe'><a href='/'>Voltar</a></p>"))
+        return True
+    if not _sb_ligado():
+        _html(handler, _pagina_simples("Contas", '<div class="erro">As contas ainda não estão ligadas (falta o banco de dados).</div>'))
+        return True
+    if caminho == "/criar-conta":
+        if handler.command == "GET":
+            _html(handler, pagina_criar_conta())
+            return True
+        d = _ler_form(handler)
+        try:
+            if not d.get("aceite"):
+                raise ValueError("É preciso aceitar os Termos de uso e a Política de privacidade.")
+            conta_criar(d.get("nome"), d.get("cnpj"), d.get("empresa"), d.get("email"), d.get("senha"))
+        except ValueError as ex:
+            _html(handler, pagina_criar_conta(str(ex), d))
+            return True
+        except Exception as ex:
+            _html(handler, pagina_criar_conta("Não consegui criar a conta agora. Tente de novo em instantes.", d))
+            return True
+        _redirecionar(handler, "/alertas?bemvindo=1", _cookie_conta(handler, d["email"].strip().lower()))
+        return True
+    c = _conta(handler)
+    if not c:
+        _redirecionar(handler, "/entrar?volta=" + urllib.parse.quote(caminho))
+        return True
+    if caminho == "/admin":
+        if not c.get("dona"):
+            _html(handler, _pagina_simples("Administração", '<div class="erro">Só a administradora pode ver esta página.</div>'), 403)
+            return True
+        aviso = ""
+        if handler.command == "POST":
+            d = _ler_form(handler)
+            email, acao = d.get("email", ""), d.get("acao", "")
+            u = conta_buscar(email, fresco=True)
+            if u:
+                if acao == "mais7":
+                    base = max(time.time(), _quando(u.get("teste_ate")))
+                    conta_mudar(email, {"status": "teste", "teste_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(base + 7 * 86400))})
+                    aviso = f"{email}: +7 dias de teste."
+                elif acao == "pago30":
+                    base = max(time.time(), _quando(u.get("pago_ate")))
+                    conta_mudar(email, {"status": "ativo", "pago_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(base + 30 * 86400))})
+                    aviso = f"{email}: pagamento de 30 dias registrado."
+                elif acao == "bloquear":
+                    conta_mudar(email, {"status": "bloqueado"})
+                    aviso = f"{email}: bloqueado."
+                elif acao == "liberar":
+                    conta_mudar(email, {"status": "ativo", "pago_ate": u.get("pago_ate") or _data_iso(30)})
+                    aviso = f"{email}: liberado."
+        _html(handler, pagina_admin(aviso))
+        return True
+    if c.get("dona"):
+        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>Você é a dona do SigaLicita: acesso completo, sem cobrança.</p><a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/'>Voltar para o SigaLicita</a><p class='pe'><a href='/sair'>Sair</a></p>"))
+        return True
+    if caminho == "/assinar":
+        _html(handler, _pagina_simples("Assinar", "<h2>Assinar o SigaLicita</h2><p class='sub'>O pagamento online (Pix, boleto ou cartão) está sendo ligado. Enquanto isso, fale com a gente pelo WhatsApp ou e-mail que liberamos sua assinatura.</p><a class='bt2 sec' href='/minha-conta'>Voltar</a>"))
+        return True
+    _html(handler, pagina_minha_conta(c))
+    return True
 
 
 def _barrar_sem_senha(handler, caminho):
     """Devolve True se respondeu (pediu a senha); False se pode seguir."""
-    if caminho in ABERTOS_SEM_SENHA or _logado(handler):
+    if caminho in ABERTOS_SEM_SENHA:
         return False
+    c = _conta(handler)
+    if c:
+        if c.get("dona") or not _situacao(c)["bloqueado"]:
+            return False
+        if caminho.startswith("/api/"):  # assinatura vencida: só Minha conta
+            corpo = '{"erro": "Sua assinatura venceu. Abra Minha conta para assinar."}'.encode()
+            handler.send_response(402)
+            handler.send_header("Content-Type", "application/json; charset=utf-8")
+            handler.send_header("Content-Length", str(len(corpo)))
+            handler.end_headers()
+            handler.wfile.write(corpo)
+        else:
+            _redirecionar(handler, "/minha-conta")
+        return True
     if caminho.startswith("/api/"):
         corpo = b'{"erro": "acesso restrito: entre com a senha"}'
         handler.send_response(401)
@@ -2892,7 +3267,7 @@ def _tratar_entrar_sair(handler):
     """POST /entrar (confere a senha) e GET /sair. Devolve True se tratou."""
     caminho = urllib.parse.urlparse(handler.path).path
     if handler.command == "GET" and caminho == "/sair":
-        _redirecionar(handler, "/", _cookie_acesso(handler, "", 0))
+        _redirecionar(handler, "/", [_cookie_acesso(handler, "", 0), _cookie_conta(handler, "")])
         return True
     if handler.command == "GET" and caminho == "/entrar/google":
         _entrar_google(handler)
@@ -2906,8 +3281,16 @@ def _tratar_entrar_sair(handler):
         senha = (dados.get("senha") or [""])[0]
         usuario = (dados.get("usuario") or [""])[0].strip().lower()
         volta = _volta_segura((dados.get("volta") or ["/"])[0])
+        u = None
+        if not (_senha_site() and hmac.compare_digest(senha.strip(), _senha_site()) and (not _usuario_site() or hmac.compare_digest(usuario, _usuario_site()))):
+            try:
+                u = conta_buscar(usuario, fresco=True)
+            except Exception:
+                u = None
         if _senha_site() and hmac.compare_digest(senha.strip(), _senha_site()) and (not _usuario_site() or hmac.compare_digest(usuario, _usuario_site())):
             _redirecionar(handler, volta, _cookie_acesso(handler, _token_site(), 30 * 86400))
+        elif u and u.get("senha") and _senha_confere(senha, u["senha"]):
+            _redirecionar(handler, volta, _cookie_conta(handler, u["email"]))
         else:
             time.sleep(1.5)  # deixa tentativa por tentativa mais lenta
             corpo = _pagina_entrar(volta, erro=True).encode("utf-8")
@@ -2947,12 +3330,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         caminho = urllib.parse.urlparse(self.path).path
+        if caminho in ("/criar-conta", "/admin"):
+            if _tratar_contas(self):
+                return
         if caminho == "/api/alertas":
             if _barrar_sem_senha(self, caminho):
                 return
             try:
                 tam = min(int(self.headers.get("Content-Length") or 0), 20000)
-                res = alertas_acao(_email_dono(), json.loads(self.rfile.read(tam).decode("utf-8") or "{}"))
+                res = alertas_acao((_conta(self) or {}).get("email") or _email_dono(), json.loads(self.rfile.read(tam).decode("utf-8") or "{}"))
                 return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             except ValueError as e:
                 return self._send(400, json.dumps({"erro": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
@@ -2968,7 +3354,7 @@ class Handler(BaseHTTPRequestHandler):
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
         if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
             return _redirecionar(self, "https://sigalicita.com.br" + self.path)
-        if _tratar_entrar_sair(self) or _barrar_sem_senha(self, u.path):
+        if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
         if u.path == "/logo-email.png":
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_email.png"), "rb") as f:
@@ -3004,7 +3390,7 @@ class Handler(BaseHTTPRequestHandler):
             if not _sb_ligado():
                 return self._send(503, json.dumps({"erro": "O banco de dados ainda não foi ligado (SUPABASE_URL e SUPABASE_KEY no Render)."}, ensure_ascii=False), "application/json; charset=utf-8")
             try:
-                return self._send(200, json.dumps(alertas_listar(_email_dono()), ensure_ascii=False), "application/json; charset=utf-8")
+                return self._send(200, json.dumps(alertas_listar((_conta(self) or {}).get("email") or _email_dono()), ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": "Não consegui ler o banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/gasto":
@@ -3061,9 +3447,11 @@ class Handler(BaseHTTPRequestHandler):
             pagina = PAGINA
             if _senha_site():
                 from html import escape
-                nome = os.environ.get("SITE_NOME", "").strip() or "Rute Silva"
-                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Você está conectada"><span class="av">{escape("".join(w[0] for w in nome.split()[:2]).upper())}</span><b>{escape(nome)}</b>'
-                                        '<a href="/sair" title="Sair do SigaLicita (e do Score)">Sair</a></div>', 1)
+                c = _conta(self) or {}
+                nome = (c.get("nome") or "").strip() or "Minha conta"
+                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta"><span class="av">{escape("".join(w[0] for w in nome.split()[:2]).upper())}</span><b>{escape(nome)}</b></a>'
+                                        + ('<a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
+                                        + '<a href="/sair" title="Sair do SigaLicita">Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
 
