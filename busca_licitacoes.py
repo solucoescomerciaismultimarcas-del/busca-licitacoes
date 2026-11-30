@@ -2711,7 +2711,7 @@ async function paginaMensagens() {
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Mensagens do pregoeiro</h2>
     <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do SigaLicita no Chrome.</p></div>`;
-  let LIC = [], sel = null, filtro = "meus", verTodosItens = false;
+  let LIC = [], sel = null, filtro = "meus", verTodosItens = false, verVisitadas = false, VISITADAS = 0;
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
   async function carregar() {
     const r = await pedirExtensao({pedido: "dados"});
@@ -2723,7 +2723,8 @@ async function paginaMensagens() {
     LIC = Object.values(r.compras || {}).map((c) => {
       const i = c.info || {}, msgs = Object.values(c.msgs || {}).sort((a, b) => (a.quando < b.quando ? 1 : -1));
       const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
-      return {id: c.id, novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id,
+      const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
+      return {id: c.id, novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
         orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
         itens: c.itens || [], meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
@@ -2735,13 +2736,18 @@ async function paginaMensagens() {
       const itens = ((salva || {}).meusItens || []).map((m) => String(m.n));
       if (itens.length) { l.meus = itens; await pedirExtensao({pedido: "meusItens", compra: l.id, itens, auto: true}); }
     }
+    // só aparecem as disputas em que você participa: proposta cadastrada, itens marcados ou salva nas Oportunidades com itens
+    for (const l of LIC) l.participa = l.meus.length > 0 || l.itens.some((i) => i.participo);
+    VISITADAS = LIC.filter((l) => !l.participa).length;
+    if (!verVisitadas) LIC = LIC.filter((l) => l.participa || l.id === sel);
     if (!sel || !LIC.some((l) => l.id === sel)) sel = (LIC[0] || {}).id;
     return true;
   }
   function desenhar() {
     if (!LIC.length) {
-      alvo.innerHTML = topo + `<section class="secao"><h3>Nenhuma licitação acompanhada ainda</h3>
-        <p class="txt">Abra a licitação no Compras.gov.br (botão <b>ComprasGov</b> do cartão) e abra o painel <b>Mensagens</b> de lá. A extensão passa a acompanhar e ela aparece aqui.</p></section>`;
+      alvo.innerHTML = topo + `<section class="secao"><h3>Nenhuma disputa sua por aqui ainda</h3>
+        <p class="txt">Aparecem aqui as licitações em que você está participando. Entre logada no Compras.gov.br e abra a disputa: a extensão reconhece a sua proposta e ela aparece aqui sozinha.</p>
+        ${VISITADAS ? `<p class="txt" style="margin-top:10px"><button type="button" class="mg-vt" data-vv="1">Ver as ${VISITADAS} que você só abriu para olhar</button></p>` : ""}</section>`;
       return;
     }
     const urg = LIC.filter((l) => l.prazo).sort((a, b) => a.prazo.fim - b.prazo.fim)[0];
@@ -2760,10 +2766,11 @@ async function paginaMensagens() {
           <span class="org">${esc(x.orgao)}</span>
           ${x.itens.some((i) => i.pos) ? `<span class="pos-m">${x.itens.filter((i) => i.pos).map((i) => (i.pos === 1 ? "🥇" : i.pos === 2 ? "🥈" : i.pos === 3 ? "🥉" : "") + " " + i.pos + "º no item " + i.n).join(" · ")}</span>` : ""}
           <span class="ult">${x.msgs[0] ? esc(remetente(x.msgs[0])) + ": " + esc(x.msgs[0].texto) : "Sem mensagens ainda"}</span>
-          <span class="qd">${esc(x.msgs[0] ? x.msgs[0].quando.slice(0, 10).split("-").reverse().join("/") + " " + x.msgs[0].quando.slice(11, 16) : "")}</span></button>`).join("")}</div>
+          <span class="qd">${esc(x.msgs[0] ? x.msgs[0].quando.slice(0, 10).split("-").reverse().join("/") + " " + x.msgs[0].quando.slice(11, 16) : "")}</span></button>`).join("")}
+          ${VISITADAS ? `<button type="button" class="mg-vt" data-vv="1">${verVisitadas ? "Mostrar só as que participo" : `Ver também as ${VISITADAS} só visitadas`}</button>` : ""}</div>
         <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}${l.objeto ? " · " + esc(l.objeto) : ""}</span>
           <a href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=${l.id}" target="_blank" rel="noopener">Abrir no Compras.gov.br ↗</a></div>
-          ${l.itens.length ? `<div class="mg-itens">${l.meus.length ? "" : `<p class="g-nota" style="margin:0 0 4px">Marque os itens em que você está disputando: aparecem só eles, e só eles apitam. (Entrando logada no Compras.gov.br, eles são marcados sozinhos.)</p>`}${itensVer.map((i) => { const meu = l.meus.includes(String(i.n)); const med = i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "";
+          ${l.itens.length ? `<div class="mg-itens">${l.meus.length || l.itens.some((i) => i.participo) ? "" : `<p class="g-nota" style="margin:0 0 4px">Marque os itens em que você está disputando: aparecem só eles, e só eles apitam. (Entrando logada no Compras.gov.br, eles são marcados sozinhos.)</p>`}${itensVer.map((i) => { const meu = l.meus.includes(String(i.n)); const med = i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "";
               return `<div class="mg-it${meu ? " meu" : ""}${i.chatAberto ? " conv" : ""}"><span class="pos${i.pos ? " p" + Math.min(i.pos, 4) : meu ? " p1" : ""}">${i.pos ? med + i.pos + "º lugar" : "Item " + esc(i.n)}</span>
               <span class="nm">${i.pos ? "Item " + esc(i.n) + " · " : ""}${esc(i.descricao)}<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? " · estimado " + brl(i.valor) : ""}${i.meuLance != null ? " · <b>seu lance " + brl(i.meuLance) + "</b>" : ""}${i.marca ? " · " + esc(i.marca) : ""}${i.chatAberto ? " · <b style='color:var(--bad)'>💬 chat aberto com você</b>" : ""}</small></span>
               ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
@@ -2782,6 +2789,7 @@ async function paginaMensagens() {
     const mi = e.target.closest("[data-meu]");
     if (mi) { const l = LIC.find((x) => x.id === sel), n = String(mi.dataset.meu); l.meus = l.meus.includes(n) ? l.meus.filter((x) => x !== n) : l.meus.concat(n); await pedirExtensao({pedido: "meusItens", compra: sel, itens: l.meus}); desenhar(); }
     if (e.target.closest("[data-vt]")) { verTodosItens = !verTodosItens; desenhar(); }
+    if (e.target.closest("[data-vv]")) { verVisitadas = !verVisitadas; await carregar(); desenhar(); }
   });
   setInterval(() => document.querySelectorAll("[data-fim]").forEach((e) => { e.textContent = hms(+e.dataset.fim - Date.now()); }), 1000);
   setInterval(async () => { if (await carregar()) desenhar(); }, 20000);  // atualiza sozinho
