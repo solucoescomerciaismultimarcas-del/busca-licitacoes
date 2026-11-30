@@ -3070,7 +3070,7 @@ def _entrar_google(handler):
             u = conta_buscar(email, fresco=True) if _sb_ligado() else None
             if not u and _sb_ligado():  # primeira vez com Google: cria a conta com o teste grátis
                 conta_criar(str(info.get("name") or "").strip() or email.split("@")[0], "", "", email, "", google=True)
-                return _redirecionar(handler, "/minha-conta?novo=1", [_cookie_conta(handler, email), limpa])
+                return _redirecionar(handler, "/", [_cookie_conta(handler, email), limpa])
             if u:
                 return _redirecionar(handler, volta, [_cookie_conta(handler, email), limpa])
         except Exception:
@@ -3951,7 +3951,7 @@ def _tratar_contas(handler):
         except Exception as ex:
             _html(handler, pagina_criar_conta("Não consegui criar a conta agora. Tente de novo em instantes.", d))
             return True
-        _redirecionar(handler, "/alertas?bemvindo=1", _cookie_conta(handler, d["email"].strip().lower()))
+        _redirecionar(handler, "/", _cookie_conta(handler, d["email"].strip().lower()))
         return True
     c = _conta(handler)
     if not c:
