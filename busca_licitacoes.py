@@ -3069,7 +3069,7 @@ def _entrar_google(handler):
         try:
             u = conta_buscar(email, fresco=True) if _sb_ligado() else None
             if not u and _sb_ligado():  # primeira vez com Google: cria a conta com o teste grátis
-                conta_criar(email.split("@")[0], "", "", email, "", google=True)
+                conta_criar(str(info.get("name") or "").strip() or email.split("@")[0], "", "", email, "", google=True)
                 return _redirecionar(handler, "/minha-conta?novo=1", [_cookie_conta(handler, email), limpa])
             if u:
                 return _redirecionar(handler, volta, [_cookie_conta(handler, email), limpa])
