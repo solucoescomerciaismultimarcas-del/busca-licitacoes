@@ -2969,7 +2969,7 @@ button{{width:100%;margin-top:14px;font:inherit;font-weight:800;padding:12px;bor
 <div class="sw"><input id="s" name="senha" type="password" autocomplete="current-password" required>
 <button type="button" class="olho" id="olho" aria-label="Mostrar senha" title="Mostrar senha" onclick="var s=document.getElementById('s'),v=s.type==='password';s.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.title=this.getAttribute('aria-label');this.classList.toggle('on',v);"><svg class="a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="f" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg></button></div>
 <input type="hidden" name="volta" value="{e(_volta_segura(volta))}">
-<button type="submit">Entrar</button>{_botao_google(volta) if _google_ligado() else ""}{'<p style="margin:16px 0 0">Não tem conta? <a href="/criar-conta" style="color:#38bdf8;font-weight:700">Criar conta grátis</a></p>' if _sb_ligado() else ''}</form></body></html>"""
+<button type="submit">Entrar</button>{_botao_google(volta) if _google_ligado() else ""}{'<p style="margin:12px 0 0;font-size:13.5px"><a href="/esqueci" style="color:#94a3bb">Esqueci minha senha</a></p><p style="margin:10px 0 0">Não tem conta? <a href="/criar-conta" style="color:#38bdf8;font-weight:700">Criar conta grátis</a></p>' if _sb_ligado() else ''}</form></body></html>"""
 
 
 # ===== Contas de assinantes (guardadas no Supabase, tabela usuarios) =====
@@ -3427,9 +3427,117 @@ def pagina_assinar(u, erro=""):
 <a class="bt2 sec" href="/minha-conta">Voltar</a>""")
 
 
+# ===== Esqueci minha senha: link por e-mail, vale 1 hora e só uma vez (deixa de valer quando a senha muda)
+def _link_senha(u, validade=3600):
+    exp = str(int(time.time()) + validade)
+    em = base64.urlsafe_b64encode(u["email"].encode()).decode().rstrip("=")
+    ass = hmac.new(_segredo_sessao(), f"senha|{u['email']}|{exp}|{u.get('senha') or ''}".encode(), hashlib.sha256).hexdigest()[:40]
+    return f"{em}.{exp}.{ass}"
+
+
+def _conta_do_link(t):
+    try:
+        em, exp, ass = str(t or "").split(".")
+        email = base64.urlsafe_b64decode(em + "=" * (-len(em) % 4)).decode()
+        if int(exp) < time.time():
+            return None
+        u = conta_buscar(email, fresco=True)
+        if not u:
+            return None
+        certo = hmac.new(_segredo_sessao(), f"senha|{u['email']}|{exp}|{u.get('senha') or ''}".encode(), hashlib.sha256).hexdigest()[:40]
+        return u if hmac.compare_digest(certo, ass) else None
+    except Exception:
+        return None
+
+
+def _email_senha(u, link):
+    from html import escape as e
+    nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
+    return f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#132033">
+<img src="https://sigalicita.com.br/logo-email.png" alt="SigaLicita" width="180" style="display:block;margin:10px 0 18px">
+<p style="font-size:16px">Olá, {nome}!</p>
+<p style="font-size:15px;line-height:1.5">Recebemos um pedido para criar uma nova senha no SigaLicita. Clique no botão abaixo (o link vale por 1 hora):</p>
+<p style="margin:22px 0"><a href="{e(link)}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block">Criar nova senha</a></p>
+<p style="font-size:13px;color:#526179;line-height:1.5">Se não foi você que pediu, pode ignorar este e-mail: sua senha continua a mesma.</p></div>"""
+
+
+def pagina_esqueci(msg="", erro=""):
+    from html import escape as e
+    return _pagina_simples("Esqueci minha senha", f"""<h2>Esqueci minha senha</h2>
+<p class="sub">Informe o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
+{f'<div class="ok">{e(msg)}</div>' if msg else ''}{f'<div class="erro">{e(erro)}</div>' if erro else ''}
+<form method="post" action="/esqueci"><label for="email">E-mail</label><input id="email" name="email" type="email" placeholder="seu@email.com" autocomplete="username" required>
+<button type="submit">Mandar o link</button></form>
+<p class="pe"><a href="/entrar">Voltar para entrar</a></p>""")
+
+
+def pagina_nova_senha(t, erro=""):
+    from html import escape as e
+    return _pagina_simples("Nova senha", f"""<h2>Criar nova senha</h2>
+<p class="sub">Escolha uma senha nova com pelo menos 8 caracteres.</p>
+{f'<div class="erro">{e(erro)}</div>' if erro else ''}
+<form method="post" action="/nova-senha"><input type="hidden" name="t" value="{e(t)}">
+<label for="s1">Nova senha</label><input id="s1" name="s1" type="password" minlength="8" autocomplete="new-password" required>
+<label for="s2" style="margin-top:12px">Repita a nova senha</label><input id="s2" name="s2" type="password" minlength="8" autocomplete="new-password" required>
+<button type="submit">Salvar nova senha</button></form>""")
+
+
+_esqueci_pedidos = {}
+
+
+def _tratar_senha(handler):
+    caminho = urllib.parse.urlparse(handler.path).path
+    if caminho == "/esqueci":
+        if handler.command == "GET":
+            _html(handler, pagina_esqueci())
+            return True
+        email = _ler_form(handler).get("email", "").strip().lower()
+        ok = "Se esse e-mail tiver conta no SigaLicita, o link chega em alguns minutos. Olhe também a caixa de spam."
+        agora = time.time()
+        pedidos = [x for x in _esqueci_pedidos.get(email, []) if agora - x < 3600]
+        if len(pedidos) >= 3:  # no máximo 3 e-mails por hora para o mesmo endereço
+            _html(handler, pagina_esqueci(ok))
+            return True
+        _esqueci_pedidos[email] = pedidos + [agora]
+        try:
+            u = conta_buscar(email, fresco=True)
+            if u and email != _email_dono():
+                link = "https://" + (_host(handler) or "sigalicita.com.br") + "/nova-senha?t=" + _link_senha(u)
+                enviar_email("SigaLicita: crie sua nova senha", _email_senha(u, link), email)
+        except Exception:
+            _html(handler, pagina_esqueci(erro="Não consegui mandar o e-mail agora. Tente de novo em alguns minutos."))
+            return True
+        _html(handler, pagina_esqueci(ok))
+        return True
+    # /nova-senha
+    if handler.command == "GET":
+        t = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query).get("t", [""])[0]
+        if not _conta_do_link(t):
+            _html(handler, pagina_esqueci(erro="Esse link já foi usado ou venceu (vale 1 hora). Peça um novo abaixo."))
+            return True
+        _html(handler, pagina_nova_senha(t))
+        return True
+    d = _ler_form(handler)
+    u = _conta_do_link(d.get("t"))
+    if not u:
+        _html(handler, pagina_esqueci(erro="Esse link já foi usado ou venceu (vale 1 hora). Peça um novo abaixo."))
+        return True
+    if len(d.get("s1", "")) < 8:
+        _html(handler, pagina_nova_senha(d.get("t", ""), "A senha precisa ter pelo menos 8 caracteres."))
+        return True
+    if d.get("s1") != d.get("s2"):
+        _html(handler, pagina_nova_senha(d.get("t", ""), "As duas senhas não estão iguais."))
+        return True
+    conta_mudar(u["email"], {"senha": _cifrar(d["s1"])})
+    _redirecionar(handler, "/", _cookie_conta(handler, u["email"]))
+    return True
+
+
 def _tratar_contas(handler):
     """Páginas de conta: /criar-conta, /minha-conta, /assinar, /admin. Devolve True se tratou."""
     caminho = urllib.parse.urlparse(handler.path).path
+    if caminho in ("/esqueci", "/nova-senha") and _sb_ligado():
+        return _tratar_senha(handler)
     if caminho not in ("/criar-conta", "/minha-conta", "/assinar", "/admin", "/termos", "/privacidade"):
         return False
     if caminho in ("/termos", "/privacidade"):
@@ -3642,7 +3750,7 @@ class Handler(BaseHTTPRequestHandler):
         caminho = urllib.parse.urlparse(self.path).path
         if caminho == "/asaas/webhook":
             return tratar_asaas_webhook(self)
-        if caminho in ("/criar-conta", "/admin", "/assinar"):
+        if caminho in ("/criar-conta", "/admin", "/assinar", "/esqueci", "/nova-senha"):
             if _tratar_contas(self):
                 return
         if caminho == "/api/alertas":
