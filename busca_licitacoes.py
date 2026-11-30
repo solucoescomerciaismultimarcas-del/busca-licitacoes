@@ -3937,6 +3937,28 @@ def pagina_privacidade():
     ])
 
 
+# ===== Página de apresentação (visitante sem login em sigalicita.com.br)
+_landing_cache = [0, ""]
+
+
+def pagina_landing():
+    if time.time() - _landing_cache[0] < 600 and _landing_cache[1]:
+        return _landing_cache[1]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html"), encoding="utf-8") as f:
+        h = f.read()
+    base = _pagina_entrar("/")
+    i = base.find('<link rel="icon"')
+    icones = base[i:base.index("<style>")] if i != -1 else ""
+    fundador = _sb_ligado() and _vaga_fundador()
+    mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
+    h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_ENTRAR)
+         .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
+         .replace("{{FITA}}", f'<div class="fita">🎁 Preço de fundador · só {VAGAS_FUNDADOR} vagas</div>' if fundador else "")
+         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço garantido enquanto for assinante" if fundador else "cancele quando quiser"))
+    _landing_cache[:] = [time.time(), h]
+    return h
+
+
 def _tratar_contas(handler):
     """Páginas de conta: /criar-conta, /minha-conta, /assinar, /admin. Devolve True se tratou."""
     caminho = urllib.parse.urlparse(handler.path).path
@@ -4095,7 +4117,16 @@ def _tratar_entrar_sair(handler):
         _entrar_google(handler)
         return True
     if handler.command == "GET" and caminho == "/entrar":
-        _redirecionar(handler, "/")
+        if _conta(handler) or not _senha_site():
+            _redirecionar(handler, "/")
+        else:
+            corpo = _pagina_entrar("/").encode("utf-8")
+            handler.send_response(200)
+            handler.send_header("Content-Type", "text/html; charset=utf-8")
+            handler.send_header("Content-Length", str(len(corpo)))
+            handler.send_header("Cache-Control", "no-store")
+            handler.end_headers()
+            handler.wfile.write(corpo)
         return True
     if handler.command == "POST" and caminho == "/entrar":
         tam = min(int(handler.headers.get("Content-Length") or 0), 4000)
@@ -4186,6 +4217,17 @@ class Handler(BaseHTTPRequestHandler):
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or not _situacao(c)["bloqueado"])
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
+        if u.path == "/lp-busca.jpg":
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lp_busca.jpg"), "rb") as f:
+                dados = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(dados)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            return self.wfile.write(dados)
+        if u.path in ("/", "/index.html") and not u.query and _senha_site() and not _conta(self):
+            return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
         if u.path == "/logo-email.png":
