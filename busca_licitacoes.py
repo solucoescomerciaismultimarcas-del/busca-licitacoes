@@ -3584,6 +3584,66 @@ def _tratar_senha(handler):
     return True
 
 
+# ===== Termos de uso e Política de privacidade
+CONTATO_EMAIL = os.environ.get("CONTATO_EMAIL", "solucoescomerciaismultimarcas@gmail.com")
+ATUALIZADO_TERMOS = "30/11/2026"
+
+
+def _texto_legal(titulo, secoes):
+    corpo = "".join(f"<h3>{t}</h3>" + "".join(f"<p>{p}</p>" for p in ps) for t, ps in secoes)
+    return _pagina_simples(titulo, f"""<style>.box{{text-align:left}}.box h3{{font-size:15.5px;margin:22px 0 6px;color:#e8eef8}}.box p{{font-size:14px;line-height:1.6;color:#c4cede;margin:0 0 10px;text-align:left}}</style>
+<h2>{titulo}</h2><p class="sub">Última atualização: {ATUALIZADO_TERMOS}</p>{corpo}
+<p class="pe"><a href="/">Voltar para o SigaLicita</a></p>""", 760)
+
+
+def pagina_termos():
+    c = CONTATO_EMAIL
+    return _texto_legal("Termos de uso", [
+        ("1. Quem somos", [f"O SigaLicita (sigalicita.com.br) é um serviço online oferecido por Rute Pereira da Silva, pessoa física, com sede em Brasília/DF. Contato: <a href=\"mailto:{c}\">{c}</a>.",
+                           "Ao criar uma conta ou usar o SigaLicita, você concorda com estes Termos e com a nossa <a href=\"/privacidade\">Política de privacidade</a>."]),
+        ("2. O que o SigaLicita faz", ["O SigaLicita ajuda empresas a encontrar licitações públicas: busca licitações com proposta em aberto, envia alertas diários por e-mail conforme as palavras escolhidas, mostra quanto o governo pagou por produtos e, com a extensão do Chrome, organiza as mensagens do pregoeiro das disputas que você acompanha.",
+                                        "As informações vêm de fontes públicas, principalmente o PNCP (Portal Nacional de Contratações Públicas) e o Compras.gov.br. Não somos um órgão público e não temos ligação com essas plataformas."]),
+        ("3. Confira sempre o edital", ["Fazemos o possível para mostrar dados corretos e atualizados, mas eles dependem dos portais públicos, que podem atrasar, ficar fora do ar ou conter erros. Por isso, <b>confira sempre o edital e as informações no portal oficial</b> antes de participar de uma licitação.",
+                                        "O SigaLicita não garante que todas as licitações serão encontradas, nem que os alertas e mensagens chegarão a tempo. Prazos, propostas, documentos e lances são de responsabilidade de cada participante."]),
+        ("4. Conta e acesso", ["Para usar o SigaLicita você cria uma conta com e-mail e senha (ou com o Google). Mantenha sua senha em segredo: o acesso é pessoal e não pode ser compartilhado com outras pessoas ou empresas.",
+                               "Você é responsável pelas informações que cadastrar e pelo que for feito com a sua conta."]),
+        ("5. Teste grátis, planos e pagamento", [f"Toda conta nova tem <b>{DIAS_TESTE} dias de teste grátis</b>, sem precisar de cartão. Depois disso, para continuar usando, é preciso assinar um plano.",
+                                                 "Os preços ficam na página Assinar. A assinatura <b>renova automaticamente</b> a cada mês (plano mensal) ou ano (plano anual), até você cancelar. Quem assina com preço promocional (como o preço de fundador) mantém esse valor enquanto a assinatura continuar ativa.",
+                                                 "As cobranças são feitas pelo Asaas, que aceita Pix, boleto e cartão. O SigaLicita não recebe nem guarda dados do seu cartão. É emitido <b>recibo de pagamento</b>.",
+                                                 "Se o pagamento atrasar, o acesso continua por até 3 dias. Depois disso, fica bloqueado até o pagamento ser feito. Seus alertas e dados ficam guardados."]),
+        ("6. Cancelamento e reembolso", ["Você pode cancelar quando quiser, em <b>Minha conta</b>. Após cancelar, o acesso continua até o fim do período já pago e não haverá novas cobranças.",
+                                         "Se você se arrepender da primeira contratação, pode pedir o reembolso integral em até 7 dias depois do pagamento (direito de arrependimento, art. 49 do Código de Defesa do Consumidor), escrevendo para o e-mail de contato. Fora desse caso, não há devolução proporcional de períodos já pagos."]),
+        ("7. Uso correto", ["Não é permitido: revender ou repassar o acesso; compartilhar a conta; copiar o conteúdo do site em massa por meios automáticos; tentar burlar a segurança ou atrapalhar o funcionamento do site.",
+                            "Se isso acontecer, a conta pode ser suspensa ou encerrada."]),
+        ("8. Extensão do Chrome", ["A extensão “SigaLicita – Mensagens do Pregoeiro” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não envia lances, não preenche nada por você e não guarda sua senha do Compras.gov.br."]),
+        ("9. Limite de responsabilidade", ["O SigaLicita é uma ferramenta de apoio. Não nos responsabilizamos por perdas decorrentes de licitações não encontradas, informações erradas vindas dos portais públicos, mensagens não recebidas, instabilidade da internet ou dos portais, nem por decisões tomadas com base nas informações do site.",
+                                           "Em qualquer caso, a responsabilidade do SigaLicita fica limitada ao valor pago pelo usuário nos últimos 3 meses."]),
+        ("10. Mudanças no serviço e nestes Termos", ["Podemos melhorar, mudar ou encerrar funcionalidades. Se estes Termos ou os preços mudarem, avisaremos por e-mail com antecedência. Mudanças de preço só valem a partir da renovação seguinte."]),
+        ("11. Lei e foro", ["Estes Termos seguem as leis do Brasil. Fica eleito o foro de Brasília/DF, ressalvado o direito do consumidor de usar o foro do seu domicílio."]),
+    ])
+
+
+def pagina_privacidade():
+    c = CONTATO_EMAIL
+    return _texto_legal("Política de privacidade", [
+        ("1. Quem cuida dos seus dados", [f"Esta Política explica como o SigaLicita (sigalicita.com.br), oferecido por Rute Pereira da Silva, de Brasília/DF, trata os seus dados pessoais, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Contato para assuntos de privacidade: <a href=\"mailto:{c}\">{c}</a>."]),
+        ("2. Quais dados coletamos", ["<b>Cadastro:</b> nome, e-mail, CNPJ e razão social da empresa (a razão social é preenchida automaticamente com dados públicos da Receita Federal) e sua senha, guardada de forma cifrada (nem nós conseguimos ler).",
+                                      "<b>Login com Google:</b> se você entrar pelo Google, recebemos apenas seu nome e e-mail.",
+                                      "<b>Uso do serviço:</b> os alertas que você cria (palavras, estados, categorias) e a data do último e-mail enviado.",
+                                      "<b>Pagamento:</b> CPF ou CNPJ de cobrança e a situação da assinatura. Os dados de pagamento (cartão, Pix, boleto) ficam com o Asaas; não recebemos nem guardamos dados de cartão.",
+                                      "<b>No seu navegador:</b> as licitações salvas em Oportunidades e as mensagens lidas pela extensão do Chrome ficam guardadas no seu próprio computador, não nos nossos servidores."]),
+        ("3. Para que usamos", ["Criar e manter sua conta; mandar os alertas diários e os e-mails da conta (boas-vindas, troca de senha, pagamento); cobrar e controlar a assinatura; dar suporte; cumprir obrigações legais; e proteger o site contra fraudes e abusos.",
+                                "Não vendemos seus dados e não usamos seus dados para propaganda de terceiros."]),
+        ("4. Com quem compartilhamos", ["Só com os serviços necessários para o SigaLicita funcionar: <b>Render</b> (hospedagem do site), <b>Supabase</b> (banco de dados), <b>Resend</b> (envio de e-mails), <b>Asaas</b> (cobranças), <b>Google</b> (login, se você escolher) e <b>BrasilAPI</b> (consulta pública do CNPJ ao criar a conta). Alguns desses serviços podem guardar dados fora do Brasil, com proteções adequadas.",
+                                        "Também podemos informar dados quando a lei ou uma autoridade exigir."]),
+        ("5. Cookies", ["Usamos apenas os cookies necessários para manter você conectado. Não usamos cookies de propaganda nem de rastreamento."]),
+        ("6. Por quanto tempo guardamos", ["Enquanto a sua conta existir. Se você pedir a exclusão, apagamos seus dados em até 30 dias, exceto os que a lei manda guardar (como registros de pagamento)."]),
+        ("7. Seus direitos", [f"Você pode, a qualquer momento: confirmar se tratamos seus dados, ter acesso a eles, corrigir dados errados, pedir a exclusão da conta e dos dados, e tirar dúvidas sobre como os usamos. Basta escrever para <a href=\"mailto:{c}\">{c}</a>. Respondemos em até 15 dias."]),
+        ("8. Segurança", ["O site usa conexão segura (HTTPS), as senhas são guardadas cifradas e o acesso aos dados é restrito. Nenhum sistema é 100% seguro: se acontecer algum incidente que possa afetar você, avisaremos."]),
+        ("9. Mudanças nesta Política", ["Se esta Política mudar de forma importante, avisaremos por e-mail. A data da última atualização fica no alto da página."]),
+    ])
+
+
 def _tratar_contas(handler):
     """Páginas de conta: /criar-conta, /minha-conta, /assinar, /admin. Devolve True se tratou."""
     caminho = urllib.parse.urlparse(handler.path).path
@@ -3592,7 +3652,7 @@ def _tratar_contas(handler):
     if caminho not in ("/criar-conta", "/minha-conta", "/assinar", "/admin", "/termos", "/privacidade"):
         return False
     if caminho in ("/termos", "/privacidade"):
-        _html(handler, _pagina_simples("Termos" if caminho == "/termos" else "Privacidade", "<h2>Em preparação</h2><p class='sub'>Este texto está sendo finalizado e fica disponível antes da cobrança das assinaturas.</p><p class='pe'><a href='/'>Voltar</a></p>"))
+        _html(handler, pagina_termos() if caminho == "/termos" else pagina_privacidade())
         return True
     if not _sb_ligado():
         _html(handler, _pagina_simples("Contas", '<div class="erro">As contas ainda não estão ligadas (falta o banco de dados).</div>'))
