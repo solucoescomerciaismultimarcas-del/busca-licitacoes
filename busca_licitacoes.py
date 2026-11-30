@@ -858,6 +858,15 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
     filtro = f'{", ".join(portais) or "todos os portais"} · {", ".join(ufs)}' + (f' · palavras: {", ".join(palavras)}' if palavras else "")
     if filtro_txt:
         filtro = filtro_txt
+    if filtro_txt and not novas and not urgentes:
+        return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e"><div style="max-width:720px;margin:auto">'
+                f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="193" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+                f'<div style="background:#fff;border:1px solid #e3e8f0;border-radius:8px;padding:18px 20px">'
+                f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
+                f'<div style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
+                f'<div style="color:#14202e;font-size:14px;margin-top:12px">Dica: se isso acontecer sempre, acrescente estados vizinhos ou mais palavras nos seus alertas.</div>'
+                f'<a href="{SITE}/alertas" style="display:inline-block;margin-top:14px;background:#1351b4;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px">Ajustar meus alertas</a></div>'
+                f'<p style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no SigaLicita.</p></div></div>')
     return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
             f'<div style="max-width:720px;margin:auto">'
             f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="193" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
@@ -1037,42 +1046,71 @@ def montar_resumo_alertas(alertas):
     return novas, urgentes, ufs if ufs != todas else ["Brasil"], filtro
 
 
-def _resumo_de(email, alertas, para=None):
+def _hoje_br():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 3600))
+
+
+def _ja_enviado_hoje(email):
+    """Guardado no banco: mesmo se o site reiniciar, não manda duas vezes no mesmo dia."""
+    try:
+        r = _sb("GET", "usuarios?email=eq." + urllib.parse.quote(email) + "&select=ultimo_resumo")
+        return bool(r) and str(r[0].get("ultimo_resumo") or "")[:10] == _hoje_br()
+    except Exception:
+        return False
+
+
+def _marcar_enviado(email):
+    try:
+        _sb("POST", "usuarios?on_conflict=email", {"email": email}, "resolution=ignore-duplicates,return=minimal")
+        _sb("PATCH", "usuarios?email=eq." + urllib.parse.quote(email), {"ultimo_resumo": _hoje_br()}, "return=minimal")
+    except Exception:
+        pass
+
+
+def _resumo_alertas(email, alertas, para=None):
     novas, urgentes, ufs, filtro = montar_resumo_alertas(alertas)
-    assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} nos seus alertas · {len(urgentes)} encerrando em 2 dias"
+    if not novas and not urgentes:
+        assunto = "SigaLicita: nenhuma licitação nova nos seus alertas hoje"
+    else:
+        assunto = f"SigaLicita: {len(novas)} nova{'s' if len(novas) != 1 else ''} nos seus alertas · {len(urgentes)} encerrando em 2 dias"
     enviar_email(assunto, _html_email(novas, urgentes, ufs, [], [], filtro), para or email)
     return len(novas), len(urgentes)
 
 
-def tarefa_email():
+def tarefa_email(forcar=False):
     _envio["rodando"] = True
     try:
-        enviados, erros = 0, []
-        alertas = []
-        if _sb_ligado():
-            try:
-                alertas = [x for x in alertas_listar(_email_dono()) if x.get("ligado")]
-            except Exception:
-                alertas = []  # banco fora do ar: manda o resumo de sempre
-        # 1) a dona (como sempre)
-        if alertas:
-            nn, nu = _resumo_de(_email_dono(), alertas, os.environ.get("ALERTA_EMAIL", ""))
-        else:
-            novas, urgentes, ufs, portais, palavras = montar_resumo()
-            nn, nu = len(novas), len(urgentes)
-            assunto = f"SigaLicita: {nn} nova{'s' if nn != 1 else ''} · {nu} encerrando em 2 dias ({', '.join(ufs)})"
-            enviar_email(assunto, _html_email(novas, urgentes, ufs, portais, palavras))
-        enviados += 1
+        dona, enviados, erros, nn, nu = _email_dono(), 0, [], 0, 0
+        # 1) a dona
+        if not (_sb_ligado() and not forcar and _ja_enviado_hoje(dona)):
+            alertas = []
+            if _sb_ligado():
+                try:
+                    alertas = [x for x in alertas_listar(dona) if x.get("ligado")]
+                except Exception as e:
+                    # banco fora do ar: NÃO manda o resumo aleatório; a próxima chamada do agendador tenta de novo
+                    raise RuntimeError("o banco de dados não respondeu; tento de novo na próxima chamada (" + erro_txt(e)[:80] + ")")
+            if alertas:
+                nn, nu = _resumo_alertas(dona, alertas, os.environ.get("ALERTA_EMAIL", ""))
+            else:
+                novas, urgentes, ufs, portais, palavras = montar_resumo()
+                nn, nu = len(novas), len(urgentes)
+                assunto = f"SigaLicita: {nn} nova{'s' if nn != 1 else ''} · {nu} encerrando em 2 dias ({', '.join(ufs)})"
+                enviar_email(assunto, _html_email(novas, urgentes, ufs, portais, palavras))
+            if _sb_ligado():
+                _marcar_enviado(dona)
+            enviados += 1
         # 2) cada assinante em dia, com alertas ligados
         if _sb_ligado():
             try:
                 for u in contas_listar():
-                    if u["email"] == _email_dono() or _situacao(u)["bloqueado"]:
+                    if u["email"] == dona or _situacao(u)["bloqueado"] or (not forcar and str(u.get("ultimo_resumo") or "")[:10] == _hoje_br()):
                         continue
                     try:
                         al = [x for x in alertas_listar(u["email"]) if x.get("ligado")]
                         if al:
-                            _resumo_de(u["email"], al)
+                            _resumo_alertas(u["email"], al)
+                            _marcar_enviado(u["email"])
                             enviados += 1
                     except Exception as e:
                         erros.append(u["email"] + ": " + erro_txt(e)[:80])
@@ -2966,7 +3004,9 @@ def _data_iso(dias):
 
 def _quando(iso):
     try:
-        return time.mktime(time.strptime(str(iso)[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+        iso = str(iso)[:19]
+        fmt = "%Y-%m-%dT%H:%M:%S" if len(iso) > 10 else "%Y-%m-%d"
+        return time.mktime(time.strptime(iso.replace(" ", "T"), fmt)) - time.timezone
     except Exception:
         return 0
 
@@ -3384,7 +3424,7 @@ class Handler(BaseHTTPRequestHandler):
             if _envio["dia"] == time.strftime("%Y-%m-%d") and not q.get("forcar"):
                 return self._send(200, "ok: o e-mail de hoje já foi enviado (" + _envio["ultimo"] + "). Para mandar de novo, coloque &forcar=1 no fim do link.", "text/plain; charset=utf-8")
             if not _envio["rodando"]:
-                threading.Thread(target=tarefa_email, daemon=True).start()
+                threading.Thread(target=tarefa_email, args=(bool(q.get("forcar")),), daemon=True).start()
             return self._send(200, "ok: o resumo está sendo preparado e chega no e-mail em 1 ou 2 minutos", "text/plain; charset=utf-8")
         if u.path == "/api/alertas":
             if not _sb_ligado():
