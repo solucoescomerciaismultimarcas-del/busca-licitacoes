@@ -3352,6 +3352,7 @@ def pagina_admin(aviso=""):
         us = contas_listar()
     except Exception as ex:
         return _pagina_simples("Administração", f'<div class="erro">Não consegui ler o banco: {e(erro_txt(ex))}</div>', 980)
+    us = [u for u in us if u.get("email") != _email_dono()]  # a dona não é assinante
     sits = [(u, _situacao(u)) for u in us]
     conta = lambda c: sum(1 for _, s in sits if s["cod"] == c)
     lin = "".join(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
@@ -3425,7 +3426,7 @@ def _brl(v):
 def _vaga_fundador():
     """Os primeiros assinantes que pagam ficam com o preço de fundador para sempre."""
     try:
-        return sum(1 for u in contas_listar() if u.get("pago_ate")) < VAGAS_FUNDADOR
+        return sum(1 for u in contas_listar() if u.get("pago_ate") and u.get("email") != _email_dono()) < VAGAS_FUNDADOR
     except Exception:
         return False
 
