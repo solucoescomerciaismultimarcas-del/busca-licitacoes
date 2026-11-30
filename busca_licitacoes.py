@@ -3471,10 +3471,10 @@ def email_pagamento(u, fim, valor):
     nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
     html = _email_modelo("Pagamento confirmado ✓", [
         f"Olá, {nome}! Recebemos o seu pagamento de <b>{_brl(valor)}</b>. Obrigado!",
-        f"Seu acesso ao SigaLicita está liberado até <b>{time.strftime('%d/%m/%Y', time.gmtime(fim))}</b>. A próxima cobrança chega no seu e-mail perto do vencimento.",
-        "O recibo do pagamento é enviado pelo Asaas, nosso sistema de cobrança."],
+        f"Seu acesso ao SigaLicita está liberado até <b>{time.strftime('%d/%m/%Y', time.gmtime(fim))}</b>. A próxima cobrança será enviada por e-mail perto do vencimento.",
+        "O recibo do pagamento será enviado pelo Asaas, nosso sistema de cobrança."],
         ("Abrir o SigaLicita", "https://sigalicita.com.br"),
-        "Para ver sua assinatura ou cancelar, abra <b>Minha conta</b> no SigaLicita.")
+        "Para gerenciar sua assinatura ou cancelar, acesse <b>Minha conta</b> no SigaLicita.<br>SigaLicita · sigalicita.com.br")
     enviar_email("SigaLicita: pagamento confirmado", html, u["email"])
 
 
