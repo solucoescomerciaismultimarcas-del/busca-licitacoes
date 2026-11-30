@@ -4142,6 +4142,10 @@ class Handler(BaseHTTPRequestHandler):
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
         if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
             return _redirecionar(self, "https://sigalicita.com.br" + self.path)
+        if u.path == "/api/conta-ok":  # o SigaScore pergunta se este login está liberado (teste ou assinatura em dia)
+            c = _conta(self)
+            ok = bool(c) and (bool(c.get("dona")) or not _situacao(c)["bloqueado"])
+            return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
         if u.path == "/logo-email.png":
