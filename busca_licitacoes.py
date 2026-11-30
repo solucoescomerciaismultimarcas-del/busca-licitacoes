@@ -3254,8 +3254,8 @@ def conta_criar(nome, cnpj, empresa, email, senha, google=False):
     if email == _email_dono() or conta_buscar(email, fresco=True):
         raise ValueError("Já existe uma conta com esse e-mail. Use Entrar.")
     cnpj = _so_numeros(cnpj)
-    if cnpj and len(cnpj) != 14:
-        raise ValueError("CNPJ inválido: precisa ter 14 números.")
+    if cnpj and not _doc_valido(cnpj):
+        raise ValueError("CPF ou CNPJ inválido. Confira os números.")
     _sb("POST", "usuarios", {"email": email, "nome": str(nome or "").strip()[:80] or email.split("@")[0], "empresa": str(empresa or "").strip()[:120],
                              "cnpj": cnpj, "senha": _cifrar(senha) if senha else "", "google": bool(google), "plano": "sigalicita",
                              "status": "teste", "teste_ate": _data_iso(DIAS_TESTE), "ativo": True}, "return=minimal")
@@ -3302,7 +3302,7 @@ def pagina_criar_conta(erro="", dados=None):
 <div class="ou"><span>ou com e-mail</span></div>
 <form method="post" action="/criar-conta" autocomplete="on">
 <label for="nome">Seu nome</label><input id="nome" name="nome" value="{e(d.get('nome', ''))}" placeholder="Ex.: Maria Souza" required>
-<label for="cnpj" style="margin-top:12px">CNPJ da empresa</label><input id="cnpj" name="cnpj" inputmode="numeric" value="{e(d.get('cnpj', ''))}" placeholder="00.000.000/0000-00" required>
+<label for="cnpj" style="margin-top:12px">CPF ou CNPJ</label><input id="cnpj" name="cnpj" inputmode="numeric" value="{e(d.get('cnpj', ''))}" placeholder="CPF ou CNPJ (só números)" required>
 <input type="hidden" id="empresa" name="empresa" value="{e(d.get('empresa', ''))}"><div class="achou" id="achou"></div>
 <label for="email" style="margin-top:12px">E-mail</label><input id="email" name="email" type="email" value="{e(d.get('email', ''))}" placeholder="seu@email.com" autocomplete="username" required>
 <label for="senha" style="margin-top:12px">Senha</label><input id="senha" name="senha" type="password" placeholder="mínimo 8 caracteres" minlength="8" autocomplete="new-password" required>
@@ -3314,8 +3314,11 @@ def pagina_criar_conta(erro="", dados=None):
 const c = document.getElementById("cnpj"), a = document.getElementById("achou"), emp = document.getElementById("empresa");
 c.addEventListener("input", () => {{
   let v = c.value.replace(/\\D/g, "").slice(0, 14);
-  c.value = v.replace(/^(\\d{{2}})(\\d)/, "$1.$2").replace(/^(\\d{{2}})\\.(\\d{{3}})(\\d)/, "$1.$2.$3").replace(/\\.(\\d{{3}})(\\d)/, ".$1/$2").replace(/(\\d{{4}})(\\d)/, "$1-$2");
-  a.textContent = ""; a.style.color = "";
+  c.value = v.length <= 11
+    ? v.replace(/^(\\d{{3}})(\\d)/, "$1.$2").replace(/^(\\d{{3}})\\.(\\d{{3}})(\\d)/, "$1.$2.$3").replace(/\\.(\\d{{3}})(\\d{{1,2}})$/, ".$1-$2")
+    : v.replace(/^(\\d{{2}})(\\d)/, "$1.$2").replace(/^(\\d{{2}})\\.(\\d{{3}})(\\d)/, "$1.$2.$3").replace(/\\.(\\d{{3}})(\\d)/, ".$1/$2").replace(/(\\d{{4}})(\\d)/, "$1-$2");
+  a.textContent = ""; a.style.color = ""; emp.value = "";
+  if (v.length === 11) {{ a.textContent = "✔ CPF (pessoa física)"; return; }}
   if (v.length !== 14) return;
   a.textContent = "Buscando na Receita…";
   fetch("https://brasilapi.com.br/api/cnpj/v1/" + v).then((r) => r.ok ? r.json() : Promise.reject()).then((d) => {{
@@ -3328,7 +3331,7 @@ c.addEventListener("input", () => {{
 def pagina_minha_conta(u, aviso=""):
     from html import escape as e
     st = _situacao(u)
-    linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
+    linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CPF/CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", time.strftime("%d/%m/%Y", time.localtime(st["fim"]))))
@@ -3345,7 +3348,27 @@ def pagina_minha_conta(u, aviso=""):
 
 def _cnpj_fmt(c):
     c = _so_numeros(c)
+    if len(c) == 11:
+        return f"{c[:3]}.{c[3:6]}.{c[6:9]}-{c[9:]}"
     return f"{c[:2]}.{c[2:5]}.{c[5:8]}/{c[8:12]}-{c[12:]}" if len(c) == 14 else c
+
+
+def _doc_valido(d):
+    """Confere os dígitos verificadores do CPF (11 números) ou do CNPJ (14 números)."""
+    d = _so_numeros(d)
+    if len(d) not in (11, 14) or d == d[0] * len(d):
+        return False
+    if len(d) == 11:
+        for n in (9, 10):
+            soma = sum(int(d[i]) * (n + 1 - i) for i in range(n))
+            if (soma * 10 % 11) % 10 != int(d[n]):
+                return False
+        return True
+    for n, pesos in ((12, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]), (13, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])):
+        r = sum(int(d[i]) * pesos[i] for i in range(n)) % 11
+        if (0 if r < 2 else 11 - r) != int(d[n]):
+            return False
+    return True
 
 
 def pagina_admin(aviso=""):
