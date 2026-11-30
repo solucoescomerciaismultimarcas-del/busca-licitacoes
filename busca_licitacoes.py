@@ -1225,7 +1225,7 @@ aside summary::-webkit-details-marker{display:none}
 .cab b{color:var(--ink);font-size:17px}
 .cab .at{margin-left:auto;font-size:12.5px;color:var(--dim)}
 .cab .salvar-todas+.at{margin-left:4px}
-.lat-logo{display:none}@media (max-width:899px){.salva-cab{display:none}}
+.lat-logo{display:none}.lat-pe{display:none}@media (max-width:899px){.salva-cab{display:none}}
 .aviso{background:var(--warn-bg);border:1px solid #6e5317;border-radius:10px;padding:10px 14px;font-size:13.5px}
 .erro{background:var(--bad-bg);border:1px solid #7a2f2f;border-radius:10px;padding:12px 16px}
 
@@ -1421,6 +1421,15 @@ tr.escolhido td{background:var(--gold-soft)}
   #aba-op b,#aba-msg b{position:absolute;top:3px;left:28px;min-width:18px;height:18px;padding:0 4px;font-size:10.5px}#aba-op b{background:var(--surf)}
   .abas:hover #aba-op b,.abas:hover #aba-msg b{position:static;margin-left:auto}
   #salva-slot{display:none!important}
+  .lat-pe{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+  .top .conta{display:none!important}
+  .lat-conta{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+  .lat-conta .quem{display:flex;align-items:center;gap:12px;padding:6px 6px 2px 7px;white-space:nowrap}
+  .lat-conta .av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);flex:none}
+  .lat-conta b{font-size:0;color:var(--ink);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .lat-conta .sair{color:var(--muted)}.lat-conta .sair svg{color:var(--muted)}
+  .lat-conta .sair:hover{color:var(--bad);background:var(--bad-bg)}.lat-conta .sair:hover svg{color:var(--bad)}
+  .abas:hover .lat-conta b{font-size:14px}
   .lat-logo{display:flex;align-items:center;gap:10px;padding:0 0 14px 3px;margin-bottom:6px;border-bottom:1px solid var(--line);text-decoration:none;white-space:nowrap}
   .lat-logo img{width:40px;height:auto;flex:none}
   .lat-logo span{font:800 0 var(--font);letter-spacing:-.02em;color:var(--ink)}.lat-logo b{color:var(--gold);font-weight:800}
@@ -1562,6 +1571,9 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <span id="salva-slot"></span>
+    <div class="lat-pe">
+      <!--CONTA-LAT-->
+    </div>
   </nav>
 
   <div class="grade">
@@ -3141,6 +3153,9 @@ class Handler(BaseHTTPRequestHandler):
                 nome = os.environ.get("SITE_NOME", "").strip() or "Rute Silva"
                 pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Você está conectada"><span class="av">{escape("".join(w[0] for w in nome.split()[:2]).upper())}</span><b>{escape(nome)}</b>'
                                         '<a href="/sair" title="Sair do SigaLicita (e do Score)">Sair</a></div>', 1)
+                ini = escape("".join(w[0] for w in nome.split()[:2]).upper())
+                pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><div class="quem" title="Você está conectada"><span class="av">{ini}</span><b>{escape(nome)}</b></div>'
+                                        '<a class="aba sair" href="/sair" title="Sair do SigaLicita (e do Score)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
 
