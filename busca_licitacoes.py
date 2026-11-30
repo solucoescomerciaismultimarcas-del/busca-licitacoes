@@ -3334,7 +3334,7 @@ def pagina_minha_conta(u, aviso=""):
     linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CPF/CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
-        linhas.append(("Pago até", time.strftime("%d/%m/%Y", time.localtime(st["fim"]))))
+        linhas.append(("Pago até", _data_br(st["fim"])))
     corpo = f"""<h2>Minha conta</h2><p class="sub">Olá, {e((u.get('nome') or '').split(' ')[0])}! Aqui ficam os dados da sua assinatura.</p>
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
 {f'<div class="erro"><b>{e(st["texto"])}.</b> Assine para voltar a usar o SigaLicita.</div>' if st["bloqueado"] else ''}
@@ -3351,6 +3351,11 @@ def _cnpj_fmt(c):
     if len(c) == 11:
         return f"{c[:3]}.{c[3:6]}.{c[6:9]}-{c[9:]}"
     return f"{c[:2]}.{c[2:5]}.{c[5:8]}/{c[8:12]}-{c[12:]}" if len(c) == 14 else c
+
+
+def _data_br(ts):
+    """Data no horário de Brasília (dd/mm/aaaa)."""
+    return time.strftime("%d/%m/%Y", time.gmtime(ts - 3 * 3600))
 
 
 def _doc_valido(d):
@@ -3539,14 +3544,15 @@ def asaas_aviso(evento, corpo):
         if p.get("subscription"):
             anual = _asaas("GET", "/subscriptions/" + p["subscription"]).get("cycle") == "YEARLY"
         # pago até: vencimento desta fatura + 1 ciclo (repetir o aviso não soma de novo)
-        fim = _quando(p.get("dueDate")) + (366 if anual else 31) * 86400
+        # até o fim do dia (horário de Brasília) do vencimento + 1 ciclo
+        fim = _quando(str(p.get("dueDate") or "")[:10]) + (366 if anual else 31) * 86400 + 27 * 3600 - 60
         antes = _quando(u.get("pago_ate"))
         fim = max(fim, antes)
         if fim > antes + 3600:  # pagamento novo (o mesmo aviso repetido não manda o e-mail de novo)
             _em_fundo(email_pagamento, u, fim, float(p.get("value") or 0))
         conta_mudar(email, {"status": "ativo", "plano": "anual" if anual else "mensal",
                             "pago_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(fim))})
-        _asaas_registrar(f"pagou: {email} ({_brl(float(p.get('value') or 0))}) · liberado até {time.strftime('%d/%m/%Y', time.gmtime(fim))}")
+        _asaas_registrar(f"pagou: {email} ({_brl(float(p.get('value') or 0))}) · liberado até {_data_br(fim)}")
     elif evento in ("SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"):
         sid = (corpo.get("subscription") or {}).get("id")
         if sid:
@@ -3644,7 +3650,7 @@ def email_pagamento(u, fim, valor):
     nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
     html = _email_modelo("Pagamento confirmado ✓", [
         f"Olá, {nome}! Recebemos o seu pagamento de <b>{_brl(valor)}</b>. Obrigado!",
-        f"Seu acesso ao SigaLicita está liberado até <b>{time.strftime('%d/%m/%Y', time.gmtime(fim))}</b>. A próxima cobrança será enviada por e-mail perto do vencimento.",
+        f"Seu acesso ao SigaLicita está liberado até <b>{_data_br(fim)}</b>. A próxima cobrança será enviada por e-mail perto do vencimento.",
         "O recibo do pagamento será enviado pelo Asaas, nosso sistema de cobrança."],
         ("Abrir o SigaLicita", "https://sigalicita.com.br"),
         "Para gerenciar sua assinatura ou cancelar, acesse <b>Minha conta</b> no SigaLicita.<br>SigaLicita · sigalicita.com.br")
