@@ -3267,6 +3267,8 @@ def _pagina_simples(titulo, corpo, largura=440):
     from html import escape as e
     base = _pagina_entrar("/")
     estilo = base[base.index("<style>"):base.index("</style>") + 8]
+    i = base.find('<link rel="icon"')
+    icones = base[i:base.index("<style>")] if i != -1 else ""  # o ícone do Siga na aba do navegador
     extra = """<style>
 .box{max-width:%dpx}.box h2{margin:0 0 6px;font-size:20px}.box .sub{text-align:left;margin:0 0 16px}
 .selo{text-align:center;margin:-4px auto 12px;width:max-content;font:800 12.5px system-ui;color:#241a00;background:#f0b429;border-radius:999px;padding:5px 12px}
@@ -3286,7 +3288,7 @@ td button.sec{background:#1b2740;color:#e8eef8;border:1px solid #31415f}td butto
 .plano{display:flex;gap:10px;align-items:flex-start;border:1px solid #31415f;border-radius:12px;padding:12px;margin:0 0 10px;cursor:pointer;font-weight:500}.plano:has(input:checked){border-color:#38bdf8;background:#12324a}.plano input{width:auto;margin-top:3px}.plano b{display:block;font-size:15px;color:#e8eef8}.plano small{display:block;color:#94a3bb;font-size:12.5px;margin-top:3px}
 .kp{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}.kp div{flex:1;min-width:120px;background:#0d1422;border:1px solid #26344f;border-radius:10px;padding:10px 12px}.kp small{display:block;color:#94a3bb;font-size:11px}.kp b{font-size:20px}
 </style>""" % largura
-    return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(titulo)} · SigaLicita</title><meta name="robots" content="noindex">{estilo}{extra}</head><body><div class="box"><img class="logo" src="{LOGO_ENTRAR}" alt="SigaLicita">{corpo}</div></body></html>"""
+    return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(titulo)} · SigaLicita</title><meta name="robots" content="noindex">{icones}{estilo}{extra}</head><body><div class="box"><img class="logo" src="{LOGO_ENTRAR}" alt="SigaLicita">{corpo}</div></body></html>"""
 
 
 def pagina_criar_conta(erro="", dados=None):
