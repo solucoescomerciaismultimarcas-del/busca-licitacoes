@@ -3457,11 +3457,11 @@ def email_boas_vindas(u):
     nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
     fim = time.strftime("%d/%m/%Y", time.gmtime(_quando(u.get("teste_ate")) - 3 * 3600)) if u.get("teste_ate") else ""
     html = _email_modelo(f"Bem-vindo ao SigaLicita, {nome}!", [
-        f"Sua conta está criada e o seu <b>teste grátis de {DIAS_TESTE} dias</b> já começou{f' (vai até {fim})' if fim else ''}.",
-        f"Para entrar, acesse <a href=\"https://sigalicita.com.br\" style=\"color:#1a3f9e\">sigalicita.com.br</a> com o e-mail <b>{e(u['email'])}</b>"
-        + (" (ou pelo botão <b>Entrar com Google</b>)." if u.get("google") else " e a senha que você escolheu."),
-        "<b>Primeiro passo:</b> crie seus <b>Alertas</b> com as palavras do que sua empresa vende. Todo dia de manhã você recebe no e-mail as licitações novas do seu ramo.",
-        "Esqueceu a senha? Na tela de entrar, clique em <b>Esqueci minha senha</b>."],
+        f"Sua conta foi criada e o seu <b>teste grátis de {DIAS_TESTE} dias</b> já começou{f' (válido até {fim})' if fim else ''}.",
+        f"Para acessar, entre em <a href=\"https://sigalicita.com.br\" style=\"color:#1a3f9e\">sigalicita.com.br</a> usando o e-mail <b>{e(u['email'])}</b>"
+        + (" ou o botão <b>Entrar com Google</b>." if u.get("google") else " e a senha que você cadastrou."),
+        "<b>Primeiro passo:</b> crie seus <b>Alertas</b> com palavras-chave dos produtos ou serviços que sua empresa oferece. Todas as manhãs, enviaremos para você as novas licitações da sua área de atuação.",
+        "Esqueceu a senha? Na tela de login, clique em <b>Esqueci minha senha</b>."],
         ("Criar meus alertas", "https://sigalicita.com.br/alertas"))
     enviar_email("Bem-vindo ao SigaLicita! Seu teste grátis começou", html, u["email"])
 
