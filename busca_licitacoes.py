@@ -3113,6 +3113,7 @@ def conta_criar(nome, cnpj, empresa, email, senha, google=False):
                              "cnpj": cnpj, "senha": _cifrar(senha) if senha else "", "google": bool(google), "plano": "sigalicita",
                              "status": "teste", "teste_ate": _data_iso(DIAS_TESTE), "ativo": True}, "return=minimal")
     _contas_cache.pop(email, None)
+    _em_fundo(email_boas_vindas, {"email": email, "nome": str(nome or "").strip(), "google": bool(google), "teste_ate": _data_iso(DIAS_TESTE)})
 
 
 def _pagina_simples(titulo, corpo, largura=440):
@@ -3366,7 +3367,10 @@ def asaas_aviso(evento, corpo):
             anual = _asaas("GET", "/subscriptions/" + p["subscription"]).get("cycle") == "YEARLY"
         # pago até: vencimento desta fatura + 1 ciclo (repetir o aviso não soma de novo)
         fim = _quando(p.get("dueDate")) + (366 if anual else 31) * 86400
-        fim = max(fim, _quando(u.get("pago_ate")))
+        antes = _quando(u.get("pago_ate"))
+        fim = max(fim, antes)
+        if fim > antes + 3600:  # pagamento novo (o mesmo aviso repetido não manda o e-mail de novo)
+            _em_fundo(email_pagamento, u, fim, float(p.get("value") or 0))
         conta_mudar(email, {"status": "ativo", "plano": "anual" if anual else "mensal",
                             "pago_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(fim))})
         _asaas_registrar(f"pagou: {email} ({_brl(float(p.get('value') or 0))}) · liberado até {time.strftime('%d/%m/%Y', time.gmtime(fim))}")
@@ -3425,6 +3429,53 @@ def pagina_assinar(u, erro=""):
 </form>{aviso_teste}
 <p class="sub" style="margin-top:12px;font-size:12.5px">Emitimos recibo de pagamento. A assinatura renova sozinha e pode ser cancelada a qualquer momento em Minha conta.</p>
 <a class="bt2 sec" href="/minha-conta">Voltar</a>""")
+
+
+# ===== E-mails para os assinantes (boas-vindas, pagamento confirmado)
+def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
+    from html import escape as e
+    ps = "".join(f'<p style="font-size:15px;line-height:1.55;margin:0 0 14px">{x}</p>' for x in paragrafos)
+    bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
+          f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
+    return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
+<img src="https://sigalicita.com.br/logo-email.png" alt="SigaLicita" width="180" style="display:block;margin:10px 0 20px">
+<h2 style="font-size:20px;margin:0 0 14px">{e(titulo)}</h2>{ps}{bt}
+<p style="font-size:12.5px;color:#7a889e;line-height:1.5;border-top:1px solid #d8e0eb;padding-top:12px;margin-top:24px">{rodape or 'SigaLicita · sigalicita.com.br'}</p></div>"""
+
+
+def _em_fundo(func, *args):
+    def rodar():
+        try:
+            func(*args)
+        except Exception as ex:
+            print("e-mail não enviado:", erro_txt(ex))
+    threading.Thread(target=rodar, daemon=True).start()
+
+
+def email_boas_vindas(u):
+    from html import escape as e
+    nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
+    fim = time.strftime("%d/%m/%Y", time.gmtime(_quando(u.get("teste_ate")) - 3 * 3600)) if u.get("teste_ate") else ""
+    html = _email_modelo(f"Bem-vindo ao SigaLicita, {nome}!", [
+        f"Sua conta está criada e o seu <b>teste grátis de {DIAS_TESTE} dias</b> já começou{f' (vai até {fim})' if fim else ''}.",
+        f"Para entrar, acesse <a href=\"https://sigalicita.com.br\" style=\"color:#1a3f9e\">sigalicita.com.br</a> com o e-mail <b>{e(u['email'])}</b>"
+        + (" (ou pelo botão <b>Entrar com Google</b>)." if u.get("google") else " e a senha que você escolheu."),
+        "<b>Primeiro passo:</b> crie seus <b>Alertas</b> com as palavras do que sua empresa vende. Todo dia de manhã você recebe no e-mail as licitações novas do seu ramo.",
+        "Esqueceu a senha? Na tela de entrar, clique em <b>Esqueci minha senha</b>."],
+        ("Criar meus alertas", "https://sigalicita.com.br/alertas"))
+    enviar_email("Bem-vindo ao SigaLicita! Seu teste grátis começou", html, u["email"])
+
+
+def email_pagamento(u, fim, valor):
+    from html import escape as e
+    nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
+    html = _email_modelo("Pagamento confirmado ✓", [
+        f"Olá, {nome}! Recebemos o seu pagamento de <b>{_brl(valor)}</b>. Obrigado!",
+        f"Seu acesso ao SigaLicita está liberado até <b>{time.strftime('%d/%m/%Y', time.gmtime(fim))}</b>. A próxima cobrança chega no seu e-mail perto do vencimento.",
+        "O recibo do pagamento é enviado pelo Asaas, nosso sistema de cobrança."],
+        ("Abrir o SigaLicita", "https://sigalicita.com.br"),
+        "Para ver sua assinatura ou cancelar, abra <b>Minha conta</b> no SigaLicita.")
+    enviar_email("SigaLicita: pagamento confirmado", html, u["email"])
 
 
 # ===== Esqueci minha senha: link por e-mail, vale 1 hora e só uma vez (deixa de valer quando a senha muda)
