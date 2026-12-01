@@ -1,6 +1,8 @@
 // Roda dentro da página do Compras.gov.br e só LÊ o que a própria página recebe (mensagens, itens e dados da compra).
 (function () {
   const RE = [
+    [/\/comprasnet-disputa\/api\/v\d+\/compras\/(\d{10,20})\/itens\/(\d+)\/lances\/por-participante/, "ranking"],  // melhor valor de cada fornecedor, em ordem
+    [/\/comprasnet-disputa\/api\/v\d+\/compras\/(\d{10,20})\/itens\/(\d+)\/lances(?:\?|$)/, "lances"],  // todos os lances (não usado)
     [/\/comprasnet-disputa\/api\/v\d+\/compras\/(\d{10,20})\/itens/, "disputa"],  // fase de lances: melhor valor x meu valor
     [/\/comprasnet-mensagem\/api\/v\d+\/(?:[a-z-]+\/)*chat\/(\d{10,20})/, "mensagens"],
     [/\/api\/(?:public\/|[a-z-]+\/)*v\d+\/(?:[a-z-]+\/)*compras\/(\d{10,20})\/itens/, "itens"],
@@ -15,7 +17,8 @@
       const m = url.match(re);
       if (!m) continue;
       let dados; try { dados = JSON.parse(texto); } catch (e) { return; }
-      window.postMessage({ __sigaMsg: true, tipo, compra: m[1], dados }, "*");
+      if (tipo === "ranking" && /[?&]pagina=[1-9]/.test(url)) return;  // só a 1ª página (os 10 melhores)
+      if (tipo !== "lances") window.postMessage({ __sigaMsg: true, tipo, compra: m[1], item: m[2] || "", dados }, "*");
       return;
     }
   }

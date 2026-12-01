@@ -89,16 +89,24 @@ async function processar(m) {
         const meu = ((x.melhorValorFornecedor || {}).valorCalculado) ?? ((x.melhorValorFornecedor || {}).valorInformado) ?? null;
         const pos = x.posicao || x.classificacao || x.posicaoFornecedor || null;
         const ganhando = x.situacaoParticipanteDisputa === "G" || (meu != null && melhor != null && meu <= melhor);
-        const d = { melhor, meu, ganhando, pos: ganhando ? 1 : pos, fase: x.fase || "", fim: x.dataHoraFimContagem || "", sit: x.situacaoParticipanteDisputa || "", quando: Date.now() };
+        const d = Object.assign({}, ant || {}, { melhor, meu, ganhando, fase: x.fase || "", fim: x.dataHoraFimContagem || "", sit: x.situacaoParticipanteDisputa || "", quando: Date.now() });
+        if (pos) d.pos = pos;
         c.disputa[n] = d;
         // aparece nos itens: participo e posição
         const it = (c.itens || []).find((i) => String(i.n) === n);
-        if (it) { it.participo = true; it.pos = d.pos || null; if (meu != null) it.meuLance = meu; }
-        else (c.itens = c.itens || []).push({ n, descricao: "", participo: true, pos: d.pos, meuLance: meu });
+        if (it) { it.participo = true; if (meu != null) it.meuLance = meu; }
+        else (c.itens = c.itens || []).push({ n, descricao: "", participo: true, pos: null, meuLance: meu });
+        if (!pos) calcPos(c, n); else if (it) it.pos = pos;
         if (!c.meusItensManual) c.meusItens = Array.from(new Set((c.meusItens || []).concat(n)));
         if (ant && ant.ganhando && !ganhando) aviso(c, `⚠ Você perdeu o 1º lugar no item ${n}`, `${titulo(c)} · melhor valor agora: R$ ${String(melhor).replace(".", ",")} · o seu: R$ ${String(meu).replace(".", ",")}`, true);
         if (ant && !ant.ganhando && ganhando) aviso(c, `🥇 Você voltou para o 1º lugar no item ${n}!`, `${titulo(c)} · seu valor: R$ ${String(meu).replace(".", ",")}`, false);
       }
+    }
+    if (m.tipo === "ranking" && Array.isArray(m.dados) && m.item) {
+      // só a primeira página (os 10 melhores) já basta para saber a posição até o 10º
+      const vals = m.dados.filter((x) => x && !x.excluido && x.valor).map((x) => x.valor.valorCalculado ?? x.valor.valorInformado).filter((v) => v != null);
+      (c.ranking = c.ranking || {})[String(m.item)] = vals.sort((a, b) => a - b);
+      calcPos(c, String(m.item));
     }
     if (m.tipo === "mensagens" && Array.isArray(m.dados) && !c.info) {
       const k = (m.dados.find((x) => x && x.chaveCompra) || {}).chaveCompra;
@@ -128,6 +136,28 @@ async function processar(m) {
     await chrome.storage.local.set({ compras });
     atualizarSelo();
   }
+}
+// posição na fase de lances: quantos fornecedores têm valor menor que o meu (pela lista "melhores valores por fornecedor")
+function calcPos(c, n) {
+  const d = (c.disputa || {})[n];
+  if (!d || d.meu == null) return;
+  const antes = d.pos, antesFora = d.fora;
+  if (d.ganhando) { d.pos = 1; d.fora = false; }
+  else if (!(c.ranking || {})[n]) { d.pos = null; d.fora = false; }  // sem a lista ainda: só sabemos que não é o 1º
+  else {
+    const vals = ((c.ranking || {})[n] || []).slice();
+    if (d.melhor != null && !vals.includes(d.melhor)) vals.push(d.melhor);
+    const acima = vals.filter((v) => v < d.meu).length;
+    const cheia = ((c.ranking || {})[n] || []).length >= 10;
+    if (cheia && acima >= 10) { d.pos = null; d.fora = true; }
+    else { d.pos = acima + 1; d.fora = false; }
+  }
+  const it = (c.itens || []).find((i) => String(i.n) === n);
+  if (it) it.pos = d.pos;
+  if (antes && d.pos && antes !== d.pos && d.pos > 1 && antes > 1)
+    aviso(c, d.pos > antes ? `⬇ Você caiu para ${d.pos}º no item ${n}` : `⬆ Você subiu para ${d.pos}º no item ${n}`,
+      `${titulo(c)} · melhor valor: R$ ${String(d.melhor).replace(".", ",")} · o seu: R$ ${String(d.meu).replace(".", ",")}`, d.pos > antes);
+  if (antes && !antesFora && d.fora) aviso(c, `⬇ Você saiu dos 10 melhores no item ${n}`, `${titulo(c)} · o seu: R$ ${String(d.meu).replace(".", ",")}`, true);
 }
 function aviso(c, titulo, texto, importante) {
   c.novas = (c.novas || 0) + 1;
