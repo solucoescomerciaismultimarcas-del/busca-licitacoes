@@ -5,7 +5,7 @@ window.addEventListener("message", (e) => {
   const d = e.data;
   const msg = d.tipo === "diag"
     ? { tipo: "diag", url: d.url, amostra: d.amostra, pagina: location.href.replace(/([?&](captcha|token)=)[^&]*/gi, "$1…") }
-    : { tipo: d.tipo, compra: d.compra, item: d.item || "", dados: d.dados, pagina: location.href };
+    : { tipo: d.tipo, compra: d.compra, item: d.item || "", pag: d.pagina || 0, dados: d.dados, pagina: location.href };
   try {
     if (!chrome.runtime || !chrome.runtime.id) throw new Error("sem extensão");
     chrome.runtime.sendMessage(msg).catch(() => {});

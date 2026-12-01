@@ -105,7 +105,10 @@ async function processar(m) {
     if (m.tipo === "ranking" && Array.isArray(m.dados) && m.item) {
       // só a primeira página (os 10 melhores) já basta para saber a posição até o 10º
       const vals = m.dados.filter((x) => x && !x.excluido && x.valor).map((x) => x.valor.valorCalculado ?? x.valor.valorInformado).filter((v) => v != null);
-      (c.ranking = c.ranking || {})[String(m.item)] = vals.sort((a, b) => a - b);
+      const n = String(m.item), pg = +m.pag || 0;
+      c.rankingPag = c.rankingPag || {}; c.rankingPag[n] = c.rankingPag[n] || {};
+      c.rankingPag[n][pg] = vals;
+      (c.ranking = c.ranking || {})[n] = [].concat(...Object.values(c.rankingPag[n])).sort((a, b) => a - b);
       calcPos(c, String(m.item));
     }
     if (m.tipo === "mensagens" && Array.isArray(m.dados) && !c.info) {
@@ -148,8 +151,9 @@ function calcPos(c, n) {
     const vals = ((c.ranking || {})[n] || []).slice();
     if (d.melhor != null && !vals.includes(d.melhor)) vals.push(d.melhor);
     const acima = vals.filter((v) => v < d.meu).length;
-    const cheia = ((c.ranking || {})[n] || []).length >= 10;
-    if (cheia && acima >= 10) { d.pos = null; d.fora = true; }
+    const total = ((c.ranking || {})[n] || []).length;
+    // se todos os valores que conhecemos estão abaixo do meu e a lista parece ter mais páginas, ainda não sei a posição exata
+    if (acima >= total && total && total % 10 === 0) { d.pos = null; d.fora = true; d.foraDe = total; }
     else { d.pos = acima + 1; d.fora = false; }
   }
   const it = (c.itens || []).find((i) => String(i.n) === n);
@@ -157,7 +161,7 @@ function calcPos(c, n) {
   if (antes && d.pos && antes !== d.pos && d.pos > 1 && antes > 1)
     aviso(c, d.pos > antes ? `⬇ Você caiu para ${d.pos}º no item ${n}` : `⬆ Você subiu para ${d.pos}º no item ${n}`,
       `${titulo(c)} · melhor valor: ${brlx(d.melhor)} · o seu: ${brlx(d.meu)}`, d.pos > antes);
-  if (antes && !antesFora && d.fora) aviso(c, `⬇ Você saiu dos 10 melhores no item ${n}`, `${titulo(c)} · o seu: ${brlx(d.meu)}`, true);
+  if (antes && !antesFora && d.fora) aviso(c, `⬇ Você saiu dos ${d.foraDe || 10} melhores no item ${n}`, `${titulo(c)} · o seu: ${brlx(d.meu)}`, true);
 }
 function brlx(v) { return v == null ? "—" : "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
 // avisos de posição não contam como "mensagem nova" (a bolinha vermelha é só para mensagens do pregoeiro)

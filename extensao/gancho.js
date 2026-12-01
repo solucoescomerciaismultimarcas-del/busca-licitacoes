@@ -17,14 +17,14 @@
       const m = url.match(re);
       if (!m) continue;
       let dados; try { dados = JSON.parse(texto); } catch (e) { return; }
-      if (tipo === "ranking" && /[?&]pagina=[1-9]/.test(url)) return;  // só a 1ª página (os 10 melhores)
+      const pag = tipo === "ranking" ? +((url.match(/[?&]pagina=(\d+)/) || [])[1] || 0) : 0;  // a lista vem de 10 em 10
       // o mesmo endereço ".../lances" traz ora o estado do item (melhor valor x meu valor), ora a lista de todos os lances
       if (tipo === "lances") {
         const arr = Array.isArray(dados) ? dados : [dados];
         if (!arr.some((x) => x && x.melhorValorGeral)) return;
         tipo = "disputa";
       }
-      window.postMessage({ __sigaMsg: true, tipo, compra: m[1], item: m[2] || "", dados }, "*");
+      window.postMessage({ __sigaMsg: true, tipo, compra: m[1], item: m[2] || "", pagina: pag, dados }, "*");
       return;
     }
   }
