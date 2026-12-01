@@ -13,12 +13,18 @@
     url = String(url || "");
     // modo diagnóstico: anota os endereços que a página usa (sem o captcha/token), para descobrir a área logada
     if (!IGNORAR.test(url)) { try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: url.replace(/([?&](captcha|token|access_token)=)[^&]*/gi, "$1…"), amostra: String(texto || "").slice(0, 1500) }, "*"); } catch (e) {} }
-    for (const [re, tipo] of RE) {
+    for (let [re, tipo] of RE) {
       const m = url.match(re);
       if (!m) continue;
       let dados; try { dados = JSON.parse(texto); } catch (e) { return; }
       if (tipo === "ranking" && /[?&]pagina=[1-9]/.test(url)) return;  // só a 1ª página (os 10 melhores)
-      if (tipo !== "lances") window.postMessage({ __sigaMsg: true, tipo, compra: m[1], item: m[2] || "", dados }, "*");
+      // o mesmo endereço ".../lances" traz ora o estado do item (melhor valor x meu valor), ora a lista de todos os lances
+      if (tipo === "lances") {
+        const arr = Array.isArray(dados) ? dados : [dados];
+        if (!arr.some((x) => x && x.melhorValorGeral)) return;
+        tipo = "disputa";
+      }
+      window.postMessage({ __sigaMsg: true, tipo, compra: m[1], item: m[2] || "", dados }, "*");
       return;
     }
   }
