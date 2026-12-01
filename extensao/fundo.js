@@ -74,7 +74,7 @@ async function processar(m) {
         const ant = antes[i.n];
         if (!ant) continue;
         if (i.pos && ant.pos && i.pos < ant.pos) aviso(c, i.pos === 1 ? `🥇 Você está em 1º lugar no item ${i.n}!` : `⬆ Você subiu para ${i.pos}º no item ${i.n}`, `${i.descricao || ""} · ${titulo(c)}. Fique atenta: pode ser chamada.`, true);
-        if (i.chatAberto && !ant.chatAberto) aviso(c, `💬 O pregoeiro abriu o chat com você · item ${i.n}`, `${titulo(c)} · ${i.descricao || ""}`, true);
+        if (i.chatAberto && !ant.chatAberto) aviso(c, `💬 O pregoeiro abriu o chat com você · item ${i.n}`, `${titulo(c)} · ${i.descricao || ""}`, true, true);
       }
       // marca sozinho os itens em que tenho proposta (se eu não marquei na mão)
       if (!c.meusItensManual && c.itens.some((i) => i.participo)) c.meusItens = c.itens.filter((i) => i.participo).map((i) => String(i.n));
@@ -98,8 +98,8 @@ async function processar(m) {
         else (c.itens = c.itens || []).push({ n, descricao: "", participo: true, pos: null, meuLance: meu });
         if (!pos) calcPos(c, n); else if (it) it.pos = pos;
         if (!c.meusItensManual) c.meusItens = Array.from(new Set((c.meusItens || []).concat(n)));
-        if (ant && ant.ganhando && !ganhando) aviso(c, `⚠ Você perdeu o 1º lugar no item ${n}`, `${titulo(c)} · melhor valor agora: R$ ${String(melhor).replace(".", ",")} · o seu: R$ ${String(meu).replace(".", ",")}`, true);
-        if (ant && !ant.ganhando && ganhando) aviso(c, `🥇 Você voltou para o 1º lugar no item ${n}!`, `${titulo(c)} · seu valor: R$ ${String(meu).replace(".", ",")}`, false);
+        if (ant && ant.ganhando && !ganhando) aviso(c, `⚠ Você perdeu o 1º lugar no item ${n}`, `${titulo(c)} · melhor valor agora: ${brlx(melhor)} · o seu: ${brlx(meu)}`, true);
+        if (ant && !ant.ganhando && ganhando) aviso(c, `🥇 Você voltou para o 1º lugar no item ${n}!`, `${titulo(c)} · seu valor: ${brlx(meu)}`, false);
       }
     }
     if (m.tipo === "ranking" && Array.isArray(m.dados) && m.item) {
@@ -156,11 +156,13 @@ function calcPos(c, n) {
   if (it) it.pos = d.pos;
   if (antes && d.pos && antes !== d.pos && d.pos > 1 && antes > 1)
     aviso(c, d.pos > antes ? `⬇ Você caiu para ${d.pos}º no item ${n}` : `⬆ Você subiu para ${d.pos}º no item ${n}`,
-      `${titulo(c)} · melhor valor: R$ ${String(d.melhor).replace(".", ",")} · o seu: R$ ${String(d.meu).replace(".", ",")}`, d.pos > antes);
-  if (antes && !antesFora && d.fora) aviso(c, `⬇ Você saiu dos 10 melhores no item ${n}`, `${titulo(c)} · o seu: R$ ${String(d.meu).replace(".", ",")}`, true);
+      `${titulo(c)} · melhor valor: ${brlx(d.melhor)} · o seu: ${brlx(d.meu)}`, d.pos > antes);
+  if (antes && !antesFora && d.fora) aviso(c, `⬇ Você saiu dos 10 melhores no item ${n}`, `${titulo(c)} · o seu: ${brlx(d.meu)}`, true);
 }
-function aviso(c, titulo, texto, importante) {
-  c.novas = (c.novas || 0) + 1;
+function brlx(v) { return v == null ? "—" : "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+// avisos de posição não contam como "mensagem nova" (a bolinha vermelha é só para mensagens do pregoeiro)
+function aviso(c, titulo, texto, importante, contar) {
+  if (contar) c.novas = (c.novas || 0) + 1;
   chrome.notifications.create("siga-av-" + Date.now(), { type: "basic", iconUrl: "icone.png", priority: importante ? 2 : 0, requireInteraction: !!importante, title: titulo, message: texto });
 }
 async function marcarLidas(id) {
