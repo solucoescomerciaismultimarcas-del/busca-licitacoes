@@ -476,16 +476,21 @@ def buscar_modalidade(uf, modalidade):
             for r in ex.map(lambda pg: _pagina_proposta(uf, modalidade, pg), range(2, paginas + 1)):
                 itens += r.get("data") or []
     agora = time.strftime("%Y-%m-%dT%H:%M")
-    lista = []
+    lista, completos = [], []
     for c in itens:
         r = resumir(c, portal_de(c))
         if r["encerramento"] and r["encerramento"] < agora:
             continue  # prazo de proposta já acabou
+        if r.get("id"):  # guarda a licitação completa: ao abrir a página dela não precisa esperar o PNCP (que ficou lento)
+            completos.append((r["id"], dict(r)))
         r.pop("complemento", None)  # a página da licitação busca o texto completo; a lista fica mais leve
         lista.append(r)
     res = {"itens": lista, "total": total, "cortado": cortado}
     with _lock:
         _cache[chave] = (time.time(), res)
+        agora_ts = time.time()
+        for k, v in completos:
+            _cache[f"lic|{k}"] = (agora_ts, v)
     return res
 
 
@@ -2432,6 +2437,7 @@ async function paginaLicitacao(id) {
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
   alvo.innerHTML = `<a class="voltar" href="/">← Nova busca</a><div class="carregando"><div class="spin"></div>Carregando a licitação no PNCP…</div>`;
+  const pedDetalhes = fetch(`/api/detalhes?id=${encodeURIComponent(id)}`);  // começa já, junto com os dados principais
   let x;
   try {
     const r = await fetch(`/api/licitacao?id=${encodeURIComponent(id)}`);
@@ -2498,7 +2504,7 @@ async function paginaLicitacao(id) {
   });
   let d;
   try {
-    const r = await fetch(`/api/detalhes?id=${encodeURIComponent(id)}`);
+    const r = await pedDetalhes;
     d = await r.json();
     if (!r.ok) throw new Error(d.erro || "Falha ao buscar no PNCP.");
   } catch (e) {
