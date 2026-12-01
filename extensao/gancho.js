@@ -1,6 +1,7 @@
 // Roda dentro da página do Compras.gov.br e só LÊ o que a própria página recebe (mensagens, itens e dados da compra).
 (function () {
   const RE = [
+    [/\/comprasnet-disputa\/api\/v\d+\/compras\/(\d{10,20})\/itens/, "disputa"],  // fase de lances: melhor valor x meu valor
     [/\/comprasnet-mensagem\/api\/v\d+\/(?:[a-z-]+\/)*chat\/(\d{10,20})/, "mensagens"],
     [/\/api\/(?:public\/|[a-z-]+\/)*v\d+\/(?:[a-z-]+\/)*compras\/(\d{10,20})\/itens/, "itens"],
     [/\/api\/(?:public\/|[a-z-]+\/)*v\d+\/(?:[a-z-]+\/)*compras\/(\d{10,20})(?:\?|$)/, "compra"],
@@ -26,6 +27,9 @@
       try {
         ws.addEventListener("message", (ev) => {
           const t = typeof ev.data === "string" ? ev.data : "";
+          // disputa ao vivo: /topic/disputa/fornec/{compra}/{cnpj} traz o melhor valor e o meu valor a cada lance
+          const dm = t.match(/destination:\/topic\/disputa\/fornec\/(\d{10,20})\//);
+          if (dm) { const i = t.indexOf("\n\n"); try { window.postMessage({ __sigaMsg: true, tipo: "disputa", compra: dm[1], dados: JSON.parse(t.slice(i + 2).replace(/\u0000/g, "")) }, "*"); } catch (e) {} }
           try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "WS " + String(url).replace(/([?&](captcha|token|access_token)=)[^&]*/gi, "$1…"), amostra: t.slice(0, 1500) }, "*"); } catch (e) {}
         });
       } catch (e) {}

@@ -79,6 +79,27 @@ async function processar(m) {
       // marca sozinho os itens em que tenho proposta (se eu não marquei na mão)
       if (!c.meusItensManual && c.itens.some((i) => i.participo)) c.meusItens = c.itens.filter((i) => i.participo).map((i) => String(i.n));
     }
+    if (m.tipo === "disputa") {
+      // fase de lances: "G" = você tem o melhor valor; guarda e avisa quando ganha ou perde o 1º lugar
+      const lista = (Array.isArray(m.dados) ? m.dados : [m.dados]).filter((x) => x && typeof x === "object" && x.numero != null);
+      c.disputa = c.disputa || {};
+      for (const x of lista) {
+        const n = String(x.numero), ant = c.disputa[n] || null;
+        const melhor = ((x.melhorValorGeral || {}).valorCalculado) ?? ((x.melhorValorGeral || {}).valorInformado) ?? null;
+        const meu = ((x.melhorValorFornecedor || {}).valorCalculado) ?? ((x.melhorValorFornecedor || {}).valorInformado) ?? null;
+        const pos = x.posicao || x.classificacao || x.posicaoFornecedor || null;
+        const ganhando = x.situacaoParticipanteDisputa === "G" || (meu != null && melhor != null && meu <= melhor);
+        const d = { melhor, meu, ganhando, pos: ganhando ? 1 : pos, fase: x.fase || "", fim: x.dataHoraFimContagem || "", sit: x.situacaoParticipanteDisputa || "", quando: Date.now() };
+        c.disputa[n] = d;
+        // aparece nos itens: participo e posição
+        const it = (c.itens || []).find((i) => String(i.n) === n);
+        if (it) { it.participo = true; it.pos = d.pos || null; if (meu != null) it.meuLance = meu; }
+        else (c.itens = c.itens || []).push({ n, descricao: "", participo: true, pos: d.pos, meuLance: meu });
+        if (!c.meusItensManual) c.meusItens = Array.from(new Set((c.meusItens || []).concat(n)));
+        if (ant && ant.ganhando && !ganhando) aviso(c, `⚠ Você perdeu o 1º lugar no item ${n}`, `${titulo(c)} · melhor valor agora: R$ ${String(melhor).replace(".", ",")} · o seu: R$ ${String(meu).replace(".", ",")}`, true);
+        if (ant && !ant.ganhando && ganhando) aviso(c, `🥇 Você voltou para o 1º lugar no item ${n}!`, `${titulo(c)} · seu valor: R$ ${String(meu).replace(".", ",")}`, false);
+      }
+    }
     if (m.tipo === "mensagens" && Array.isArray(m.dados) && !c.info) {
       const k = (m.dados.find((x) => x && x.chaveCompra) || {}).chaveCompra;
       if (k) c.info = { modalidade: k.idModalidade, numero: k.numero, ano: k.ano, numeroUasg: k.numeroUasg || k.idUasgIdentificacao, nomeUasg: "" };
