@@ -1543,7 +1543,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .mg-it .pos{font:800 13px var(--font);min-width:64px;text-align:center;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
 .mg-it .pos.p1{background:var(--gold);border-color:var(--gold);color:#241a00}.mg-it .pos.p2,.mg-it .pos.p3{color:var(--gold);border-color:#7a5a12}
 .mg-it .nm{font-size:13.5px}.mg-it .nm small{display:block;color:var(--muted);font-size:12px}
-.mg-it .it-t{font-weight:700}.mg-it .ln{display:block;font-size:13px;color:var(--muted);margin-top:2px}.mg-it .ln b{font-weight:800;color:var(--ink)}.mg-it .ln b.bom{color:var(--good)}.mg-it .ln b.mau,.mg-it .ln.mau{color:var(--bad)}
+.mg-it .it-t{font-weight:700}.mg-it .ln{display:block;font-size:13px;color:var(--muted);margin-top:2px}.mg-it .ln b{font-weight:800;color:var(--ink)}.mg-it .ln b.bom{color:var(--good)}.mg-it .ln b.st-l{margin-left:10px}.mg-it .ln b.mau,.mg-it .ln.mau{color:var(--bad)}
 .mg-it .cr{font:700 14px var(--mono);color:var(--bad)}
 .mg-it.conv{border-color:var(--bad);background:var(--bad-bg)}
 .mg-aviso{margin:10px 18px 0;padding:9px 12px;border-radius:10px;background:var(--good-bg);color:var(--good);font:600 13px var(--font)}
@@ -2777,7 +2777,7 @@ async function paginaMensagens() {
               return `<div class="mg-it${meu ? " meu" : ""}${i.chatAberto ? " conv" : ""}"><span class="pos${i.pos ? " p" + Math.min(i.pos, 4) : meu ? " p1" : ""}">${i.pos ? med + i.pos + "º lugar" : "Item " + esc(i.n)}</span>
               <span class="nm"><b class="it-t">Item ${esc(i.n)} – ${esc(i.descricao)}</b>${i.marca ? " · " + esc(i.marca) : ""}${i.qtd || i.valor ? `<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? (i.qtd ? " · " : "") + "estimado " + brl(i.valor) : ""}</small>` : ""}
                 ${i.meuLance != null ? `<span class="ln">Seu Lance: <b${i.disp && !i.disp.ganhando ? " class='mau'" : ""}>${brl4(i.meuLance)}</b></span>` : ""}
-                ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? ` · <b class="bom">🏆 Ganhou!</b>` : ` · <b class="bom">Ganhando</b>`) : (acabou ? ` · <b class="mau">Perdeu${i.disp.pos ? " (" + i.disp.pos + "º)" : ""}</b>` : ` · <b class="mau">Perdendo</b>`))(i.disp.fase && i.disp.fase !== "LA" || !!(i.disp.fim && new Date(i.disp.fim) < new Date()))}</span>` : ""}
+                ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? `<b class="st-l bom">🏆 Ganhou!</b>` : `<b class="st-l bom">Ganhando</b>`) : (acabou ? `<b class="st-l mau">Perdeu${i.disp.pos ? " (" + i.disp.pos + "º)" : ""}</b>` : `<b class="st-l mau">Perdendo</b>`))(i.disp.fase && i.disp.fase !== "LA" || !!(i.disp.fim && new Date(i.disp.fim) < new Date()))}</span>` : ""}
                 ${i.disp && i.disp.fora ? `<span class="ln mau">fora dos 10 melhores</span>` : ""}${i.chatAberto ? `<span class="ln mau">💬 chat aberto com você</span>` : ""}</span>
               ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
             ${l.meus.length && l.itens.length > l.meus.length ? `<button type="button" class="mg-vt" data-vt="1">${verTodosItens ? "Mostrar só os meus itens" : `Ver todos os itens (${l.itens.length})`}</button>` : ""}</div>` : ""}
