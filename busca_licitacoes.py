@@ -1543,6 +1543,13 @@ tr.escolhido td{background:var(--gold-soft)}
 .mg-it .pos{font:800 13px var(--font);min-width:64px;text-align:center;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
 .mg-it .pos.p1{background:var(--gold);border-color:var(--gold);color:#241a00}.mg-it .pos.p2,.mg-it .pos.p3{color:var(--gold);border-color:#7a5a12}
 .mg-it .nm{font-size:13.5px}.mg-it .nm small{display:block;color:var(--muted);font-size:12px}
+.fim-cx{position:fixed;inset:0;z-index:90;background:rgba(5,10,20,.55);display:grid;place-items:center;padding:16px}
+.fim-card{max-width:420px;width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fimEntra .35s ease}
+.fim-card.ok{border-color:var(--good)}.fim-card h3{margin:6px 0 8px;font-size:22px}.fim-card.ok h3{color:var(--good)}
+.fim-card p{margin:0 0 8px;color:var(--muted);font-size:14.5px}.fim-card p b{color:var(--ink)}.fim-card .fim-q{color:var(--ink);font-weight:600}.fim-card .fim-d{font-size:13px}
+.fim-em{font-size:54px;line-height:1}.fim-ok{margin-top:10px;border:0;border-radius:12px;padding:11px 26px;font:800 15px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+@keyframes fimEntra{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.confete{position:fixed;inset:0;z-index:95;pointer-events:none}
 .mg-it .it-t{font-weight:700}.mg-it .ln{display:block;font-size:13px;color:var(--muted);margin-top:2px}.mg-it .ln b{font-weight:800;color:var(--ink)}.mg-it .ln b.bom{color:var(--good)}.mg-it .ln b.st-l{margin-left:10px}.mg-it .ln b.mau,.mg-it .ln.mau{color:var(--bad)}
 .mg-it .cr{font:700 14px var(--mono);color:var(--bad)}
 .mg-it.conv{border-color:var(--bad);background:var(--bad-bg)}
@@ -2678,6 +2685,46 @@ function paginaAlertas() {
 
 // ===== Mensagens do pregoeiro: lidas pela extensão do SigaLicita no Chrome =====
 const EXT_ID = "cadkhbhmmbhikdklbifcggdiekpjpkfi";
+function dispAcabou(d) {  // só conta como encerrada quando a informação veio do Compras.gov.br depois do fim (evita "ganhou" falso)
+  if (!d) return false;
+  if (d.fase && d.fase !== "LA") return true;
+  const fim = d.fim ? new Date(d.fim).getTime() : 0;
+  return !!fim && Date.now() > fim && (d.quando || 0) >= fim - 30000;
+}
+function fimDisputa(LIC) {  // cartão de parabéns (com confetes) ou de "não foi dessa vez", uma vez por item
+  for (const l of LIC) for (const i of l.itens) {
+    if (!i.disp || !dispAcabou(i.disp)) continue;
+    const k = "siga_fim_" + l.id + "_" + i.n;
+    try { if (localStorage.getItem(k)) continue; localStorage.setItem(k, "1"); } catch (e) { continue; }
+    const ganhou = !!i.disp.ganhando, venc = i.disp.melhor;
+    const pct = i.valor && venc ? Math.round((1 - venc / i.valor) * 100) : null;
+    const cx = document.createElement("div");
+    cx.className = "fim-cx";
+    cx.innerHTML = `<div class="fim-card ${ganhou ? "ok" : "no"}" role="dialog" aria-label="Resultado da disputa">
+      <div class="fim-em">${ganhou ? "🏆" : "😕"}</div>
+      <h3>${ganhou ? "Parabéns, você ganhou!!!" : "Ah!!! Não foi dessa vez…"}</h3>
+      <p class="fim-q">${esc(l.titulo)} · Item ${esc(i.n)} – ${esc(i.descricao || "")}</p>
+      <p>${ganhou ? "Seu lance vencedor" : (i.disp.pos ? `Você ficou em <b>${i.disp.pos}º</b> · lance vencedor` : "Lance vencedor")}: <b>${brl4(venc)}</b></p>
+      ${pct != null && pct > 0 ? `<p class="fim-d">O lance vencedor ficou <b>${pct}% abaixo</b> do valor estimado.</p>` : ""}
+      <p class="fim-d">${ganhou ? "Agora é com o órgão: acompanhe a análise da proposta e dos documentos." : "Bora para a próxima! 💪"}</p>
+      <button type="button" class="fim-ok">${ganhou ? "Uhuu! 🎉" : "Fechar"}</button></div>`;
+    document.body.append(cx);
+    cx.addEventListener("click", (e) => { if (e.target === cx || e.target.closest(".fim-ok")) cx.remove(); });
+    if (ganhou) confetes();
+    return;  // um cartão por vez
+  }
+}
+function confetes() {
+  const c = document.createElement("canvas"); c.className = "confete"; document.body.append(c);
+  const x = c.getContext("2d"), W = c.width = innerWidth, H = c.height = innerHeight, cores = ["#38bdf8", "#e6b032", "#3ecf8e", "#f6766f", "#a78bfa", "#ffffff"];
+  const ps = Array.from({length: 160}, () => ({x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3, w: 6 + Math.random() * 6, h: 4 + Math.random() * 4, c: cores[(Math.random() * cores.length) | 0]}));
+  const t0 = performance.now();
+  (function quadro(t) {
+    x.clearRect(0, 0, W, H);
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+    if (t - t0 < 3500) requestAnimationFrame(quadro); else c.remove();
+  })(t0);
+}
 const brl4 = (v) => "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});  // lances têm até 4 casas
 const MOD_CN = {5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão"};
 function pedirExtensao(pedido) {
@@ -2746,6 +2793,7 @@ async function paginaMensagens() {
     return true;
   }
   function desenhar() {
+    setTimeout(() => fimDisputa(LIC), 300);
     if (!LIC.length) {
       alvo.innerHTML = topo + `<section class="secao"><h3>Nenhuma disputa sua por aqui ainda</h3>
         <p class="txt">Aparecem aqui as licitações em que você está participando. Entre logada no Compras.gov.br e abra a disputa: a extensão reconhece a sua proposta e ela aparece aqui sozinha.</p>
@@ -2777,7 +2825,7 @@ async function paginaMensagens() {
               return `<div class="mg-it${meu ? " meu" : ""}${i.chatAberto ? " conv" : ""}"><span class="pos${i.pos ? " p" + Math.min(i.pos, 4) : meu ? " p1" : ""}">${i.pos ? med + i.pos + "º lugar" : "Item " + esc(i.n)}</span>
               <span class="nm"><b class="it-t">Item ${esc(i.n)} – ${esc(i.descricao)}</b>${i.marca ? " · " + esc(i.marca) : ""}${i.qtd || i.valor ? `<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? (i.qtd ? " · " : "") + "estimado " + brl(i.valor) : ""}</small>` : ""}
                 ${i.meuLance != null ? `<span class="ln">Seu Lance: <b${i.disp && !i.disp.ganhando ? " class='mau'" : ""}>${brl4(i.meuLance)}</b></span>` : ""}
-                ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? `<b class="st-l bom">🏆 Ganhou!</b>` : `<b class="st-l bom">Ganhando</b>`) : (acabou ? `<b class="st-l mau">Perdeu${i.disp.pos ? " (" + i.disp.pos + "º)" : ""}</b>` : `<b class="st-l mau">Perdendo</b>`))(i.disp.fase && i.disp.fase !== "LA" || !!(i.disp.fim && new Date(i.disp.fim) < new Date()))}</span>` : ""}
+                ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? `<b class="st-l bom">🏆 Ganhou!</b>` : `<b class="st-l bom">Ganhando</b>`) : (acabou ? `<b class="st-l mau">Perdeu${i.disp.pos ? " (" + i.disp.pos + "º)" : ""}</b>` : `<b class="st-l mau">Perdendo</b>`))(dispAcabou(i.disp))}</span>` : ""}
                 ${i.disp && i.disp.fora ? `<span class="ln mau">fora dos 10 melhores</span>` : ""}${i.chatAberto ? `<span class="ln mau">💬 chat aberto com você</span>` : ""}</span>
               ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
             ${l.meus.length && l.itens.length > l.meus.length ? `<button type="button" class="mg-vt" data-vt="1">${verTodosItens ? "Mostrar só os meus itens" : `Ver todos os itens (${l.itens.length})`}</button>` : ""}</div>` : ""}
