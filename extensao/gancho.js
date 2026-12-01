@@ -58,8 +58,18 @@
   function anotaEnvio(metodo, url, corpo) {
     metodo = String(metodo || "GET").toUpperCase();
     if (metodo === "GET" || !/comprasnet-disputa|lance/i.test(String(url))) return;
-    try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "ENVIO " + metodo + " " + limpa(url), amostra: limpa(typeof corpo === "string" ? corpo : corpo ? "[corpo não-texto]" : "").slice(0, 1500) }, "*"); } catch (e) {}
+    let txt = typeof corpo === "string" ? corpo : corpo instanceof URLSearchParams ? corpo.toString() : corpo instanceof FormData ? Array.from(corpo.entries()).map((x) => x[0] + "=" + x[1]).join("&") : corpo ? "[corpo " + (corpo.constructor && corpo.constructor.name) + "]" : "(corpo vazio)";
+    try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "ENVIO " + metodo + " " + limpa(url), amostra: ("CABEÇALHOS: " + (cab || "") + "\nCORPO: " + limpa(txt)).slice(0, 1500) }, "*"); } catch (e) {}
   }
+  let cab = "";
+  const tecla = (ev) => {
+    try {
+      if (ev.key !== "Enter" || !ev.target || ev.target.tagName !== "INPUT") return;
+      const x = ev.target, caixa = x.closest("form") || x.parentElement.parentElement || x.parentElement;
+      window.postMessage({ __sigaMsg: true, tipo: "diag", url: "TELA Enter no campo de lance", amostra: ("CAMPO: <input " + Array.from(x.attributes).map((a) => a.name + '="' + a.value + '"').join(" ") + "> valor=\"" + x.value + "\"\nCAIXA:\n" + caixa.outerHTML.replace(/\s+/g, " ")).slice(0, 2500) }, "*");
+    } catch (e) {}
+  };
+  document.addEventListener("keydown", tecla, true);
   document.addEventListener("click", (ev) => {
     try {
       const bt = ev.target && ev.target.closest && ev.target.closest("button, a, [role=button]");
@@ -71,16 +81,18 @@
   }, true);
   const f0 = window.fetch;
   window.fetch = async function (...a) {
-    try { const req = a[0], ini = a[1] || {}; anotaEnvio(ini.method || (req && req.method), req && req.url ? req.url : req, ini.body); } catch (e) {}
+    try { const req = a[0], ini = a[1] || {}; cab = ini.headers ? JSON.stringify(ini.headers instanceof Headers ? Object.fromEntries(ini.headers) : ini.headers).replace(/("[^"]*(auth|token|captcha|cookie)[^"]*"\s*:\s*")[^"]*/gi, "$1…") : ""; anotaEnvio(ini.method || (req && req.method), req && req.url ? req.url : req, ini.body); } catch (e) {}
     const r = await f0.apply(this, a);
     try { const ini = a[1] || {}, met = String(ini.method || (a[0] && a[0].method) || "GET").toUpperCase(); if (met !== "GET" && /comprasnet-disputa|lance/i.test(String(r.url))) r.clone().text().then((t) => window.postMessage({ __sigaMsg: true, tipo: "diag", url: "RESPOSTA " + r.status + " " + limpa(r.url), amostra: t.slice(0, 1500) }, "*")).catch(() => {}); } catch (e) {}
     try { const c = r.clone(); c.text().then((t) => avisar(c.url || a[0], t)).catch(() => {}); } catch (e) {}
     return r;
   };
   const open0 = XMLHttpRequest.prototype.open, send0 = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open = function (m, u) { this.__sigaUrl = u; this.__sigaMet = m; return open0.apply(this, arguments); };
+  XMLHttpRequest.prototype.open = function (m, u) { this.__sigaUrl = u; this.__sigaMet = m; this.__sigaCab = []; return open0.apply(this, arguments); };
+  const cab0 = XMLHttpRequest.prototype.setRequestHeader;
+  XMLHttpRequest.prototype.setRequestHeader = function (n, v) { try { (this.__sigaCab = this.__sigaCab || []).push(n + ": " + (/auth|token|captcha|cookie/i.test(n) ? "…" : v)); } catch (e) {} return cab0.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function (corpo) {
-    try { anotaEnvio(this.__sigaMet, this.__sigaUrl, corpo); } catch (e) {}
+    try { cab = (this.__sigaCab || []).join(" | "); anotaEnvio(this.__sigaMet, this.__sigaUrl, corpo); } catch (e) {}
     this.addEventListener("load", () => { try { if (String(this.__sigaMet || "GET").toUpperCase() !== "GET" && /comprasnet-disputa|lance/i.test(String(this.__sigaUrl))) window.postMessage({ __sigaMsg: true, tipo: "diag", url: "RESPOSTA " + this.status + " " + limpa(this.__sigaUrl), amostra: String(this.responseText || "").slice(0, 1500) }, "*"); } catch (e) {} });
     this.addEventListener("load", () => { try { avisar(this.responseURL || this.__sigaUrl, typeof this.response === "string" ? this.response : JSON.stringify(this.response)); } catch (e) {} });
     return send0.apply(this, arguments);
