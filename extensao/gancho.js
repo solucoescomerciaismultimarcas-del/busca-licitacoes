@@ -72,8 +72,9 @@
   document.addEventListener("keydown", tecla, true);
   document.addEventListener("click", (ev) => {
     try {
-      const bt = ev.target && ev.target.closest && ev.target.closest("button, a, [role=button]");
-      if (!bt || !/enviar\s+lance/i.test(bt.textContent || "")) return;
+      // o "Enviar lance" pode ser botão, link ou só um texto clicável (span/div): procura no caminho do clique
+      const bt = (ev.composedPath ? ev.composedPath() : [ev.target]).find((el) => el && el.nodeType === 1 && /enviar\s+lance/i.test(el.textContent || "") && (el.textContent || "").trim().length < 40);
+      if (!bt) return;
       let caixa = bt; for (let i = 0; i < 6 && caixa.parentElement; i++) { caixa = caixa.parentElement; if (caixa.querySelector("input")) break; }
       const campos = Array.from(caixa.querySelectorAll("input")).map((x) => `<input ${Array.from(x.attributes).map((a) => a.name + '="' + a.value + '"').join(" ")}> valor="${x.value}"`).join("\n");
       window.postMessage({ __sigaMsg: true, tipo: "diag", url: "TELA clique em Enviar lance", amostra: ("BOTÃO: " + bt.outerHTML.slice(0, 600) + "\nCAMPOS:\n" + campos + "\nCAIXA:\n" + caixa.outerHTML.replace(/\s+/g, " ").slice(0, 2500)) }, "*");
