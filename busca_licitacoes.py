@@ -2438,14 +2438,17 @@ async function paginaLicitacao(id) {
   document.querySelector(".grade").after(alvo);
   alvo.innerHTML = `<a class="voltar" href="/">← Nova busca</a><div class="carregando"><div class="spin"></div>Carregando a licitação no PNCP…</div>`;
   const pedDetalhes = fetch(`/api/detalhes?id=${encodeURIComponent(id)}`);  // começa já, junto com os dados principais
-  let x;
-  try {
-    const r = await fetch(`/api/licitacao?id=${encodeURIComponent(id)}`);
-    x = await r.json();
-    if (!r.ok) throw new Error(x.erro || "Falha ao buscar no PNCP.");
-  } catch (e) {
-    alvo.innerHTML = `<a class="voltar" href="/">← Nova busca</a><div class="erro"><b>Não deu para abrir a licitação.</b> ${esc(e.message)}</div>`;
-    return;
+  const pedDados = fetch(`/api/licitacao?id=${encodeURIComponent(id)}`).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.erro || "Falha ao buscar no PNCP."); return j; });
+  let x = licGuardada(id) || (SALVAS[id] ? Object.assign({}, SALVAS[id]) : null), rapido = !!x;
+  if (!x) {
+    try { x = await pedDados; }
+    catch (e) {
+      alvo.innerHTML = `<a class="voltar" href="/">← Nova busca</a><div class="erro"><b>Não deu para abrir a licitação.</b> ${esc(e.message)}</div>`;
+      return;
+    }
+  } else {
+    // abriu na hora com os dados da lista; o texto complementar chega depois, quando o PNCP responder
+    pedDados.then((y) => { const el = document.getElementById("lic-compl"); if (el && y.complemento && y.complemento !== y.objeto) el.innerHTML = `<h3>Informação complementar</h3><p class="txt">${esc(y.complemento)}</p>`; }).catch(() => {});
   }
   DADOS = {itens: [x]};
   document.title = `${x.modalidadeNome} ${x.numero} · ${x.orgao}`;
@@ -2482,7 +2485,7 @@ async function paginaLicitacao(id) {
     ${""}<section class="secao" id="sec-docs"><h3>Documentos do edital</h3><div class="carregando" style="padding:12px"><div class="spin"></div>Buscando documentos e itens no PNCP…</div></section>
     <section class="secao" id="sec-itens" hidden></section>
     <section class="secao"><h3>Objeto completo</h3><p class="txt">${esc(x.objeto)}</p>
-      ${x.complemento && x.complemento !== x.objeto ? `<h3>Informação complementar</h3><p class="txt">${esc(x.complemento)}</p>` : ""}</section>
+      <div id="lic-compl">${x.complemento && x.complemento !== x.objeto ? `<h3>Informação complementar</h3><p class="txt">${esc(x.complemento)}</p>` : ""}</div></section>
     <section class="secao"><h3>Dados da contratação</h3>${blocoDados(x).replace(/^[\s\S]*?<div><h4>Dados da contratação<\/h4>/, "<div>")}</section>`;
   pedirNotas();
   alvo.addEventListener("click", (e) => {
@@ -2691,6 +2694,21 @@ function paginaAlertas() {
 
 // ===== Mensagens do pregoeiro: lidas pela extensão do SigaLicita no Chrome =====
 const EXT_ID = "cadkhbhmmbhikdklbifcggdiekpjpkfi";
+// guarda no navegador a licitação clicada na lista: a página dela (aba nova) abre na hora, sem esperar o PNCP
+function licGuardar(x) {
+  try { const m = JSON.parse(localStorage.getItem("siga_lic_rapido") || "{}"); m[x.id] = {t: Date.now(), x};
+    const ks = Object.keys(m).sort((a, b) => m[b].t - m[a].t); ks.slice(30).forEach((k) => delete m[k]);
+    localStorage.setItem("siga_lic_rapido", JSON.stringify(m)); } catch (e) {}
+}
+function licGuardada(id) {
+  try { const v = (JSON.parse(localStorage.getItem("siga_lic_rapido") || "{}"))[id]; return v && Date.now() - v.t < 6 * 3600e3 ? v.x : null; } catch (e) { return null; }
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="/licitacao?id="]'); if (!a) return;
+  const id = new URLSearchParams(a.getAttribute("href").split("?")[1]).get("id");
+  const x = (DADOS && DADOS.itens || []).find((i) => i.id === id) || SALVAS[id];
+  if (x) licGuardar(x);
+}, true);
 function dispAcabou(d) {  // só conta como encerrada quando a informação veio do Compras.gov.br depois do fim (evita "ganhou" falso)
   if (!d) return false;
   if (d.fase && d.fase !== "LA") return true;
