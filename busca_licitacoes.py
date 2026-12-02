@@ -1464,7 +1464,7 @@ html.janela body{padding-left:0!important}html.janela .wrap{padding-top:12px;max
 @media (min-width:900px){
   body{padding-left:68px}
   .abas{position:fixed;left:0;top:0;bottom:0;width:68px;z-index:60;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:16px 10px;border-bottom:0;border-right:1px solid var(--line);background:var(--surf);overflow:hidden;transition:width .18s ease,box-shadow .18s ease}
-  .abas:hover{width:220px;box-shadow:8px 0 28px rgba(0,0,0,.35)}
+  .abas:hover{width:250px;box-shadow:8px 0 28px rgba(0,0,0,.35)}
   .aba{position:relative;justify-content:flex-start;gap:14px;margin:0;padding:11px 13px;border:0;border-radius:12px;font-size:0;white-space:nowrap}
   .abas:hover .aba{font-size:14px}
   .aba svg{width:22px;height:22px}
