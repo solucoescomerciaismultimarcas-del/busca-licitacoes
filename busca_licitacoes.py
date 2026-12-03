@@ -1459,7 +1459,7 @@ tr.escolhido td{background:var(--gold-soft)}
 @media (max-width:800px){.at-grade{grid-template-columns:1fr}.at-lista{max-height:none}}
 /* Chat Pregoeiro em janela separada */
 html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janela #sup-bt,html.janela #sup-cx{display:none!important}
-html.janela body{padding-left:0!important}html.janela .wrap{padding-top:12px;max-width:none}
+#jan-atu{position:fixed;top:10px;right:14px;z-index:50;font:600 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}#jan-atu:hover{border-color:var(--gold)}#jan-atu:disabled{opacity:.7;cursor:wait}html.janela body{padding-left:0!important}html.janela .wrap{padding-top:12px;max-width:none}
 /* barra lateral: só ícones; abre com o nome quando passa o mouse (só em tela grande) */
 @media (min-width:900px){
   body{padding-left:68px}
@@ -2715,6 +2715,11 @@ document.addEventListener("click", (e) => {
 // Chat Pregoeiro em janela separada (para deixar na outra tela)
 const JANELA = new URLSearchParams(location.search).get("janela") === "1";
 if (JANELA) document.documentElement.classList.add("janela");
+if (JANELA) (document.readyState === "loading" ? (f) => addEventListener("DOMContentLoaded", f) : (f) => f())(() => {  // a janela separada não tem barra do navegador: botão próprio para atualizar
+  const b = document.createElement("button"); b.id = "jan-atu"; b.type = "button"; b.textContent = "↻ Atualizar"; b.title = "Atualizar as mensagens agora (F5)";
+  b.onclick = () => { b.disabled = true; b.textContent = "↻ Atualizando…"; location.reload(); };
+  document.body.appendChild(b);
+});
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("#aba-msg");
   if (!a || JANELA || innerWidth < 900 || e.ctrlKey || e.metaKey || e.shiftKey) return;
