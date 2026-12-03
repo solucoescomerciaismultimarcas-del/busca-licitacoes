@@ -658,6 +658,15 @@ def buscar(uf, modalidades):
 #   ALERTA_PORTAIS  portal(is), separados por vírgula. Padrão: Compras.gov.br
 #   ALERTA_PALAVRAS palavras-chave separadas por vírgula (vazio = todos os assuntos)
 SITE = os.environ.get("SITE_URL", "https://busca-licitacoes-j9vl.onrender.com")
+# Domínio do site. DOMINIO_ATIVO=1 (no Render) só depois que o DNS do domínio estiver funcionando:
+# aí o endereço .onrender.com passa a levar para ele e os e-mails usam ele nos links.
+DOMINIO = os.environ.get("DOMINIO", "namirapregao.com.br").strip()
+DOMINIO_ATIVO = os.environ.get("DOMINIO_ATIVO", "").strip() == "1"
+SITE_PUBLICO = ("https://" + DOMINIO) if DOMINIO_ATIVO else SITE.rstrip("/")
+
+
+def _host_nosso(host):  # endereços do site que usam https
+    return host.endswith(DOMINIO) or host.endswith("sigalicita.com.br") or host.endswith(".onrender.com")
 _envio = {"rodando": False, "ultimo": "", "dia": ""}  # "dia": data do último envio que deu certo
 
 
@@ -865,7 +874,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
         filtro = filtro_txt
     if filtro_txt and not novas and not urgentes:
         return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e"><div style="max-width:720px;margin:auto">'
-                f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="193" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+                f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="163" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
                 f'<div style="background:#fff;border:1px solid #e3e8f0;border-radius:8px;padding:18px 20px">'
                 f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
                 f'<div style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
@@ -874,7 +883,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
                 f'<p style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no SigaLicita.</p></div></div>')
     return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
             f'<div style="max-width:720px;margin:auto">'
-            f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="193" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+            f'<img src="{SITE}/logo-email.png?v=2" alt="SigaLicita" width="163" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
             f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin:0 0 2px">Resumo do dia</div>'
             f'<div style="color:#5a6b80;font-size:13px">{e(filtro)}</div>'
             + bloco("🆕 Novas nas últimas 24 horas", novas, "Nenhuma licitação nova hoje.")
@@ -1701,8 +1710,8 @@ footer{font-size:12px;color:var(--dim)}
 // ===== Mudança de endereço: o endereço antigo leva as Oportunidades e preferências para sigalicita.com.br =====
 // (cada endereço tem a sua "gaveta" no navegador; assim nada se perde)
 (function () {
-  const NOVO = "sigalicita.com.br";
-  if (location.hostname.endsWith(".onrender.com")) {
+  const NOVO = "{{NOVO_DOMINIO}}";
+  if (NOVO && location.hostname.endsWith(".onrender.com")) {
     let pacote = "";
     try {
       const d = {s: localStorage.getItem("busca_salvas") || "", p: localStorage.getItem("busca_pref") || ""};
@@ -3041,6 +3050,7 @@ buscar();
 </body>
 </html>
 """
+PAGINA = PAGINA.replace("{{NOVO_DOMINIO}}", DOMINIO if DOMINIO_ATIVO else "")  # .onrender.com leva ao domínio só quando ativo
 PAGINA = PAGINA.replace("__CONFIG_PNCP__", json.dumps({
     "categorias": CATEGORIAS, "servico": SERVICO, "produto": PRODUTO, "assistencia": ASSISTENCIA,
     "portais": [[n, list(a), list(b)] for n, a, b in PORTAIS_CONHECIDOS], "modalidades": MODALIDADES,
@@ -3087,8 +3097,8 @@ def _logado(handler):
 
 def _cookie_acesso(handler, valor, segundos):
     host = _host(handler)
-    extra = "; Domain=.sigalicita.com.br" if host.endswith("sigalicita.com.br") else ""
-    if host.endswith("sigalicita.com.br") or host.endswith(".onrender.com"):
+    extra = ("; Domain=." + DOMINIO) if host.endswith(DOMINIO) else "; Domain=.sigalicita.com.br" if host.endswith("sigalicita.com.br") else ""
+    if _host_nosso(host):
         extra += "; Secure"
     return f"{COOKIE_ACESSO}={valor}; Path=/; Max-Age={segundos}; HttpOnly; SameSite=Lax{extra}"
 
@@ -3114,7 +3124,7 @@ def _google_emails():
 
 def _google_volta_url(handler):
     host = _host(handler)
-    if host.endswith("sigalicita.com.br"):
+    if _host_nosso(host):
         return f"https://{host}/entrar/google"
     return f"http://{handler.headers.get('Host')}/entrar/google"
 
@@ -3132,7 +3142,7 @@ def _entrar_google(handler):
     segredo = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
     if not _google_ligado() or not _senha_site():
         return _redirecionar(handler, "/")
-    seguro = "; Secure" if _host(handler).endswith("sigalicita.com.br") else ""
+    seguro = "; Secure" if _host_nosso(_host(handler)) else ""
 
     def falhou(texto):
         corpo = _pagina_entrar("/", erro=texto).encode("utf-8")
@@ -3735,7 +3745,7 @@ def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
     bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
           f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
     return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
-<img src="https://sigalicita.com.br/logo-email.png" alt="SigaLicita" width="180" style="display:block;margin:10px 0 20px">
+<img src="{SITE_PUBLICO}/logo-email.png" alt="SigaLicita" width="180" style="display:block;margin:10px 0 20px">
 <h2 style="font-size:20px;margin:0 0 14px">{e(titulo)}</h2>{ps}{bt}
 <p style="font-size:12.5px;color:#7a889e;line-height:1.5;border-top:1px solid #d8e0eb;padding-top:12px;margin-top:24px">{rodape or 'SigaLicita · sigalicita.com.br'}</p></div>"""
 
@@ -3755,11 +3765,11 @@ def email_boas_vindas(u):
     fim = time.strftime("%d/%m/%Y", time.gmtime(_quando(u.get("teste_ate")) - 3 * 3600)) if u.get("teste_ate") else ""
     html = _email_modelo(f"Bem-vindo ao SigaLicita, {nome}!", [
         f"Sua conta foi criada e o seu <b>teste grátis de {DIAS_TESTE} dias</b> já começou{f' (válido até {fim})' if fim else ''}.",
-        f"Para acessar, entre em <a href=\"https://sigalicita.com.br\" style=\"color:#1a3f9e\">sigalicita.com.br</a> usando o e-mail <b>{e(u['email'])}</b>"
+        f"Para acessar, entre em <a href=\"{SITE_PUBLICO}\" style=\"color:#1a3f9e\">{SITE_PUBLICO.split('//')[1]}</a> usando o e-mail <b>{e(u['email'])}</b>"
         + (" ou o botão <b>Entrar com Google</b>." if u.get("google") else " e a senha que você cadastrou."),
         "<b>Primeiro passo:</b> crie seus <b>Alertas</b> com palavras-chave dos produtos ou serviços que sua empresa oferece. Todas as manhãs, enviaremos para você as novas licitações da sua área de atuação.",
         "Esqueceu a senha? Na tela de login, clique em <b>Esqueci minha senha</b>."],
-        ("Criar meus alertas", "https://sigalicita.com.br/alertas"))
+        ("Criar meus alertas", SITE_PUBLICO + "/alertas"))
     enviar_email("Bem-vindo ao SigaLicita! Seu teste grátis começou", html, u["email"])
 
 
@@ -3770,7 +3780,7 @@ def email_pagamento(u, fim, valor):
         f"Olá, {nome}! Recebemos o seu pagamento de <b>{_brl(valor)}</b>. Obrigado!",
         f"Seu acesso ao SigaLicita está liberado até <b>{_data_br(fim)}</b>. A próxima cobrança será enviada por e-mail perto do vencimento.",
         "O recibo do pagamento será enviado pelo Asaas, nosso sistema de cobrança."],
-        ("Abrir o SigaLicita", "https://sigalicita.com.br"),
+        ("Abrir o SigaLicita", SITE_PUBLICO),
         "Para gerenciar sua assinatura ou cancelar, acesse <b>Minha conta</b> no SigaLicita.<br>SigaLicita · sigalicita.com.br")
     enviar_email("SigaLicita: pagamento confirmado", html, u["email"])
 
@@ -3802,7 +3812,7 @@ def _email_senha(u, link):
     from html import escape as e
     nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
     return f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#132033">
-<img src="https://sigalicita.com.br/logo-email.png" alt="SigaLicita" width="180" style="display:block;margin:10px 0 18px">
+<img src="{SITE_PUBLICO}/logo-email.png" alt="SigaLicita" width="180" style="display:block;margin:10px 0 18px">
 <p style="font-size:16px">Olá, {nome}!</p>
 <p style="font-size:15px;line-height:1.5">Recebemos um pedido para criar uma nova senha no SigaLicita. Clique no botão abaixo (o link vale por 1 hora):</p>
 <p style="margin:22px 0"><a href="{e(link)}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block">Criar nova senha</a></p>
@@ -3850,7 +3860,7 @@ def _tratar_senha(handler):
         try:
             u = conta_buscar(email, fresco=True)
             if u and email != _email_dono():
-                link = "https://" + (_host(handler) or "sigalicita.com.br") + "/nova-senha?t=" + _link_senha(u)
+                link = "https://" + (_host(handler) or DOMINIO) + "/nova-senha?t=" + _link_senha(u)
                 enviar_email("SigaLicita: crie sua nova senha", _email_senha(u, link), email)
         except Exception:
             _html(handler, pagina_esqueci(erro="Não consegui mandar o e-mail agora. Tente de novo em alguns minutos."))
@@ -3942,7 +3952,7 @@ def suporte_enviar(email, de, texto):
         quem = (u.get("nome") or email) + (f" ({u.get('empresa')})" if u.get("empresa") else "")
         from html import escape as e
         html = _email_modelo("Nova mensagem no SigaChat", [f"<b>{e(quem)}</b> escreveu:", f"<i>“{e(texto[:500])}”</i>"],
-                             ("Responder no SigaLicita", "https://sigalicita.com.br/atendimento?c=" + urllib.parse.quote(email)))
+                             ("Responder no SigaLicita", SITE_PUBLICO + "/atendimento?c=" + urllib.parse.quote(email)))
         _em_fundo(enviar_email, "SigaLicita: nova mensagem de " + (u.get("nome") or email), html, None)
 
 
@@ -4321,8 +4331,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
-        if _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
-            return _redirecionar(self, "https://sigalicita.com.br" + self.path)
+        if DOMINIO_ATIVO and _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
+            return _redirecionar(self, "https://" + DOMINIO + self.path)
         if u.path == "/api/conta-ok":  # o SigaScore pergunta se este login está liberado (teste ou assinatura em dia)
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or not _situacao(c)["bloqueado"])
