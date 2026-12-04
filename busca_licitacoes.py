@@ -923,7 +923,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
         filtro = filtro_txt
     if filtro_txt and not novas and not urgentes:
         return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e"><div style="max-width:720px;margin:auto">'
-                f'<img src="{SITE}/logo-email.png?v=2" alt="NaMiraPregão" width="163" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+                f'<img src="{SITE}/logo-email.png?v=3" alt="NaMiraPregão" width="163" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
                 f'<div style="background:#fff;border:1px solid #e3e8f0;border-radius:8px;padding:18px 20px">'
                 f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
                 f'<div style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
@@ -932,7 +932,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
                 f'<p style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no NaMiraPregão.</p></div></div>')
     return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
             f'<div style="max-width:720px;margin:auto">'
-            f'<img src="{SITE}/logo-email.png?v=2" alt="NaMiraPregão" width="163" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+            f'<img src="{SITE}/logo-email.png?v=3" alt="NaMiraPregão" width="163" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
             f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin:0 0 2px">Resumo do dia</div>'
             f'<div style="color:#5a6b80;font-size:13px">{e(filtro)}</div>'
             + bloco("🆕 Novas nas últimas 24 horas", novas, "Nenhuma licitação nova hoje.")
@@ -3794,7 +3794,7 @@ def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
     bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
           f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
     return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
-<img src="{SITE_PUBLICO}/logo-email.png" alt="NaMiraPregão" width="180" style="display:block;margin:10px 0 20px">
+<img src="{SITE_PUBLICO}/logo-email.png?v=3" alt="NaMiraPregão" width="180" style="display:block;margin:10px 0 20px">
 <h2 style="font-size:20px;margin:0 0 14px">{e(titulo)}</h2>{ps}{bt}
 <p style="font-size:12.5px;color:#7a889e;line-height:1.5;border-top:1px solid #d8e0eb;padding-top:12px;margin-top:24px">{rodape or 'NaMiraPregão · namirapregao.com.br'}</p></div>"""
 
@@ -3861,7 +3861,7 @@ def _email_senha(u, link):
     from html import escape as e
     nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
     return f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#132033">
-<img src="{SITE_PUBLICO}/logo-email.png" alt="NaMiraPregão" width="180" style="display:block;margin:10px 0 18px">
+<img src="{SITE_PUBLICO}/logo-email.png?v=3" alt="NaMiraPregão" width="180" style="display:block;margin:10px 0 18px">
 <p style="font-size:16px">Olá, {nome}!</p>
 <p style="font-size:15px;line-height:1.5">Recebemos um pedido para criar uma nova senha no NaMiraPregão. Clique no botão abaixo (o link vale por 1 hora):</p>
 <p style="margin:22px 0"><a href="{e(link)}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block">Criar nova senha</a></p>
