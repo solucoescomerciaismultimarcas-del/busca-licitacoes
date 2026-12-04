@@ -12,7 +12,7 @@ window.addEventListener("message", (e) => {
   } catch (err) {
     if (!avisado && window.top === window) {
       avisado = true;
-      console.warn("SigaLicita: a extensão foi atualizada. Recarregue esta página (F5) para voltar a acompanhar as mensagens.");
+      console.warn("NaMiraPregão: a extensão foi atualizada. Recarregue esta página (F5) para voltar a acompanhar as mensagens.");
     }
   }
 });

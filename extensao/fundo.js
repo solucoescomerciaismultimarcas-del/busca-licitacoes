@@ -1,6 +1,6 @@
 let fila = Promise.resolve();
 // Guarda as licitações acompanhadas e avisa quando chega mensagem nova.
-const SIGA = "https://sigalicita.com.br/mensagens";
+const SIGA = "https://namirapregao.com.br/mensagens";
 const MOD = { 5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão" };
 function semAc(s) { return String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
 function soNum(s) { return String(s || "").replace(/\D/g, ""); }
@@ -176,7 +176,7 @@ async function marcarLidas(id) {
   await chrome.storage.local.set({ compras });
   atualizarSelo();
 }
-// O site do SigaLicita pede os dados para mostrar na aba Mensagens
+// O site do NaMiraPregão pede os dados para mostrar na aba Mensagens
 chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
   if (m && m.pedido === "dados") { ler().then(responder); return true; }
   if (m && m.pedido === "lidas") { marcarLidas(m.compra).then(() => responder(true)); return true; }
