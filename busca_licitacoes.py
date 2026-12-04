@@ -3220,7 +3220,7 @@ def _pagina_entrar(volta="/", erro=False):
 <style>
 body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d1422;color:#e8eef8;font:16px system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}}
 .box{{width:100%;max-width:360px;background:#151f32;border:1px solid #26344f;border-radius:18px;padding:28px 24px;box-shadow:0 10px 30px rgba(0,0,0,.35)}}
-.logo{{display:block;width:100%;max-width:260px;height:auto;margin:0 auto 14px}}
+.logo{{display:block;width:auto;height:72px;max-width:100%;margin:0 auto 10px}}
 p{{margin:0 0 20px;color:#94a3bb;font-size:14px;text-align:center}}
 label{{display:block;font-size:13px;font-weight:600;color:#94a3bb;margin-bottom:6px}}
 input{{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #31415f;background:#0d1422;color:#e8eef8}}
