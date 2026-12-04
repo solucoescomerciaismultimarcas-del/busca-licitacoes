@@ -3566,7 +3566,7 @@ def pagina_admin(aviso=""):
 <td>{e(u.get('empresa') or '—')}<br><small>{e(_cnpj_fmt(u.get('cnpj')))}</small></td>
 <td><span class="st {s['cod']}">{e(s['texto'])}</span></td><td><small>{e(str(u.get('criado') or '')[:10].split('-')[::-1] and '/'.join(str(u.get('criado') or '')[:10].split('-')[::-1]))}</small></td>
 <td><form method="post" action="/admin"><input type="hidden" name="email" value="{e(u.get('email'))}">
-<button name="acao" value="mais7" class="sec">+7 dias de teste</button><button name="acao" value="pago30">Pagou 30 dias</button>
+<button name="acao" value="mais7" class="sec" title="Dar mais 7 dias grátis">+7 dias de teste</button><button name="acao" value="pago30" class="sec" title="Liberar 30 dias para quem pagou fora do site">Pagou 30 dias</button>
 <button name="acao" value="{'liberar' if s['cod'] == 'bloqueado' else 'bloquear'}" class="{'sec' if s['cod'] == 'bloqueado' else 'ver'}">{'Liberar' if s['cod'] == 'bloqueado' else 'Bloquear'}</button></form></td></tr>""" for u, s in sits)
     corpo = f"""<h2>Administração</h2><p class="sub">Só você vê esta página.</p>
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
