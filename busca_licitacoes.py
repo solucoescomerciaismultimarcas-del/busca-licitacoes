@@ -461,11 +461,39 @@ MAX_PAGINAS = 100  # até 5.000 licitações por modalidade em cada estado
 _cache, _lock = {}, threading.Lock()
 
 
-def buscar_modalidade(uf, modalidade):
+_refrescando = set()   # chaves sendo atualizadas em segundo plano
+_ufs_usadas = {}       # estado -> última vez que alguém buscou (o aquecedor mantém esses prontos)
+
+
+def _refrescar_fundo(uf, modalidade):
     chave = f"{uf}|{modalidade}"
     with _lock:
-        if chave in _cache and time.time() - _cache[chave][0] < 7200:  # guarda 2 horas
-            return _cache[chave][1]
+        if chave in _refrescando:
+            return
+        _refrescando.add(chave)
+
+    def rodar():
+        try:
+            buscar_modalidade(uf, modalidade, forcar=True)
+        except Exception:
+            pass
+        finally:
+            with _lock:
+                _refrescando.discard(chave)
+    threading.Thread(target=rodar, daemon=True).start()
+
+
+def buscar_modalidade(uf, modalidade, forcar=False):
+    chave = f"{uf}|{modalidade}"
+    with _lock:
+        guardado = _cache.get(chave)
+    if guardado and not forcar:
+        idade = time.time() - guardado[0]
+        if idade < 5400:  # até 1h30: usa direto
+            return guardado[1]
+        if idade < 86400:  # mais velho: mostra na hora o guardado e atualiza em segundo plano (o PNCP às vezes leva minutos)
+            _refrescar_fundo(uf, modalidade)
+            return guardado[1]
     primeira = _pagina_proposta(uf, modalidade, 1)
     itens = list(primeira.get("data") or [])
     total = primeira.get("totalRegistros") or len(itens)
@@ -631,6 +659,7 @@ def buscar(uf, modalidades):
     if len(uf) != 2:
         raise ValueError("Escolha um estado.")
     mods = [m for m in modalidades if m in MODALIDADES] or list(MODALIDADES_PADRAO)
+    _ufs_usadas[uf] = time.time()
     itens, erros, cortadas, vistos = [], [], [], set()
     with ThreadPoolExecutor(max_workers=2) as ex:
         futuros = {m: ex.submit(buscar_modalidade, uf, m) for m in mods}
@@ -647,6 +676,26 @@ def buscar(uf, modalidades):
                 erros.append(f"{MODALIDADES[m]}: {erro_txt(e)}")
     return {"uf": uf, "itens": itens, "erros": erros, "cortadas": cortadas,
             "atualizado": time.strftime("%d/%m/%Y %H:%M")}
+
+
+def aquecedor():
+    """Fica rodando: mantém prontas as buscas dos estados usados (e do DF), para a lista abrir na hora."""
+    fixos = [x.strip().upper() for x in (os.environ.get("AQUECER_UF", "DF") + "," + os.environ.get("ALERTA_UF", "")).split(",") if x.strip()]
+    time.sleep(20)
+    while True:
+        agora = time.time()
+        ufs = list(dict.fromkeys(fixos + [u for u, t in sorted(_ufs_usadas.items(), key=lambda x: -x[1]) if agora - t < 3 * 86400]))
+        for uf in ufs[:12]:
+            for m in MODALIDADES_PADRAO:
+                with _lock:
+                    g = _cache.get(f"{uf}|{m}")
+                if g and agora - g[0] < 4800:
+                    continue  # ainda novo
+                try:
+                    buscar_modalidade(uf, m, forcar=True)
+                except Exception:
+                    pass
+        time.sleep(600)
 
 
 # ================================================================ e-mail diário
@@ -4464,6 +4513,8 @@ def main():
     na_nuvem = "PORT" in os.environ
     srv = ThreadingHTTPServer(("0.0.0.0" if na_nuvem else "127.0.0.1", PORT), Handler)
     print(f"Busca Licitações rodando na porta {PORT}")
+    if na_nuvem or os.environ.get("AQUECER") == "1":
+        threading.Thread(target=aquecedor, daemon=True).start()
     srv.serve_forever()
 
 
