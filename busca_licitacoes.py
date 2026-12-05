@@ -1701,7 +1701,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .rb-parar.ret{background:var(--good);color:#06261a}
 .rb-int{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.rb-int input{width:56px;font:600 13px var(--mono);padding:7px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
 .rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
-.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.rb-cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.rb-tira{flex:none;font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.rb-tira:hover{color:var(--bad);border-color:var(--bad)}.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .rb-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.rb-tab input[type=text]{width:92px;font:600 13px var(--mono);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
 .rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-prox{font-family:var(--mono);font-weight:700}
 .rb-sw{position:relative;width:42px;height:24px;display:inline-block}.rb-sw input{opacity:0;width:0;height:0}.rb-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.2s}.rb-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.rb-sw input:checked+span{background:var(--good)}.rb-sw input:checked+span:before{transform:translateX(18px)}
@@ -3186,7 +3186,7 @@ async function paginaRobo() {
         <button type="button" class="rb-parar" id="rb-parar">⏸ Parar tudo</button>
         <span class="rb-st" id="rb-st"></span></div>
         <div class="rb-aviso" id="rb-aviso"></div></section>
-      ${LIC.length ? LIC.map((l) => `<section class="secao"><h3 style="margin:0">${esc(l.titulo)} <small style="color:var(--muted);font-weight:500">${esc(l.orgao || "")}</small></h3>
+      ${LIC.length ? LIC.map((l) => `<section class="secao"><div class="rb-cab"><h3 style="margin:0">${esc(l.titulo)} <small style="color:var(--muted);font-weight:500">${esc(l.orgao || "")}</small></h3><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
         <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit"></td>
@@ -3203,6 +3203,13 @@ async function paginaRobo() {
     $("#rb-int").value = ROBO.intervalo || 20;
     $("#rb-int").onchange = () => { let v = Math.round(num($("#rb-int").value) || 20); if (v < 5) v = 5; $("#rb-int").value = v; salvar({intervalo: v}); };
     $("#rb-parar").onclick = () => salvar({pausado: !ROBO.pausado});
+    alvo.querySelectorAll(".rb-tira").forEach((b) => b.onclick = async () => {
+      if (!confirm("Remover esta disputa do robô?\n\nO robô para de dar lances nos itens dela. Se você abrir essa sala de disputa de novo no Compras.gov.br, ela volta a aparecer aqui.")) return;
+      let o = {}; try { o = JSON.parse(localStorage.getItem("rb-ocultas") || "{}"); } catch (e) {}
+      o[b.dataset.id] = Number(b.dataset.visto) || Date.now(); try { localStorage.setItem("rb-ocultas", JSON.stringify(o)); } catch (e) {}
+      Object.keys(ROBO.cfg).forEach((k) => { if (k.split("|")[0] === b.dataset.id) ROBO.cfg[k].ligado = false; });
+      montado = null; await salvar();
+    });
     $("#rb-limpa").onclick = async () => { await pedirExtensao({pedido: "roboLimparLog"}); atualizar(); };
     alvo.querySelectorAll("tr[data-k]").forEach((tr) => {
       tr.querySelectorAll("input").forEach((x) => x.onchange = () => { lerLinha(tr.dataset.k); salvar(); });
@@ -3216,11 +3223,12 @@ async function paginaRobo() {
     }
     ROBO = r.robo; ROBO.cfg = ROBO.cfg || {};
     const agora = Date.now();
-    LIC = Object.values(d.compras || {}).filter((c) => c.disputa && Object.keys(c.disputa).length && agora - (c.visto || 0) < 2 * 86400e3)
+    let ocultas = {}; try { ocultas = JSON.parse(localStorage.getItem("rb-ocultas") || "{}"); } catch (e) {}
+    LIC = Object.values(d.compras || {}).filter((c) => c.disputa && Object.keys(c.disputa).length && agora - (c.visto || 0) < 2 * 86400e3 && !(ocultas[c.id] >= (c.visto || 0)))
       .sort((a, b) => (b.visto || 0) - (a.visto || 0)).map((c) => {
         const i = c.info || {};
         const itens = Object.keys(c.disputa).sort((a, b) => a - b).map((n) => Object.assign({n}, (c.itens || []).find((x) => String(x.n) === n) || {}, {disp: c.disputa[n]}));
-        return {id: c.id, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id, orgao: i.nomeUasg || "", itens};
+        return {id: c.id, visto: c.visto || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id, orgao: i.nomeUasg || "", itens};
       });
     montar();
     // controles
