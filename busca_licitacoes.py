@@ -3316,12 +3316,33 @@ async function paginaDocumentos() {
     return new Promise((ok, erro) => { const sc = document.createElement("script"); sc.src = PDFJS + "pdf.min.js";
       sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; ok(window.pdfjsLib); }; sc.onerror = erro; document.head.appendChild(sc); });
   }
-  async function textoPdf(f) {
-    const lib = await carregaPdfjs();
-    const pdf = await lib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
-    let t = "";
-    for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) t += " " + (await (await pdf.getPage(i)).getTextContent()).items.map((x) => x.str).join(" ");
-    return t;
+  const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/";
+  function carregaScript(src) {
+    return new Promise((ok, erro) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
+  }
+  // 1º tenta o texto do PDF; se não achar (texto picado ou fonte ilegível) ou se for foto, lê a imagem (OCR)
+  async function lerValidade(f) {
+    let tela = null;
+    if (/\.pdf$/i.test(f.name)) {
+      const lib = await carregaPdfjs();
+      const doc = await lib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
+      let sep = "", junto = "";
+      for (let i = 1; i <= Math.min(doc.numPages, 3); i++) {
+        const it = (await (await doc.getPage(i)).getTextContent()).items;
+        sep += " " + it.map((x) => x.str).join(" ");
+        junto += " " + it.map((x) => x.str + (x.hasEOL ? " " : "")).join("");
+      }
+      const v = acharValidade(sep) || acharValidade(junto) || acharValidade(sep.replace(/\s+/g, ""));
+      if (v) return v;
+      const pg = await doc.getPage(1), vp = pg.getViewport({scale: 2.5});
+      tela = document.createElement("canvas"); tela.width = vp.width; tela.height = vp.height;
+      await pg.render({canvasContext: tela.getContext("2d"), viewport: vp}).promise;
+    }
+    if (!window.Tesseract) await carregaScript(TESS + "tesseract.min.js");
+    const w = await Tesseract.createWorker("por", 1, {workerPath: TESS + "worker.min.js",
+      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/", langPath: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/por@1.0.0/4.0.0_best_int"});
+    try { const r = await w.recognize(tela || f); const t = r.data.text; return acharValidade(t) || acharValidade(t.replace(/\s+/g, "")); }
+    finally { w.terminate(); }
   }
   function acharValidade(txt) {
     const t = " " + String(txt).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ") + " ";
@@ -3373,9 +3394,9 @@ async function paginaDocumentos() {
     const fr = new FileReader();
     fr.onload = async () => {
       let validade = null;
-      if (t && t.validade && /\.pdf$/i.test(f.name)) {
-        if (ida.cx) ida.cx.classList.add("carregando");
-        try { validade = acharValidade(await Promise.race([textoPdf(f), new Promise((_, n) => setTimeout(n, 15000))])); } catch (e) {}
+      if (t && t.validade) {
+        if (ida.cx) { ida.cx.classList.add("carregando"); const n = document.createElement("div"); n.className = "dc-lida"; n.textContent = "Lendo a validade do documento…"; ida.cx.append(n); }
+        try { validade = await Promise.race([lerValidade(f), new Promise((_, n) => setTimeout(n, 60000))]); } catch (e) {}
       }
       const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade}, ida.cx);
       if (ok && t && t.validade) setTimeout(() => {
