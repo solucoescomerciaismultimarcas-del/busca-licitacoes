@@ -1688,6 +1688,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .dc-bt{font:700 13px var(--font);padding:8px 12px;border-radius:9px;border:0;background:var(--accent);color:#06121f;cursor:pointer;text-decoration:none}
 .dc-bt.sec{background:transparent;color:var(--muted);border:1px solid var(--line2)}.dc-bt.sec:hover{color:var(--ink)}.dc-bt.tira:hover{color:var(--bad);border-color:var(--bad)}
 .dc-link{margin-left:auto;font:600 12.5px var(--font);color:var(--accent);text-decoration:none}.dc-link:hover{text-decoration:underline}
+.dc-lida{font:600 12.5px var(--font);padding:7px 10px;border-radius:8px}.dc-lida.sim{color:var(--good);background:var(--good-bg)}.dc-lida.nao{color:var(--gold);background:var(--gold-soft)}
 .dc-mais{min-height:96px;border:1.5px dashed var(--line2);border-radius:14px;background:transparent;color:var(--accent);font:700 14px var(--font);cursor:pointer;display:grid;place-content:center;gap:4px}
 .dc-mais small{color:var(--dim);font-weight:500;font-size:12.5px}.dc-mais:hover{background:var(--surf)}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
@@ -3308,6 +3309,39 @@ async function paginaDocumentos() {
       <p class="g-nota">Seus documentos ficam guardados com segurança e só você tem acesso. Arquivos em PDF, JPG ou PNG, até 10 MB.</p>
       <input type="file" id="dc-arq" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>`;
   }
+  // Lê a validade escrita no PDF da certidão ("Válida até 03/06/2027", "Validade: 20/11/2026 a 19/12/2026", "válida por 90 dias")
+  const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  function carregaPdfjs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise((ok, erro) => { const sc = document.createElement("script"); sc.src = PDFJS + "pdf.min.js";
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; ok(window.pdfjsLib); }; sc.onerror = erro; document.head.appendChild(sc); });
+  }
+  async function textoPdf(f) {
+    const lib = await carregaPdfjs();
+    const pdf = await lib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
+    let t = "";
+    for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) t += " " + (await (await pdf.getPage(i)).getTextContent()).items.map((x) => x.str).join(" ");
+    return t;
+  }
+  function acharValidade(txt) {
+    const t = " " + String(txt).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ") + " ";
+    const DT = "(\\d{1,2})\\s?[\\/.-]\\s?(\\d{1,2})\\s?[\\/.-]\\s?(\\d{4})";
+    const iso = (m, k) => `${m[k + 2]}-${String(m[k + 1]).padStart(2, "0")}-${String(m[k]).padStart(2, "0")}`;
+    const ok = (v) => { const n = (new Date(v + "T12:00:00") - new Date(D_HOJE() + "T12:00:00")) / dia; return n > -400 && n < 1500 ? v : null; };
+    let m = t.match(new RegExp("validade\\s*:?\\s*(?:de\\s*)?" + DT + "\\s*(?:a|ate|-)\\s*" + DT));  // FGTS: período "de ... a ..."
+    if (m) return ok(iso(m, 4));
+    for (const pre of ["valid[ao]s?\\s*(?:ate|ate o dia|ate a data de)\\s*:?\\s*", "data\\s*de\\s*validade\\s*:?\\s*", "validade\\s*(?:da certidao)?\\s*:?\\s*(?:ate\\s*)?", "vencimento\\s*:?\\s*", "valido\\s*ate\\s*:?\\s*"]) {
+      m = t.match(new RegExp(pre + DT));
+      if (m && ok(iso(m, 1))) return iso(m, 1);
+    }
+    m = t.match(/valid[ao]\s*(?:por|pelo prazo de)\s*(\d{1,3})\s*(?:\([^)]*\)\s*)?dias/);  // "válida por 90 dias" a partir da emissão
+    if (m) {
+      const e = t.match(new RegExp("(?:emitid[ao]|expedid[ao]|emissao|expedicao|gerad[ao])[^0-9]{0,40}" + DT)) || t.match(new RegExp(DT));
+      if (e) { const b = new Date(iso(e, 1) + "T12:00:00"); b.setDate(b.getDate() + Number(m[1])); return ok(b.toISOString().slice(0, 10)); }
+    }
+    return null;
+  }
+  const D_HOJE = () => D.hoje || new Date().toISOString().slice(0, 10);
   async function carregar() {
     try { const r = await fetch("/api/docs"); const j = await r.json(); if (!r.ok) throw new Error(j.erro); D = j; desenhar(); }
     catch (e) { alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div class="aviso">${esc(e.message || "Não consegui abrir seus documentos.")}</div>`; }
@@ -3338,8 +3372,20 @@ async function paginaDocumentos() {
     const t = D.tipos.find((x) => x.id === ida.tipo);
     const fr = new FileReader();
     fr.onload = async () => {
-      const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1]}, ida.cx);
-      if (ok && t && t.validade) setTimeout(() => { const c = alvo.querySelector(`.dc[data-tipo="${ida.tipo}"] .val`); if (c) { c.focus(); c.closest(".dc").classList.add("pisca"); } }, 50);
+      let validade = null;
+      if (t && t.validade && /\.pdf$/i.test(f.name)) {
+        if (ida.cx) ida.cx.classList.add("carregando");
+        try { validade = acharValidade(await Promise.race([textoPdf(f), new Promise((_, n) => setTimeout(n, 15000))])); } catch (e) {}
+      }
+      const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade}, ida.cx);
+      if (ok && t && t.validade) setTimeout(() => {
+        const c = alvo.querySelector(`.dc[data-tipo="${ida.tipo}"] .val`); if (!c) return;
+        const cx = c.closest(".dc"), n = document.createElement("div");
+        n.className = "dc-lida " + (validade ? "sim" : "nao");
+        n.textContent = validade ? `✓ Validade lida do documento: ${dbr(validade)}. Confira.` : "Não achei a validade no documento. Informe a data acima.";
+        c.closest(".dc-val").after(n);
+        if (!validade) { c.focus(); cx.classList.add("pisca"); }
+      }, 50);
     };
     fr.readAsDataURL(f);
   });
