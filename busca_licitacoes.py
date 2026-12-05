@@ -3926,7 +3926,7 @@ def pagina_assinar(u, erro=""):
     teste = _situacao(u)
     aviso_teste = (f'<p class="sub" style="margin-top:10px">Você ainda está no teste grátis: a primeira cobrança vence no fim do teste. Pode pagar antes, se preferir.</p>'
                    if teste["cod"] == "teste" else "")
-    return _pagina_simples("Assinar", f"""<style>.box .logo{{height:50px;margin-bottom:6px}}</style><h2>Assinar o NaMiraPregão</h2>
+    return _pagina_simples("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}</style><h2>Assinar o NaMiraPregão</h2>
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
