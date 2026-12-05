@@ -3962,10 +3962,6 @@ def email_boas_vindas(u):
         return (f'<tr><td valign="top" style="padding:0 14px 18px 0;width:38px"><div style="width:34px;height:34px;border-radius:17px;background:{OURO};color:{NAVY};font:bold 16px Arial,sans-serif;line-height:34px;text-align:center">{n}</div></td>'
                 f'<td valign="top" style="padding:0 0 18px;font:15px/1.5 Arial,sans-serif;color:#24324a"><b style="color:{NAVY}">{tit}</b><br>{txt} '
                 f'<a href="{e(link)}" style="color:{AZ};font-weight:bold;text-decoration:none">{ltxt} &rarr;</a></td></tr>')
-    def rec(ico, tit, txt):
-        return (f'<td valign="top" width="50%" style="padding:6px"><div style="border:1px solid {BORDA};border-radius:12px;padding:14px 14px 12px;background:#f7f9fd">'
-                f'<div style="font-size:22px;line-height:1">{ico}</div><div style="font:bold 14.5px Arial,sans-serif;color:{NAVY};margin:8px 0 4px">{tit}</div>'
-                f'<div style="font:13px/1.45 Arial,sans-serif;color:{CINZA}">{txt}</div></div></td>')
     entrar = ("com o botão <b>Entrar com Google</b>" if u.get("google") else "com este e-mail e a senha que você cadastrou")
     html = f"""<div style="margin:0;padding:24px 10px;background:#eef2f8">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {BORDA}">
@@ -3985,12 +3981,6 @@ def email_boas_vindas(u):
   {passo(1, "Crie seus Alertas", "Cadastre as palavras dos produtos ou serviços que sua empresa vende. Toda manhã você recebe por e-mail as licitações novas.", site + "/alertas", "Criar alertas")}
   {passo(2, "Salve as Oportunidades", "Na busca, clique na ⭐ das licitações que interessam e acompanhe tudo numa lista só, com os prazos.", site, "Buscar licitações")}
   {passo(3, "Ative as Mensagens do Pregoeiro", "Instale a nossa extensão no Chrome e seja avisado quando o pregoeiro chamar sua empresa na disputa.", site + "/mensagens", "Ver como ativar")}
-  </table></td></tr>
-<tr><td style="padding:8px 22px 6px"><h2 style="margin:0 6px 10px;font:bold 18px Arial,sans-serif;color:{NAVY}">Tudo o que você tem no NaMiraPregão</h2>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr>{rec("🔎", "Busca de licitações", "Todas as licitações abertas do PNCP, com filtro por estado, portal e tipo.")}{rec("🔔", "Alertas diários", "As novidades da sua área no seu e-mail, todas as manhãs.")}</tr>
-  <tr>{rec("💬", "Mensagens do Pregoeiro", "Aviso na hora quando o pregoeiro fala com você na disputa.")}{rec("📊", "NaMiraScore", "Veja se o órgão costuma pagar os fornecedores em dia antes de participar.")}</tr>
-  <tr>{rec("📈", "Gastos do governo", "Quanto os órgãos compraram de cada produto e o preço pago.")}{rec("🤝", "NaMiraChat", "Ficou com dúvida? Fale com a gente direto pelo site.")}</tr>
   </table></td></tr>
 <tr><td style="padding:18px 28px 0">
   <div style="border:1px dashed #c7d3e6;border-radius:12px;padding:14px 16px;font:14px/1.55 Arial,sans-serif;color:#24324a">
