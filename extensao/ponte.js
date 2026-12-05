@@ -16,3 +16,73 @@ window.addEventListener("message", (e) => {
     }
   }
 });
+// ===================== NaMiraRobô: preenche (e, no automático, envia) o lance na própria tela =====================
+(function () {
+  const visivel = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+  const numBR = (t) => { const s = String(t || "").replace(/[^\d,.-]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? NaN : Number(v); };
+  const fmt = (v) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false });
+  function botoes() {
+    return Array.from(document.querySelectorAll("button, a, span, div, input[type=button], input[type=submit]"))
+      .filter((el) => { const t = (el.value || el.textContent || "").trim(); return t.length < 30 && /^enviar\s+lance$/i.test(t) && visivel(el); })
+      .filter((el, i, arr) => !arr.some((o) => o !== el && el.contains(o)));  // fica com o elemento mais de dentro
+  }
+  function campoDe(caixa) {
+    const cs = Array.from(caixa.querySelectorAll("input")).filter((x) => visivel(x) && !x.disabled && !x.readOnly && !/^(hidden|checkbox|radio|button|submit)$/i.test(x.type));
+    const nome = (x) => [x.id, x.name, x.placeholder, x.getAttribute("formcontrolname"), x.getAttribute("aria-label")].join(" ");
+    return cs.find((x) => /lance|valor/i.test(nome(x))) || (cs.length === 1 ? cs[0] : null);
+  }
+  function acharTela(item) {
+    const bts = botoes();
+    if (!bts.length) return { motivo: "a tela não mostra o botão \"Enviar lance\" agora" };
+    const caixas = bts.map((bt) => { let c = bt; for (let i = 0; i < 8 && c.parentElement; i++) { c = c.parentElement; const f = campoDe(c); if (f) return { bt, campo: f, caixa: c }; } return null; }).filter(Boolean);
+    if (!caixas.length) return { motivo: "achei o botão mas não o campo \"Novo lance\"" };
+    if (caixas.length === 1) return caixas[0];
+    // várias caixas de lance na tela: escolhe a do item certo pelo texto "Item N" em volta
+    const re = new RegExp("\\bitem\\s*:?\\s*0*" + item + "\\b", "i");
+    for (const x of caixas) {
+      let c = x.caixa;
+      for (let i = 0; i < 10 && c; i++, c = c.parentElement) {
+        if (caixas.filter((o) => c.contains(o.bt)).length > 1) break;  // já engloba outro item: parou de ser só deste
+        if (re.test(c.innerText || "")) return x;
+      }
+    }
+    return { motivo: "há vários itens na tela e não consegui saber qual é o item " + item };
+  }
+  function preencher(campo, valor) {
+    const certo = () => Math.abs(numBR(campo.value) - valor) <= 0.00005;
+    const digitar = (t) => { campo.focus(); campo.select && campo.select(); try { document.execCommand("selectAll", false); document.execCommand("insertText", false, t); } catch (e) {} };
+    // tenta como uma pessoa digitaria: "4,9998"; se o campo tem máscara de moeda, só os números (4 casas, depois 2 casas)
+    for (const t of [fmt(valor), String(Math.round(valor * 10000)), String(Math.round(valor * 100))]) { digitar(t); if (certo()) break; }
+    if (!certo()) {  // último recurso: coloca direto e avisa a página
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(campo, fmt(valor));
+      campo.dispatchEvent(new Event("input", { bubbles: true })); campo.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    campo.dispatchEvent(new Event("blur", { bubbles: true }));
+    return certo();
+  }
+  function marcar(campo, texto) {
+    campo.style.outline = "3px solid #e6b032"; campo.style.outlineOffset = "2px";
+    let et = document.getElementById("namira-robo-et");
+    if (!et) { et = document.createElement("div"); et.id = "namira-robo-et"; et.style.cssText = "position:fixed;z-index:2147483647;background:#0d1422;color:#fff;font:600 13px system-ui;padding:6px 10px;border-radius:8px;border:2px solid #e6b032;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none"; document.body.appendChild(et); }
+    const r = campo.getBoundingClientRect(); et.style.left = Math.max(4, r.left) + "px"; et.style.top = Math.max(4, r.top - 38) + "px"; et.textContent = texto;
+    clearTimeout(marcar.t); marcar.t = setTimeout(() => { et.remove(); campo.style.outline = ""; }, 8000);
+  }
+  const captcha = () => Array.from(document.querySelectorAll('iframe[src*="hcaptcha"], iframe[src*="recaptcha"], iframe[title*="captcha" i]')).some((f) => visivel(f) && f.getBoundingClientRect().height > 60);
+  try {
+    chrome.runtime.onMessage.addListener((m, quem, responder) => {
+      if (!m || m.robo !== "lance") return;
+      const t = acharTela(m.item);
+      if (!t.campo) {  // outro quadro pode ter a tela: a página principal só responde "não achei" depois de dar tempo a ele
+        if (window.top !== window) return;
+        setTimeout(() => responder({ ok: false, motivo: t.motivo }), 3000); return true;
+      }
+      if (captcha()) { responder({ ok: false, captcha: true, motivo: "o Compras.gov.br está pedindo captcha" }); return true; }
+      if (!preencher(t.campo, m.valor)) { responder({ ok: false, motivo: "o campo \"Novo lance\" não aceitou o valor (ficou " + t.campo.value + ")" }); return true; }
+      if (!m.enviar) { marcar(t.campo, "🤖 NaMiraRobô · ensaio: R$ " + fmt(m.valor) + " · confira e clique em Enviar lance"); responder({ ok: true }); return true; }
+      marcar(t.campo, "🤖 NaMiraRobô · enviando R$ " + fmt(m.valor));
+      t.bt.click();
+      setTimeout(() => responder(captcha() ? { ok: false, captcha: true, motivo: "o Compras.gov.br pediu captcha depois do clique" } : { ok: true }), 1500);
+      return true;
+    });
+  } catch (e) {}
+})();

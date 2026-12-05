@@ -47,6 +47,7 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
     return;
   }
   if (!m.compra) return;
+  if (quem && quem.tab) m.aba = quem.tab.id;
   fila = fila.then(() => processar(m)).catch(() => {});  // um de cada vez, para não perder dados
 });
 async function processar(m) {
@@ -54,6 +55,7 @@ async function processar(m) {
     const { compras, config } = await ler();
     const c = compras[m.compra] || (compras[m.compra] = { id: m.compra, msgs: {}, novas: 0, criada: Date.now() });
     c.pagina = m.pagina; c.visto = Date.now();
+    if (m.aba != null && /disputa/.test(m.pagina || "")) c.aba = m.aba;  // aba da disputa: é nela que o robô dá o lance
     if (m.tipo === "compra") c.info = m.dados;
     if (m.tipo === "itens" && Array.isArray(m.dados) && m.dados.some((i) => i && typeof i === "object" && (i.numero || i.descricao))) {
       const antes = {}; (c.itens || []).forEach((i) => { antes[i.n] = i; });
@@ -138,6 +140,9 @@ async function processar(m) {
     }
     await chrome.storage.local.set({ compras });
     atualizarSelo();
+    if (m.tipo === "disputa") {
+      for (const x of (Array.isArray(m.dados) ? m.dados : [m.dados])) if (x && x.numero != null) await roboAvaliar(c, String(x.numero), x);
+    }
   }
 }
 // posição na fase de lances: quantos fornecedores têm valor menor que o meu (pela lista "melhores valores por fornecedor")
@@ -183,6 +188,86 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
   if (m && m.pedido === "remover") { ler().then(({ compras }) => { delete compras[m.compra]; return chrome.storage.local.set({ compras }); }).then(() => { atualizarSelo(); responder(true); }); return true; }
   if (m && m.pedido === "meusItens") { ler().then(({ compras }) => { if (compras[m.compra]) compras[m.compra].meusItens = (m.itens || []).map(String); if (!m.auto) compras[m.compra].meusItensManual = true; return chrome.storage.local.set({ compras }); }).then(() => responder(true)); return true; }
   if (m && m.pedido === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
+  if (m && m.pedido === "robo") { roboLer().then(responder); return true; }
+  if (m && m.pedido === "roboSalvar") {
+    roboLer().then(async ({ robo, roboEst }) => {
+      const novo = Object.assign({}, robo, m.robo || {});
+      // item ligado de novo: zera as travas dele (piso, limite, confirmações)
+      for (const k of Object.keys(novo.cfg || {})) if (novo.cfg[k].ligado && !((robo.cfg || {})[k] || {}).ligado) roboEst[k] = { n: 0, rej: 0 };
+      await chrome.storage.local.set({ robo: novo, roboEst });
+      if (robo.pausado !== novo.pausado || robo.modo !== novo.modo) await roboAnota(novo.pausado ? "⏸ Robô pausado (Parar tudo)" : "▶ Robô " + (novo.modo === "auto" ? "no AUTOMÁTICO" : "no ENSAIO"));
+      responder(true);
+    }); return true;
+  }
+  if (m && m.pedido === "roboLimparLog") { chrome.storage.local.set({ roboLog: [] }).then(() => responder(true)); return true; }
 });
+// ===================== NaMiraRobô =====================
+// Dá o lance usando a PRÓPRIA tela do Compras.gov.br (preenche "Novo lance" e clica "Enviar lance"), na sessão da pessoa.
+// Travas: nunca abaixo do piso; só quando não está em 1º; intervalo mínimo entre lances; limite de lances por item;
+// para tudo se aparecer captcha; desliga o item depois de 3 lances sem confirmação.
+const ROBO0 = { cfg: {}, modo: "ensaio", pausado: false, intervalo: 20 };
+async function roboLer() { const r = await chrome.storage.local.get({ robo: ROBO0, roboEst: {}, roboLog: [] }); r.robo = Object.assign({}, ROBO0, r.robo); return r; }
+async function roboAnota(txt, compra, item, tipo) {
+  const { roboLog } = await chrome.storage.local.get({ roboLog: [] });
+  roboLog.unshift({ q: Date.now(), txt, compra: compra || "", item: item || "", tipo: tipo || "info" });
+  await chrome.storage.local.set({ roboLog: roboLog.slice(0, 150) });
+}
+const roboEspera = {};
+async function roboAvaliar(c, n, x) {
+  const key = c.id + "|" + n;
+  const { robo, roboEst } = await roboLer();
+  const cfg = robo.cfg[key];
+  if (!cfg || !cfg.ligado || robo.pausado) return;
+  const est = roboEst[key] || (roboEst[key] = { n: 0, rej: 0 });
+  const salvar = () => chrome.storage.local.set({ roboEst });
+  const d = (c.disputa || {})[n] || {}, agora = Date.now();
+  const melhor = d.melhor, meu = d.meu;
+  // esperando a confirmação do último lance
+  if (est.pend) {
+    if (meu != null && Math.abs(meu - est.pend.valor) < 1e-6) { await roboAnota(`✔ Lance aceito: ${brlx(meu)}`, c.id, n, "ok"); est.pend = null; est.rej = 0; }
+    else if (agora - est.pend.ts > 12000) {
+      est.rej = (est.rej || 0) + 1; await roboAnota(`⚠ Lance de ${brlx(est.pend.valor)} sem confirmação do Compras.gov.br`, c.id, n, "erro"); est.pend = null;
+      if (est.rej >= 3) { cfg.ligado = false; await chrome.storage.local.set({ robo }); await roboAnota("⛔ Desliguei o robô neste item: 3 lances seguidos sem confirmação", c.id, n, "erro"); roboAvisar(c, n, "⛔ Robô desligado no item " + n, "3 lances seguidos sem confirmação. Confira a tela do Compras.gov.br."); }
+    } else { await salvar(); return; }
+  }
+  if (x.podeEnviarLances === false || (d.fase && d.fase !== "LA") || d.ganhando || melhor == null) { await salvar(); return; }
+  const passo = Number(cfg.passo) > 0 ? Number(cfg.passo) : 0.01, piso = Number(cfg.piso);
+  const novo = Math.round((melhor - passo) * 10000) / 10000;
+  if (!(piso > 0)) { await salvar(); return; }
+  if (novo < piso) {
+    if (!est.noPiso) { est.noPiso = true; await roboAnota(`🛑 Parei: o próximo lance (${brlx(novo)}) ficaria abaixo do seu piso (${brlx(piso)})`, c.id, n, "piso"); roboAvisar(c, n, "🛑 Robô chegou no seu piso · item " + n, `Melhor valor: ${brlx(melhor)} · seu piso: ${brlx(piso)}. Ele não vai abaixo disso.`); }
+    await salvar(); return;
+  }
+  est.noPiso = false;
+  if (meu != null && novo >= meu) { await salvar(); return; }
+  if (est.n >= (Number(cfg.max) || 100)) { if (!est.noMax) { est.noMax = true; await roboAnota(`🛑 Parei: chegou no limite de ${Number(cfg.max) || 100} lances neste item`, c.id, n, "piso"); } await salvar(); return; }
+  const falta = (Number(robo.intervalo) || 20) * 1000 - (agora - (est.ult || 0));
+  if (falta > 0) {  // ainda no intervalo mínimo: tenta de novo quando acabar
+    clearTimeout(roboEspera[key]); roboEspera[key] = setTimeout(() => roboDeNovo(c.id, n), falta + 400);
+    await salvar(); return;
+  }
+  if (robo.modo !== "auto" && est.ultEnsaio === novo) { await salvar(); return; }  // no ensaio, preenche cada valor uma vez só
+  if (c.aba == null) { await salvar(); return; }
+  const enviar = robo.modo === "auto";
+  est.ult = agora; if (enviar) { est.n = (est.n || 0) + 1; est.pend = { valor: novo, ts: agora }; } else est.ultEnsaio = novo;
+  await salvar();
+  let r = null;
+  try { r = await chrome.tabs.sendMessage(c.aba, { robo: "lance", item: n, valor: novo, enviar }); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    if (enviar) { est.pend = null; est.n = Math.max(0, est.n - 1); await chrome.storage.local.set({ roboEst }); }
+    const motivo = r && r.motivo ? r.motivo : "não achei a tela de lances aberta (a aba do Compras.gov.br foi fechada?)";
+    await roboAnota(`⚠ Não consegui ${enviar ? "dar o lance" : "preencher"} de ${brlx(novo)}: ${motivo}`, c.id, n, "erro");
+    if (r && r.captcha) { robo.pausado = true; await chrome.storage.local.set({ robo }); roboAvisar(c, n, "⛔ Robô pausado: o Compras.gov.br pediu captcha", "Resolva o captcha na tela e ligue o robô de novo."); }
+    return;
+  }
+  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (melhor era ${brlx(melhor)})` : `✎ Ensaio: preenchi ${brlx(novo)} no campo. Confira e clique em "Enviar lance".`, c.id, n, enviar ? "lance" : "ensaio");
+}
+async function roboDeNovo(compra, n) {
+  const { compras } = await ler(); const c = compras[compra];
+  if (c) fila = fila.then(() => roboAvaliar(c, n, {})).catch(() => {});
+}
+function roboAvisar(c, n, tit, texto) {
+  chrome.notifications.create("siga-robo-" + Date.now(), { type: "basic", iconUrl: "icone.png", priority: 2, requireInteraction: true, title: tit, message: texto + " · " + titulo(c) });
+}
 chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: SIGA }));
 chrome.runtime.onInstalled.addListener(atualizarSelo);

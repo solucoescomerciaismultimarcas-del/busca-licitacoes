@@ -1645,6 +1645,22 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .quad small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .pg .acoes{border-top:0;padding-top:0}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+/* NaMiraRobô */
+.rb-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rb-modo{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.rb-modo button{font:700 13px var(--font);padding:9px 14px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.rb-modo button.on{background:var(--accent-soft);color:var(--accent)}.rb-modo button.on.auto{background:var(--gold-soft);color:var(--gold)}
+.rb-parar{font:800 13px var(--font);padding:10px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--bad);color:#2a0d0e}
+.rb-parar.ret{background:var(--good);color:#06261a}
+.rb-int{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.rb-int input{width:56px;font:600 13px var(--mono);padding:7px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
+.rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
+.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.rb-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.rb-tab input[type=text]{width:92px;font:600 13px var(--mono);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
+.rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-prox{font-family:var(--mono);font-weight:700}
+.rb-sw{position:relative;width:42px;height:24px;display:inline-block}.rb-sw input{opacity:0;width:0;height:0}.rb-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.2s}.rb-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.rb-sw input:checked+span{background:var(--good)}.rb-sw input:checked+span:before{transform:translateX(18px)}
+.rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
+.rb-aviso{font-size:13px;line-height:1.5;color:var(--muted);background:var(--surf2);border-radius:10px;padding:10px 12px}.rb-aviso b{color:var(--ink)}
+@media(max-width:760px){.rb-tab .so-pc{display:none}}
 .secao>h3{margin:0;font-size:17px;font-weight:800;border-bottom:1px solid var(--line);padding-bottom:8px}
 .mais{justify-self:center;font:700 14px var(--font);padding:10px 22px;border-radius:999px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);cursor:pointer}
 .vazio{background:var(--surf);border:1px dashed var(--line2);border-radius:14px;padding:30px;text-align:center;color:var(--muted)}
@@ -1695,6 +1711,7 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do Pregoeiro e disputas ao vivo (abre em janela separada)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens do Pregoeiro <b class="nmsg" id="n-msg" hidden>0</b></a>
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
+    <a class="aba" id="aba-robo" href="/robo" hidden title="NaMiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>NaMiraRobô</a>
     <span id="salva-slot"></span>
     <div class="lat-pe">
       <!--CONTA-LAT-->
@@ -3039,6 +3056,7 @@ if (window.SL_PAPEL === "assinante") {
   cx.querySelector(".sup-top button").addEventListener("click", () => abrir(false));
   supNovas($("#sup-n")); setInterval(() => { if (cx.hidden) supNovas($("#sup-n")); }, 60000);
 }
+if (window.SL_PAPEL === "dona") { const ar = document.getElementById("aba-robo"); if (ar) ar.hidden = false; }
 if (window.SL_PAPEL === "dona") {
   supNovas(document.getElementById("n-sup")); setInterval(() => supNovas(document.getElementById("n-sup")), 60000);
 }
@@ -3079,6 +3097,110 @@ function paginaAtendimento() {
   setInterval(lista, 20000);
 }
 
+// ===================== NaMiraRobô (configuração; quem dá o lance é a extensão, na tela do Compras.gov.br) =====================
+async function paginaRobo() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "NaMiraRobô · NaMiraPregão";
+  const aba = $("#aba-robo"); if (aba) { aba.hidden = false; aba.setAttribute("aria-current", "page"); }
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>NaMiraRobô</h2>
+    <p class="g-nota" style="margin:6px 0 0">Lances automáticos nas suas disputas, com piso de segurança. Quem dá o lance é a extensão, na tela do Compras.gov.br aberta no seu Chrome.</p></div>`;
+  const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
+  const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
+  let ROBO = null, LIC = [], montado = "";
+  async function salvar(extra) {
+    Object.assign(ROBO, extra || {});
+    await pedirExtensao({pedido: "roboSalvar", robo: {cfg: ROBO.cfg, modo: ROBO.modo, pausado: ROBO.pausado, intervalo: ROBO.intervalo}});
+    atualizar();
+  }
+  function lerLinha(k) {
+    const tr = alvo.querySelector(`tr[data-k="${k}"]`); if (!tr) return;
+    const c = ROBO.cfg[k] = ROBO.cfg[k] || {};
+    c.piso = num(tr.querySelector(".piso").value); c.passo = num(tr.querySelector(".passo").value) || 0.01; c.max = num(tr.querySelector(".max").value) || 100;
+    const lig = tr.querySelector(".lig");
+    if (lig.checked && !(c.piso > 0)) { lig.checked = false; alert("Coloque o seu piso (o menor valor que você aceita) antes de ligar o robô neste item."); }
+    c.ligado = lig.checked;
+  }
+  function montar() {
+    const chave = LIC.map((l) => l.id + ":" + l.itens.map((i) => i.n).join(",")).join("|");
+    if (chave === montado && alvo.querySelector(".rb-tab, .rb-vazio")) return;
+    montado = chave;
+    alvo.innerHTML = topo + `
+      <section class="secao"><div class="rb-ctl">
+        <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Ensaio</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
+        <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
+        <button type="button" class="rb-parar" id="rb-parar">⏸ Parar tudo</button>
+        <span class="rb-st" id="rb-st"></span></div>
+        <div class="rb-aviso" id="rb-aviso"></div></section>
+      ${LIC.length ? LIC.map((l) => `<section class="secao"><h3 style="margin:0">${esc(l.titulo)} <small style="color:var(--muted);font-weight:500">${esc(l.orgao || "")}</small></h3>
+        <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx">Máx.</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
+        ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
+          <td class="mel"></td><td class="meu"></td><td class="sit"></td>
+          <td><input type="text" class="piso" inputmode="decimal" placeholder="ex.: 4,50" value="${vbr(c.piso)}"></td>
+          <td><input type="text" class="passo" inputmode="decimal" value="${vbr(c.passo || 0.01)}"></td>
+          <td class="mx"><input type="text" class="max" inputmode="numeric" value="${c.max || 100}"></td>
+          <td class="rb-prox"></td><td><label class="rb-sw"><input type="checkbox" class="lig"${c.ligado ? " checked" : ""}><span></span></label></td></tr>`; }).join("")}
+        </tbody></table></div></section>`).join("") : `<section class="secao rb-vazio"><p class="txt">Nenhuma disputa em andamento. Abra a <b>sala de disputa</b> no Compras.gov.br (com a extensão instalada): os itens em que você participa aparecem aqui.</p></section>`}
+      <section class="secao"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">O que o robô fez</h3><button type="button" id="rb-limpa" style="font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer">Limpar</button></div><div class="rb-log" id="rb-log"></div></section>`;
+    alvo.querySelectorAll(".rb-modo button").forEach((b) => b.onclick = () => {
+      if (b.dataset.modo === "auto" && ROBO.modo !== "auto" && !confirm("No AUTOMÁTICO o robô ENVIA os lances sozinho, sempre acima do piso de cada item.\n\nConfira os pisos antes. Ligar o automático?")) return;
+      salvar({modo: b.dataset.modo});
+    });
+    $("#rb-int").value = ROBO.intervalo || 20;
+    $("#rb-int").onchange = () => { let v = Math.round(num($("#rb-int").value) || 20); if (v < 5) v = 5; $("#rb-int").value = v; salvar({intervalo: v}); };
+    $("#rb-parar").onclick = () => salvar({pausado: !ROBO.pausado});
+    $("#rb-limpa").onclick = async () => { await pedirExtensao({pedido: "roboLimparLog"}); atualizar(); };
+    alvo.querySelectorAll("tr[data-k]").forEach((tr) => {
+      tr.querySelectorAll("input").forEach((x) => x.onchange = () => { lerLinha(tr.dataset.k); salvar(); });
+    });
+  }
+  async function atualizar() {
+    const [r, d] = await Promise.all([pedirExtensao({pedido: "robo"}), pedirExtensao({pedido: "dados"})]);
+    if (!r || !d) {
+      alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão (versão 0.16 ou mais nova)</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p></section>`;
+      montado = ""; return;
+    }
+    ROBO = r.robo; ROBO.cfg = ROBO.cfg || {};
+    const agora = Date.now();
+    LIC = Object.values(d.compras || {}).filter((c) => c.disputa && Object.keys(c.disputa).length && agora - (c.visto || 0) < 2 * 86400e3)
+      .sort((a, b) => (b.visto || 0) - (a.visto || 0)).map((c) => {
+        const i = c.info || {};
+        const itens = Object.keys(c.disputa).sort((a, b) => a - b).map((n) => Object.assign({n}, (c.itens || []).find((x) => String(x.n) === n) || {}, {disp: c.disputa[n]}));
+        return {id: c.id, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id, orgao: i.nomeUasg || "", itens};
+      });
+    montar();
+    // controles
+    alvo.querySelectorAll(".rb-modo button").forEach((b) => b.classList.toggle("on", b.dataset.modo === (ROBO.modo || "ensaio")));
+    const pb = $("#rb-parar"); pb.textContent = ROBO.pausado ? "▶ Retomar" : "⏸ Parar tudo"; pb.classList.toggle("ret", !!ROBO.pausado);
+    const lig = Object.values(ROBO.cfg).filter((c) => c.ligado).length;
+    $("#rb-st").innerHTML = ROBO.pausado ? "<b>Pausado.</b> Nenhum lance será dado." : `<b>${lig}</b> item${lig === 1 ? "" : "s"} com robô ligado · modo <b>${ROBO.modo === "auto" ? "Automático" : "Ensaio"}</b>`;
+    $("#rb-aviso").innerHTML = ROBO.modo === "auto"
+      ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu piso</b>. Deixe a sala de disputa aberta no Chrome e o computador ligado."
+      : "✎ <b>Ensaio:</b> o robô <b>só preenche</b> o valor no campo \"Novo lance\" do Compras.gov.br e marca em amarelo. <b>Você confere e clica</b> em Enviar lance. Use para testar antes de ligar o automático.";
+    // linhas
+    for (const l of LIC) for (const i of l.itens) {
+      const tr = alvo.querySelector(`tr[data-k="${l.id}|${i.n}"]`); if (!tr) continue;
+      const dp = i.disp || {}, c = ROBO.cfg[l.id + "|" + i.n] || {};
+      tr.querySelector(".mel").textContent = dp.melhor != null ? brl4(dp.melhor) : "—";
+      tr.querySelector(".meu").textContent = dp.meu != null ? brl4(dp.meu) : "—";
+      const enc = dispAcabou(dp);
+      tr.querySelector(".sit").innerHTML = enc ? "Encerrado" : dp.ganhando ? `<span class="rb-g">🥇 Ganhando</span>` : `<span class="rb-p">Perdendo${dp.pos ? " · " + dp.pos + "º" : ""}</span>`;
+      const passo = c.passo || 0.01, prox = dp.melhor != null ? Math.round((dp.melhor - passo) * 10000) / 10000 : null;
+      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)">no piso</span>` : brl4(prox);
+      const ch = tr.querySelector(".lig"); if (document.activeElement !== ch) ch.checked = !!c.ligado;
+    }
+    const nomes = {}; LIC.forEach((l) => { nomes[l.id] = l.titulo; });
+    $("#rb-log").innerHTML = (r.roboLog || []).slice(0, 40).map((x) => `<div class="${x.tipo || ""}"><small>${new Date(x.q).toLocaleTimeString("pt-BR")}</small>${x.item ? `<b>${esc(nomes[x.compra] || "")} · item ${esc(x.item)}:</b> ` : ""}${esc(x.txt)}</div>`).join("") || `<div style="color:var(--dim)">Nada ainda.</div>`;
+  }
+  await atualizar();
+  setInterval(() => { if (!alvo.contains(document.activeElement) || document.activeElement.type === "checkbox" || document.activeElement.tagName === "BUTTON") atualizar(); }, 2000);
+}
+
 if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaLicitacao(qs.get("id"));
 } else if (location.pathname === "/gastos") {
@@ -3089,6 +3211,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaMensagens();
 } else if (location.pathname === "/atendimento") {
   paginaAtendimento();
+} else if (location.pathname === "/robo") {
+  paginaRobo();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -4503,7 +4627,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo"):
             pagina = PAGINA
             if _senha_site():
                 from html import escape
