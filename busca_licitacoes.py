@@ -1700,7 +1700,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .rb-parar{font:800 13px var(--font);padding:10px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--bad);color:#2a0d0e}
 .rb-parar.ret{background:var(--good);color:#06261a}
 .rb-int{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.rb-int input{width:56px;font:600 13px var(--mono);padding:7px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
-.rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
+.rb-con{display:inline-flex;align-items:center;gap:7px;margin-left:10px;padding:4px 11px;border-radius:999px;font:600 12.5px var(--font);letter-spacing:0;text-transform:none;vertical-align:middle;color:var(--muted);background:var(--surf2)}.rb-con i{width:10px;height:10px;border-radius:50%;background:var(--muted)}.rb-con.ok{color:var(--good);background:var(--good-bg)}.rb-con.ok i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent);animation:pisca 2s infinite}.rb-con.off{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.rb-con.off i{background:var(--bad)}.rb-con.net{color:var(--gold);background:var(--gold-soft)}.rb-con.net i{background:var(--gold)}.rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
 .rb-cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.rb-tira{flex:none;font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.rb-tira:hover{color:var(--bad);border-color:var(--bad)}.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .rb-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.rb-tab input[type=text]{width:92px;font:600 13px var(--mono);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
 .rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-prox{font-family:var(--mono);font-weight:700}
@@ -3157,7 +3157,7 @@ async function paginaRobo() {
   const aba = $("#aba-robo"); if (aba) { aba.hidden = false; aba.setAttribute("aria-current", "page"); }
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>NaMiraRobô</h2>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>NaMiraRobô <span class="rb-con" id="rb-con"><i></i><span></span></span></h2>
     <p class="g-nota" style="margin:6px 0 0">Lances automáticos nas suas disputas, com piso de segurança. Quem dá o lance é a extensão, na tela do Compras.gov.br aberta no seu Chrome.</p></div>`;
   const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
   const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
@@ -3254,7 +3254,22 @@ async function paginaRobo() {
     const nomes = {}; LIC.forEach((l) => { nomes[l.id] = l.titulo; });
     $("#rb-log").innerHTML = (r.roboLog || []).slice(0, 40).map((x) => `<div class="${x.tipo || ""}"><small>${new Date(x.q).toLocaleTimeString("pt-BR")}</small>${x.item ? `<b>${esc(nomes[x.compra] || "")} · item ${esc(x.item)}:</b> ` : ""}${esc(x.txt)}</div>`).join("") || `<div style="color:var(--dim)">Nada ainda.</div>`;
   }
-  await atualizar();
+  // bolinha de conexão: verde = extensão ativa, vermelho = desconectada, amarelo = sem internet
+  let conEstado = "";
+  async function conexao() {
+    const st = !navigator.onLine ? "net" : (await pedirExtensao({pedido: "robo"})) ? "ok" : "off";
+    conEstado = st; pintaCon();
+  }
+  function pintaCon() {
+    const el = $("#rb-con"); if (!el || !conEstado) return;
+    el.className = "rb-con " + conEstado;
+    el.querySelector("span").textContent = {ok: "Extensão ativa", off: "Extensão desconectada", net: "Sem internet"}[conEstado];
+    el.title = {ok: "A extensão do NaMiraPregão está ligada neste Chrome", off: "Ligue a extensão do NaMiraPregão neste Chrome (chrome://extensions)", net: "Seu computador está sem internet"}[conEstado];
+  }
+  new MutationObserver(() => { const el = $("#rb-con"); if (el && !el.classList.contains(conEstado)) pintaCon(); }).observe(alvo, {childList: true});
+  window.addEventListener("online", conexao); window.addEventListener("offline", conexao);
+  await atualizar(); await conexao();
+  setInterval(conexao, 5000);
   setInterval(() => { if (!alvo.contains(document.activeElement) || document.activeElement.type === "checkbox" || document.activeElement.tagName === "BUTTON") atualizar(); }, 2000);
 }
 
