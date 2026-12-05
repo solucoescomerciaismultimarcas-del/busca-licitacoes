@@ -1688,7 +1688,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .dc-bt{font:700 13px var(--font);padding:8px 12px;border-radius:9px;border:0;background:var(--accent);color:#06121f;cursor:pointer;text-decoration:none}
 .dc-bt.sec{background:transparent;color:var(--muted);border:1px solid var(--line2)}.dc-bt.sec:hover{color:var(--ink)}.dc-bt.tira:hover{color:var(--bad);border-color:var(--bad)}
 .dc-link{margin-left:auto;font:600 12.5px var(--font);color:var(--accent);text-decoration:none}.dc-link:hover{text-decoration:underline}
-.dc-lida{font:600 12.5px var(--font);padding:7px 10px;border-radius:8px}.dc-lida.sim{color:var(--good);background:var(--good-bg)}.dc-lida.nao{color:var(--gold);background:var(--gold-soft)}
+
 .dc-mais{min-height:96px;border:1.5px dashed var(--line2);border-radius:14px;background:transparent;color:var(--accent);font:700 14px var(--font);cursor:pointer;display:grid;place-content:center;gap:4px}
 .dc-mais small{color:var(--dim);font-weight:500;font-size:12.5px}.dc-mais:hover{background:var(--surf)}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
@@ -3395,17 +3395,13 @@ async function paginaDocumentos() {
     fr.onload = async () => {
       let validade = null;
       if (t && t.validade) {
-        if (ida.cx) { ida.cx.classList.add("carregando"); const n = document.createElement("div"); n.className = "dc-lida"; n.textContent = "Lendo a validade do documento…"; ida.cx.append(n); }
+        if (ida.cx) ida.cx.classList.add("carregando");
         try { validade = await Promise.race([lerValidade(f), new Promise((_, n) => setTimeout(n, 60000))]); } catch (e) {}
       }
       const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade}, ida.cx);
-      if (ok && t && t.validade) setTimeout(() => {
+      if (ok && t && t.validade && !validade) setTimeout(() => {
         const c = alvo.querySelector(`.dc[data-tipo="${ida.tipo}"] .val`); if (!c) return;
-        const cx = c.closest(".dc"), n = document.createElement("div");
-        n.className = "dc-lida " + (validade ? "sim" : "nao");
-        n.textContent = validade ? `✓ Validade lida do documento: ${dbr(validade)}. Confira.` : "Não achei a validade no documento. Informe a data acima.";
-        c.closest(".dc-val").after(n);
-        if (!validade) { c.focus(); cx.classList.add("pisca"); }
+        c.focus(); c.closest(".dc").classList.add("pisca");
       }, 50);
     };
     fr.readAsDataURL(f);
