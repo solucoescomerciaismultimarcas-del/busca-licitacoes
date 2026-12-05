@@ -3708,13 +3708,8 @@ c.addEventListener("input", () => {{
 </script>""")
 
 
-def pagina_minha_conta(u, aviso=""):
-    from html import escape as e
-    st = _situacao(u)
-    linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CPF/CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
-              ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
-    if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
-        linhas.append(("Pago até", _data_br(st["fim"])))
+def _bloco_foto(u):
+    """Quadro "Foto ou logo da empresa" da Minha conta (assinante e dona)."""
     nome = (u.get("nome") or "").strip() or "Minha conta"
     tem_foto = bool(foto_de(u.get("email")))
     foto = f"""<div class="ft">{_avatar(u.get("email"), "".join(w[0] for w in nome.split()[:2]).upper()).replace('class="av', 'id="ft-av" class="av')}
@@ -3738,6 +3733,17 @@ x.drawImage(im,(T-w)/2,(T-h)/2,w,h);URL.revokeObjectURL(im.src);enviar({{img:c.t
 im.onerror=()=>{{msg.textContent="Não consegui abrir essa imagem. Use JPG ou PNG.";}};im.src=URL.createObjectURL(f);}});
 tira.addEventListener("click",()=>{{if(confirm("Remover a imagem e voltar para as iniciais?"))enviar({{apagar:true}});}});
 }})();</script>"""
+    return foto
+
+
+def pagina_minha_conta(u, aviso=""):
+    from html import escape as e
+    st = _situacao(u)
+    linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CPF/CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
+              ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
+    if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
+        linhas.append(("Pago até", _data_br(st["fim"])))
+    foto = _bloco_foto(u)
     corpo = f"""<h2>Minha conta</h2><p class="sub">Olá, {e((u.get('nome') or '').split(' ')[0])}! Aqui ficam os dados da sua assinatura.</p>
 {foto}
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
@@ -4516,7 +4522,7 @@ def _tratar_contas(handler):
         _html(handler, pagina_admin(aviso))
         return True
     if c.get("dona"):
-        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>Você é a dona do NaMiraPregão: acesso completo, sem cobrança.</p><a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
+        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>Você é a dona do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
         return True
     if caminho == "/assinar":
         if not _asaas_ligado():
