@@ -3138,7 +3138,7 @@ async function paginaRobo() {
         <span class="rb-st" id="rb-st"></span></div>
         <div class="rb-aviso" id="rb-aviso"></div></section>
       ${LIC.length ? LIC.map((l) => `<section class="secao"><h3 style="margin:0">${esc(l.titulo)} <small style="color:var(--muted);font-weight:500">${esc(l.orgao || "")}</small></h3>
-        <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx">Máx.</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
+        <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit"></td>
           <td><input type="text" class="piso" inputmode="decimal" placeholder="ex.: 4,50" value="${vbr(c.piso)}"></td>
