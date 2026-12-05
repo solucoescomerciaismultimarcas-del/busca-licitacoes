@@ -1140,6 +1140,15 @@ def _resumo_alertas(email, alertas, para=None):
     return len(novas), len(urgentes)
 
 
+def _teste_acaba_em_2_dias(u):
+    """True no dia (horário de Brasília) que fica 2 dias antes do fim do teste grátis."""
+    if (u.get("status") or "teste") != "teste" or not u.get("teste_ate") or u.get("dona"):
+        return False
+    fim = time.strftime("%Y-%m-%d", time.gmtime(_quando(u["teste_ate"]) - 3 * 3600))
+    alvo = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 3600 + 2 * 86400))
+    return fim == alvo
+
+
 def tarefa_email(forcar=False):
     _envio["rodando"] = True
     try:
@@ -1170,11 +1179,15 @@ def tarefa_email(forcar=False):
                     if u["email"] == dona or _situacao(u)["bloqueado"] or (not forcar and str(u.get("ultimo_resumo") or "")[:10] == _hoje_br()):
                         continue
                     try:
+                        aviso = _teste_acaba_em_2_dias(u)
+                        if aviso:  # uma vez só: o dia certo + a marca de "já enviado hoje"
+                            email_teste_acabando(u)
                         al = [x for x in alertas_listar(u["email"]) if x.get("ligado")]
                         if al:
                             _resumo_alertas(u["email"], al)
-                            _marcar_enviado(u["email"])
                             enviados += 1
+                        if al or aviso:
+                            _marcar_enviado(u["email"])
                     except Exception as e:
                         erros.append(u["email"] + ": " + erro_txt(e)[:80])
             except Exception as e:
@@ -3949,62 +3962,127 @@ def _em_fundo(func, *args):
     threading.Thread(target=rodar, daemon=True).start()
 
 
+# Visual dos e-mails da conta: cartão branco com a logo, título, conteúdo e rodapé da equipe
+_EM = {"az": "#1a5fd6", "navy": "#0c1730", "ouro": "#f0b429", "cinza": "#5b6b82", "borda": "#e3e9f2", "txt": "#24324a"}
+
+
+def _em_botao(txt, link, cor=None):
+    from html import escape as e
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr><td style="border-radius:10px;background:{cor or _EM["az"]}">'
+            f'<a href="{e(link)}" style="display:inline-block;padding:14px 30px;font:bold 16px Arial,sans-serif;color:#fff;text-decoration:none;border-radius:10px">{txt}</a></td></tr></table>')
+
+
+def _em_p(html):
+    return f'<p style="margin:0 0 14px;font:16px/1.55 Arial,sans-serif;color:{_EM["txt"]}">{html}</p>'
+
+
+def _em_faixa(html):
+    """Faixa escura de destaque (teste grátis, valor pago, preço)."""
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{_EM["navy"]};border-radius:12px"><tr>'
+            f'<td style="padding:16px 18px;font:15px/1.45 Arial,sans-serif;color:#dbe4f3">{html}</td></tr></table>')
+
+
+def _em_selo(txt):
+    return f'<span style="display:inline-block;background:{_EM["ouro"]};color:{_EM["navy"]};font:bold 12px Arial,sans-serif;padding:4px 10px;border-radius:20px;letter-spacing:.3px">{txt}</span>'
+
+
+def _em_nota(html, tracejada=True):
+    return (f'<div style="border:1px {"dashed #c7d3e6" if tracejada else "solid " + _EM["borda"]};border-radius:12px;padding:14px 16px;'
+            f'font:14px/1.55 Arial,sans-serif;color:{_EM["txt"]};background:{"#fff" if tracejada else "#f7f9fd"}">{html}</div>')
+
+
+def _em_casca(titulo, blocos, motivo="Você recebeu este e-mail porque tem uma conta no NaMiraPregão."):
+    """Monta o e-mail. blocos: lista de trechos HTML, cada um vira uma linha do cartão."""
+    from html import escape as e
+    site, N, B = SITE_PUBLICO, _EM["navy"], _EM["borda"]
+    linhas = "".join(f'<tr><td style="padding:{"20px" if k else "12px"} 28px 0">{b}</td></tr>' for k, b in enumerate(blocos))
+    return f"""<div style="margin:0;padding:24px 10px;background:#eef2f8">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {B}">
+<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=5" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{_EM["az"]}"></td></tr>
+<tr><td style="padding:14px 28px 0"><h1 style="margin:0;font:bold 25px/1.25 Arial,sans-serif;color:{N}">{titulo}</h1></td></tr>
+{linhas}
+<tr><td style="padding:24px 28px 26px"><div style="border-top:1px solid {B};padding-top:18px;font:12.5px/1.6 Arial,sans-serif;color:#7a889e">
+  Bons negócios! 🚀<br><b style="color:{N}">Equipe NaMiraPregão</b><br>
+  <a href="{site}" style="color:#7a889e">namirapregao.com.br</a> · <a href="{site}/termos" style="color:#7a889e">Termos de uso</a> · <a href="{site}/privacidade" style="color:#7a889e">Privacidade</a><br>
+  {e(motivo)}</div></td></tr>
+</table></div>"""
+
+
+def _primeiro_nome(u):
+    from html import escape as e
+    return e((u.get("nome") or "").split(" ")[0] or "")
+
+
 def email_boas_vindas(u):
     from html import escape as e
-    nome = e((u.get("nome") or "").split(" ")[0] or "")
+    nome = _primeiro_nome(u)
     fim = time.strftime("%d/%m/%Y", time.gmtime(_quando(u.get("teste_ate")) - 3 * 3600)) if u.get("teste_ate") else ""
-    site = SITE_PUBLICO
-    AZ, NAVY, OURO, CINZA, BORDA = "#1a5fd6", "#0c1730", "#f0b429", "#5b6b82", "#e3e9f2"
-    def bt(txt, link, cor=AZ):
-        return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr><td style="border-radius:10px;background:{cor}">'
-                f'<a href="{e(link)}" style="display:inline-block;padding:14px 30px;font:bold 16px Arial,sans-serif;color:#fff;text-decoration:none;border-radius:10px">{txt}</a></td></tr></table>')
+    site, AZ, N, O = SITE_PUBLICO, _EM["az"], _EM["navy"], _EM["ouro"]
+
     def passo(n, tit, txt, link, ltxt):
-        return (f'<tr><td valign="top" style="padding:0 14px 18px 0;width:38px"><div style="width:34px;height:34px;border-radius:17px;background:{OURO};color:{NAVY};font:bold 16px Arial,sans-serif;line-height:34px;text-align:center">{n}</div></td>'
-                f'<td valign="top" style="padding:0 0 18px;font:15px/1.5 Arial,sans-serif;color:#24324a"><b style="color:{NAVY}">{tit}</b><br>{txt} '
+        return (f'<tr><td valign="top" style="padding:0 14px 18px 0;width:38px"><div style="width:34px;height:34px;border-radius:17px;background:{O};color:{N};font:bold 16px Arial,sans-serif;line-height:34px;text-align:center">{n}</div></td>'
+                f'<td valign="top" style="padding:0 0 18px;font:15px/1.5 Arial,sans-serif;color:{_EM["txt"]}"><b style="color:{N}">{tit}</b><br>{txt} '
                 f'<a href="{e(link)}" style="color:{AZ};font-weight:bold;text-decoration:none">{ltxt} &rarr;</a></td></tr>')
     entrar = ("com o botão <b>Entrar com Google</b>" if u.get("google") else "com este e-mail e a senha que você cadastrou")
-    html = f"""<div style="margin:0;padding:24px 10px;background:#eef2f8">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {BORDA}">
-<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=5" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{AZ}"></td></tr>
-<tr><td style="padding:14px 28px 0">
-  <h1 style="margin:0 0 10px;font:bold 25px/1.25 Arial,sans-serif;color:{NAVY}">Boas-vindas{', ' + nome if nome else ''}!</h1>
-  <p style="margin:0;font:16px/1.55 Arial,sans-serif;color:#24324a">Sua conta está pronta. A partir de agora, as licitações da sua área chegam até você, sem precisar procurar portal por portal.</p>
-</td></tr>
-<tr><td style="padding:20px 28px 0">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{NAVY};border-radius:12px"><tr>
-  <td style="padding:16px 18px;font:15px/1.45 Arial,sans-serif;color:#dbe4f3"><span style="display:inline-block;background:{OURO};color:{NAVY};font:bold 12px Arial,sans-serif;padding:4px 10px;border-radius:20px;letter-spacing:.3px">TESTE GRÁTIS</span><br>
-  <b style="color:#fff;font-size:18px;line-height:2">{DIAS_TESTE} dias com tudo liberado</b>{f'<br>Válido até <b style="color:{OURO}">{fim}</b>. Sem cartão, sem compromisso.' if fim else '<br>Sem cartão, sem compromisso.'}</td></tr></table>
-</td></tr>
-<tr><td style="padding:24px 28px 6px">{bt("Abrir o NaMiraPregão", site)}</td></tr>
-<tr><td style="padding:22px 28px 4px"><h2 style="margin:0 0 16px;font:bold 18px Arial,sans-serif;color:{NAVY}">Comece em 3 passos</h2>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-  {passo(1, "Crie seus Alertas", "Cadastre as palavras dos produtos ou serviços que sua empresa vende. Toda manhã você recebe por e-mail as licitações novas.", site + "/alertas", "Criar alertas")}
-  {passo(2, "Salve as Oportunidades", "Na busca, clique na ⭐ das licitações que interessam e acompanhe tudo numa lista só, com os prazos.", site, "Buscar licitações")}
-  {passo(3, "Ative as Mensagens do Pregoeiro", "Instale a nossa extensão no Chrome e seja avisado quando o pregoeiro chamar sua empresa na disputa.", site + "/mensagens", "Ver como ativar")}
-  </table></td></tr>
-<tr><td style="padding:18px 28px 0">
-  <div style="border:1px dashed #c7d3e6;border-radius:12px;padding:14px 16px;font:14px/1.55 Arial,sans-serif;color:#24324a">
-  <b style="color:{NAVY}">Como entrar:</b> acesse <a href="{site}" style="color:{AZ};font-weight:bold;text-decoration:none">{site.split('//')[1]}</a> {entrar} (<b>{e(u['email'])}</b>).<br>
-  Esqueceu a senha? Na tela de login, clique em <b>Esqueci minha senha</b>.</div>
-</td></tr>
-<tr><td style="padding:24px 28px 26px;font:12.5px/1.6 Arial,sans-serif;color:#7a889e;border-top:1px solid {BORDA}" >
-  Bons negócios! 🚀<br><b style="color:{NAVY}">Equipe NaMiraPregão</b><br>
-  <a href="{site}" style="color:#7a889e">namirapregao.com.br</a> · <a href="{site}/termos" style="color:#7a889e">Termos de uso</a> · <a href="{site}/privacidade" style="color:#7a889e">Privacidade</a><br>
-  Você recebeu este e-mail porque criou uma conta no NaMiraPregão.</td></tr>
-</table></div>"""
+    html = _em_casca(f"Boas-vindas{', ' + nome if nome else ''}!", [
+        _em_p("Sua conta está pronta. A partir de agora, as licitações da sua área chegam até você, sem precisar procurar portal por portal.").replace("margin:0 0 14px", "margin:0"),
+        _em_faixa(f'{_em_selo("TESTE GRÁTIS")}<br><b style="color:#fff;font-size:18px;line-height:2">{DIAS_TESTE} dias com tudo liberado</b>'
+                  + (f'<br>Válido até <b style="color:{O}">{fim}</b>. Sem cartão, sem compromisso.' if fim else '<br>Sem cartão, sem compromisso.')),
+        _em_botao("Abrir o NaMiraPregão", site),
+        f'<h2 style="margin:6px 0 16px;font:bold 18px Arial,sans-serif;color:{N}">Comece em 3 passos</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+        + passo(1, "Crie seus Alertas", "Cadastre as palavras dos produtos ou serviços que sua empresa vende. Toda manhã você recebe por e-mail as licitações novas.", site + "/alertas", "Criar alertas")
+        + passo(2, "Salve as Oportunidades", "Na busca, clique na ⭐ das licitações que interessam e acompanhe tudo numa lista só, com os prazos.", site, "Buscar licitações")
+        + passo(3, "Ative as Mensagens do Pregoeiro", "Instale a nossa extensão no Chrome e seja avisado quando o pregoeiro chamar sua empresa na disputa.", site + "/mensagens", "Ver como ativar")
+        + "</table>",
+        _em_nota(f'<b style="color:{N}">Como entrar:</b> acesse <a href="{site}" style="color:{AZ};font-weight:bold;text-decoration:none">{site.split("//")[1]}</a> {entrar} (<b>{e(u["email"])}</b>).<br>'
+                 "Esqueceu a senha? Na tela de login, clique em <b>Esqueci minha senha</b>."),
+    ], "Você recebeu este e-mail porque criou uma conta no NaMiraPregão.")
     enviar_email("Boas-vindas ao NaMiraPregão! Seu teste grátis começou 🎯", html, u["email"])
 
 
 def email_pagamento(u, fim, valor):
-    from html import escape as e
-    nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
-    html = _email_modelo("Pagamento confirmado ✓", [
-        f"Olá, {nome}! Recebemos o seu pagamento de <b>{_brl(valor)}</b>. Obrigado!",
-        f"Seu acesso ao NaMiraPregão está liberado até <b>{_data_br(fim)}</b>. A próxima cobrança será enviada por e-mail perto do vencimento.",
-        "O recibo do pagamento será enviado pelo Asaas, nosso sistema de cobrança."],
-        ("Abrir o NaMiraPregão", SITE_PUBLICO),
-        "Para gerenciar sua assinatura ou cancelar, acesse <b>Minha conta</b> no NaMiraPregão.<br>NaMiraPregão · namirapregao.com.br")
-    enviar_email("NaMiraPregão: pagamento confirmado", html, u["email"])
+    nome = _primeiro_nome(u)
+    O = _EM["ouro"]
+    cel = lambda rot, val: (f'<td valign="top" style="padding:4px 10px 4px 0"><div style="font:bold 11.5px Arial,sans-serif;color:#9fb0cc;letter-spacing:.4px">{rot}</div>'
+                            f'<div style="font:bold 20px Arial,sans-serif;color:{O};margin-top:4px">{val}</div></td>')
+    html = _em_casca("Pagamento confirmado ✓", [
+        _em_p(f"Olá{', ' + nome if nome else ''}! Recebemos o seu pagamento. <b>Obrigado por assinar o NaMiraPregão!</b>").replace("margin:0 0 14px", "margin:0"),
+        _em_faixa(f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>{cel("VALOR PAGO", _brl(valor))}{cel("ACESSO LIBERADO ATÉ", _data_br(fim))}</tr></table>'),
+        _em_botao("Abrir o NaMiraPregão", SITE_PUBLICO),
+        _em_nota("🧾 O <b>recibo</b> do pagamento é enviado pelo <b>Asaas</b>, nosso sistema de cobrança.<br>"
+                 "📅 A próxima cobrança chega por e-mail perto do vencimento.<br>"
+                 "⚙️ Para ver ou cancelar a assinatura, abra <b>Minha conta</b> no NaMiraPregão.", tracejada=False),
+    ])
+    enviar_email("NaMiraPregão: pagamento confirmado ✓", html, u["email"])
+
+
+def email_teste_acabando(u):
+    """Dois dias antes do fim do teste grátis: convite para assinar (enviado pela tarefa diária, uma vez)."""
+    nome = _primeiro_nome(u)
+    site, N, O = SITE_PUBLICO, _EM["navy"], _EM["ouro"]
+    fim = time.strftime("%d/%m/%Y", time.gmtime(_quando(u.get("teste_ate")) - 3 * 3600))
+    fundador = _vaga_fundador()
+    mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
+    preco = (f'{_em_selo("🎁 PREÇO DE FUNDADOR")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
+             f'<br>Fica esse valor <b style="color:{O}">para sempre</b> (o preço normal é {_brl(PRECO_MENSAL)}). Restam poucas vagas.') if fundador else \
+            (f'{_em_selo("ASSINATURA")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
+             f'<br>Ou {_brl(PRECO_ANUAL)} no plano anual. Cancele quando quiser.')
+    item = lambda ico, txt: f'<tr><td valign="top" style="padding:0 10px 9px 0;font-size:17px;width:26px">{ico}</td><td style="padding:0 0 9px;font:15px/1.45 Arial,sans-serif;color:{_EM["txt"]}">{txt}</td></tr>'
+    html = _em_casca("Seu teste grátis acaba em 2 dias", [
+        _em_p(f"Olá{', ' + nome if nome else ''}! Seu teste do NaMiraPregão vai até <b>{fim}</b>. Assine agora para continuar sem parar de receber as licitações da sua área.").replace("margin:0 0 14px", "margin:0"),
+        _em_faixa(preco),
+        _em_botao("Assinar agora", site + "/assinar"),
+        f'<h2 style="margin:6px 0 14px;font:bold 18px Arial,sans-serif;color:{N}">Assinando, você continua com</h2><table role="presentation" cellpadding="0" cellspacing="0" border="0">'
+        + item("🔔", "<b>Alertas diários</b> com as licitações novas da sua área")
+        + item("🔎", "<b>Busca</b> em todas as licitações abertas do PNCP")
+        + item("💬", "<b>Mensagens do Pregoeiro</b> avisadas na hora")
+        + item("📊", "<b>NaMiraScore</b>: veja se o órgão paga em dia")
+        + item("📈", "<b>Gastos do governo</b>: quanto se compra e o preço pago")
+        + item("🤝", "<b>NaMiraChat</b>: suporte direto pelo site")
+        + "</table>",
+        _em_nota("Pagamento por <b>Pix</b>, boleto ou cartão. Depois que o teste acabar, sua conta e seus alertas ficam guardados: é só assinar para voltar a usar."),
+    ])
+    enviar_email("Seu teste grátis do NaMiraPregão acaba em 2 dias", html, u["email"])
 
 
 # ===== Esqueci minha senha: link por e-mail, vale 1 hora e só uma vez (deixa de valer quando a senha muda)
@@ -4031,14 +4109,13 @@ def _conta_do_link(t):
 
 
 def _email_senha(u, link):
-    from html import escape as e
-    nome = e((u.get("nome") or "").split(" ")[0] or "tudo bem")
-    return f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#132033">
-<img src="{SITE_PUBLICO}/logo-email.png?v=5" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 18px">
-<p style="font-size:16px">Olá, {nome}!</p>
-<p style="font-size:15px;line-height:1.5">Recebemos um pedido para criar uma nova senha no NaMiraPregão. Clique no botão abaixo (o link vale por 1 hora):</p>
-<p style="margin:22px 0"><a href="{e(link)}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block">Criar nova senha</a></p>
-<p style="font-size:13px;color:#526179;line-height:1.5">Se não foi você que pediu, pode ignorar este e-mail: sua senha continua a mesma.</p></div>"""
+    nome = _primeiro_nome(u)
+    return _em_casca("Crie sua nova senha", [
+        _em_p(f"Olá{', ' + nome if nome else ''}! Recebemos um pedido para criar uma nova senha no NaMiraPregão. Clique no botão abaixo:").replace("margin:0 0 14px", "margin:0"),
+        _em_botao("Criar nova senha", link),
+        _em_nota("⏱️ O link vale por <b>1 hora</b> e só pode ser usado uma vez.<br>"
+                 "🔒 Se não foi você que pediu, pode ignorar este e-mail: sua senha continua a mesma.", tracejada=False),
+    ], "Você recebeu este e-mail porque alguém pediu uma nova senha para esta conta.")
 
 
 def pagina_esqueci(msg="", erro=""):
