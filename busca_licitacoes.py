@@ -1954,7 +1954,7 @@ function raiz(w) {
   if ((m = w.match(/^(.{3,})s$/))) return m[1];                           // fraldas -> fralda, geriátricas -> geriatrica
   return w;
 }
-const CONSULTA = "https://score.sigalicita.com.br/?cnpj=";
+const CONSULTA = "/score?cnpj=";  // passa pelo site para entrar no NaMiraScore já logado
 const MEUS = ["Compras.gov.br", "ComprasMG", "SISLOG", "Licitar Digital", "Portal de Compras Públicas", "Licitações-e"];
 const UFS = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 const MODS = [[6,"Pregão Eletrônico"],[8,"Dispensa"],[4,"Concorrência Eletrônica"],[7,"Pregão Presencial"],[5,"Concorrência Presencial"],[12,"Credenciamento"],[9,"Inexigibilidade"],[1,"Leilão Eletrônico"]];
@@ -3233,7 +3233,7 @@ PAGINA = PAGINA.replace("__CONFIG_PNCP__", json.dumps({
 # ================================================================ senha de acesso
 # Usuário e senha ficam no Render (Environment → SITE_USUARIO e SITE_SENHA), iguais nos dois serviços
 # (busca-licitacoes e consulta-orgaos).
-# Entrando uma vez em sigalicita.com.br, o navegador fica liberado também em score.sigalicita.com.br (por 30 dias).
+# O botão Score passa por /score, que entrega ao NaMiraScore um passe assinado com esta mesma chave.
 # Sem SITE_SENHA configurada, o site continua aberto como antes.
 import base64
 import hashlib
@@ -3422,6 +3422,7 @@ button{{width:100%;margin-top:14px;font:inherit;font-weight:800;padding:12px;bor
 
 # ===== Contas de assinantes (guardadas no Supabase, tabela usuarios) =====
 COOKIE_CONTA = "sl_conta"
+SCORE_URL = os.environ.get("SCORE_URL", "https://score.sigalicita.com.br").rstrip("/")
 DIAS_TESTE = int(os.environ.get("DIAS_TESTE", "7") or 7)
 DIAS_TOLERANCIA = int(os.environ.get("DIAS_TOLERANCIA", "3") or 3)
 _contas_cache = {}
@@ -4538,6 +4539,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
+        if u.path == "/score":  # botão Score: leva ao NaMiraScore com um passe de 2 minutos (os dois sites estão em endereços diferentes)
+            cnpj = re.sub(r"\D", "", (urllib.parse.parse_qs(u.query).get("cnpj") or [""])[0])[:14]
+            q = {"cnpj": cnpj} if cnpj else {}
+            if _senha_site():
+                exp = str(int(time.time()) + 120)
+                q["passe"] = exp + "." + hmac.new(_token_site().encode(), ("score-passe|" + exp).encode(), hashlib.sha256).hexdigest()
+            return _redirecionar(self, SCORE_URL + "/" + ("?" + urllib.parse.urlencode(q) if q else ""))
         if u.path == "/logo-email.png":
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_email.png"), "rb") as f:
                 dados = f.read()
