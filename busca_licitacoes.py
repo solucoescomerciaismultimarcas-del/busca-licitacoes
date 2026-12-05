@@ -3279,7 +3279,7 @@ async function paginaDocumentos() {
         <div class="dc-tit"><b>${esc(d && extra ? d.titulo : t.titulo)}</b><small>${esc(t.dica || "")}</small></div>
         <span class="dc-st">${esc(st.txt)}</span></div>
       ${d ? `<div class="dc-arq">📎 ${esc(d.arquivo)} <span>· ${tam(d.tamanho || 0)} · enviado em ${new Date(d.criado).toLocaleDateString("pt-BR")}</span></div>` : ""}
-      ${d && t.validade ? `<label class="dc-val">Validade <input type="date" class="val" value="${esc((d.validade || "").slice(0, 10))}"></label>` : ""}
+      ${d && t.validade && d.validade ? `<label class="dc-val">Validade <input type="date" class="val" value="${esc(d.validade.slice(0, 10))}"></label>` : ""}
       <div class="dc-bts">
         ${d ? `<a class="dc-bt" href="/api/docs/baixar?id=${d.id}">⬇ Baixar</a><button type="button" class="dc-bt sec troca">Trocar</button><button type="button" class="dc-bt sec tira">Remover</button>`
             : `<button type="button" class="dc-bt envia">⬆ Enviar arquivo</button>`}
