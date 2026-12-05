@@ -1367,7 +1367,7 @@ aside summary::-webkit-details-marker{display:none}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
 .conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
-.av.foto{background:#fff;overflow:hidden;padding:0}.av.foto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.av.foto{background:transparent!important;overflow:hidden;padding:0}.av.foto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .conta .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);letter-spacing:.02em;flex:none}
 .acoes button.salvar{color:var(--ink)}
 .acoes button.salvar.on{background:var(--gold);border-color:var(--gold);color:#241a00}
@@ -3519,11 +3519,12 @@ def foto_de(email):
 
 def foto_salvar(email, data_url):
     email = str(email or "").lower()
-    pre = "data:image/jpeg;base64,"
-    if not str(data_url or "").startswith(pre) or len(data_url) > 90000:
+    data_url = str(data_url or "")
+    pre = next((p for p in ("data:image/jpeg;base64,", "data:image/png;base64,") if data_url.startswith(p)), "")
+    if not pre or len(data_url) > 200000:
         raise ValueError("Imagem inválida ou grande demais.")
     b = base64.b64decode(data_url[len(pre):], validate=True)
-    if b[:3] != b"\xff\xd8\xff":
+    if b[:3] != b"\xff\xd8\xff" and b[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("Imagem inválida.")
     _sb("POST", "fotos?on_conflict=email", {"email": email, "img": data_url[len(pre):]}, "resolution=merge-duplicates,return=minimal")
     _fotos[email] = (time.time(), b)
@@ -3718,7 +3719,7 @@ def _bloco_foto(u):
 <button type="button" class="ft-bt sec" id="ft-tira"{'' if tem_foto else ' hidden'}>Remover</button></span><small id="ft-msg" class="ft-msg"></small></div></div>
 <style>.ft{{display:flex;gap:14px;align-items:center;margin:4px 0 16px;padding:12px 14px;border:1px solid var(--borda,#24324a);border-radius:12px}}
 .ft .av{{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(56,189,248,.15);color:#38bdf8;font:800 20px Inter,system-ui,sans-serif}}
-.ft .av.foto{{background:#fff}}.ft .av img{{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}}
+.ft .av.foto{{background:transparent}}.ft .av img{{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}}
 .ft b{{display:block;font-size:14.5px}}.ft small{{display:block;font-size:12.5px;opacity:.75;margin-top:2px}}
 .ft-bts{{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}}.ft-bt{{display:inline-block;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:8px;background:#38bdf8;color:#0b1220;border:0;margin:0;width:auto}}
 .ft-bt[hidden]{{display:none}}.ft-bt.sec{{background:transparent;color:inherit;border:1px solid rgba(148,163,184,.4)}}.ft-msg{{min-height:1em}}</style>
@@ -3726,10 +3727,15 @@ def _bloco_foto(u):
 const arq=document.getElementById("ft-arq"),msg=document.getElementById("ft-msg"),tira=document.getElementById("ft-tira");
 async function enviar(d){{msg.textContent="Salvando…";try{{const r=await fetch("/api/foto",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify(d)}});const j=await r.json();if(!r.ok)throw new Error(j.erro||"erro");msg.textContent="Pronto!";location.reload();}}catch(e){{msg.textContent=e.message;}}}}
 arq.addEventListener("change",()=>{{const f=arq.files[0];if(!f)return;if(f.size>15e6){{msg.textContent="Imagem grande demais (máximo 15 MB).";return;}}
-const im=new Image();im.onload=()=>{{const T=160,c=document.createElement("canvas");c.width=c.height=T;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,T,T);
+const im=new Image();im.onload=()=>{{const T=160,c=document.createElement("canvas");c.width=c.height=T;const x=c.getContext("2d");
 const r=im.width/im.height,logo=r>1.3||r<0.77;  // foto: preenche o círculo; logo comprida: cabe inteira, com margem
 let w,h;if(logo){{const m=T*0.8;if(r>1){{w=m;h=m/r;}}else{{h=m;w=m*r;}}}}else{{if(r>1){{h=T;w=T*r;}}else{{w=T;h=T/r;}}}}
-x.drawImage(im,(T-w)/2,(T-h)/2,w,h);URL.revokeObjectURL(im.src);enviar({{img:c.toDataURL("image/jpeg",0.85)}});}};
+x.drawImage(im,(T-w)/2,(T-h)/2,w,h);URL.revokeObjectURL(im.src);
+const tc=document.createElement("canvas");tc.width=tc.height=64;const tx=tc.getContext("2d");tx.drawImage(im,0,0,64,64);  // a imagem original tem fundo transparente?
+const px=tx.getImageData(0,0,64,64).data;let transp=false;for(let i=3;i<px.length;i+=4)if(px[i]<250){{transp=true;break;}}
+if(transp&&/png|webp|gif|svg/i.test(f.type)){{enviar({{img:c.toDataURL("image/png")}});return;}}
+const c2=document.createElement("canvas");c2.width=c2.height=T;const x2=c2.getContext("2d");x2.fillStyle="#fff";x2.fillRect(0,0,T,T);x2.drawImage(c,0,0);
+enviar({{img:c2.toDataURL("image/jpeg",0.85)}});}};
 im.onerror=()=>{{msg.textContent="Não consegui abrir essa imagem. Use JPG ou PNG.";}};im.src=URL.createObjectURL(f);}});
 tira.addEventListener("click",()=>{{if(confirm("Remover a imagem e voltar para as iniciais?"))enviar({{apagar:true}});}});
 }})();</script>"""
@@ -4695,7 +4701,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             email = (_conta(self) or {}).get("email")
             try:
-                tam = min(int(self.headers.get("Content-Length") or 0), 100000)
+                tam = min(int(self.headers.get("Content-Length") or 0), 250000)
                 d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
                 if not email or not _sb_ligado():
                     raise ValueError("Entre na sua conta para trocar a foto.")
@@ -4757,7 +4763,7 @@ class Handler(BaseHTTPRequestHandler):
             if not f:
                 return self._send(404, "sem foto", "text/plain; charset=utf-8")
             self.send_response(200)
-            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Type", "image/png" if f[:4] == b"\x89PNG" else "image/jpeg")
             self.send_header("Content-Length", str(len(f)))
             self.send_header("Cache-Control", "private, max-age=86400")
             self.end_headers()
