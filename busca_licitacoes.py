@@ -3927,7 +3927,7 @@ def pagina_assinar(u, erro=""):
     aviso_teste = (f'<p class="sub" style="margin-top:10px">Você ainda está no teste grátis: a primeira cobrança vence no fim do teste. Pode pagar antes, se preferir.</p>'
                    if teste["cod"] == "teste" else "")
     return _pagina_simples("Assinar", f"""<h2>Assinar o NaMiraPregão</h2>
-<p class="sub">Escolha o plano. O pagamento é feito no Asaas, com Pix, boleto ou cartão.</p>
+<p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
 <label class="plano"><input type="radio" name="plano" value="mensal" checked><span><b>Mensal · {_brl(mensal)}/mês</b>
@@ -3935,6 +3935,10 @@ def pagina_assinar(u, erro=""):
 <label class="plano"><input type="radio" name="plano" value="anual"><span><b>Anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
+<div class="pix-dica" style="display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:13px 15px;border-radius:12px;border:1px solid rgba(50,188,173,.55);background:rgba(50,188,173,.12)">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" fill="#32bcad"/><path d="M8 12l2.6 2.6L16 9.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<span style="font-size:14px;line-height:1.5"><b style="font-size:15px">⚡ Pague com Pix</b> <span style="display:inline-block;background:#32bcad;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;vertical-align:1px;margin-left:4px">RECOMENDADO</span><br>
+Aprovado em segundos e o acesso é liberado na hora. Na próxima tela, escolha <b>Pix</b> e pague pelo app do seu banco.<br><span style="opacity:.75;font-size:12.5px">Boleto e cartão também são aceitos.</span></span></div>
 <button type="submit">Ir para o pagamento</button>
 </form>{aviso_teste}
 <p class="sub" style="margin-top:12px;font-size:12.5px">Emitimos recibo de pagamento. A assinatura renova sozinha e pode ser cancelada a qualquer momento em Minha conta.</p>
