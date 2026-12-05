@@ -1675,7 +1675,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .dc{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:14px;padding:14px 16px;display:grid;gap:10px;align-content:start;transition:opacity .2s}
 .dc.ok{border-left-color:var(--good)}.dc.aviso{border-left-color:var(--gold)}.dc.venc{border-left-color:var(--bad)}.dc.falta{border-style:dashed;border-left-style:solid}
-.dc.carregando{opacity:.5;pointer-events:none}.dc.pisca .val{outline:2px solid var(--gold);outline-offset:2px}
+.dc.ocupado{opacity:.5;pointer-events:none}.dc.ocupado:has(.lendo){opacity:1}.dc .lendo{opacity:.85}.dc .lendo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite}.dc.pisca .val{outline:2px solid var(--gold);outline-offset:2px}
 .dc-top{display:flex;gap:12px;align-items:flex-start}.dc-ico{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--font);background:var(--surf2);color:var(--muted)}
 .dc.ok .dc-ico{background:var(--good-bg,rgba(34,197,94,.12));color:var(--good)}.dc.venc .dc-ico{background:var(--bad-bg);color:var(--bad)}.dc.aviso .dc-ico{background:var(--gold-soft);color:var(--gold)}
 .dc-tit{flex:1;min-width:0}.dc-tit b{display:block;font-size:14.5px;color:var(--ink)}.dc-tit small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
@@ -3368,10 +3368,10 @@ async function paginaDocumentos() {
     catch (e) { alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div class="aviso">${esc(e.message || "Não consegui abrir seus documentos.")}</div>`; }
   }
   async function mandar(url, corpo, cx) {
-    if (cx) cx.classList.add("carregando");
+    if (cx) cx.classList.add("ocupado");
     const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { if (cx) cx.classList.remove("carregando"); alert(j.erro || "Não deu certo. Tente de novo."); return false; }
+    if (!r.ok) { if (cx) cx.classList.remove("ocupado"); alert(j.erro || "Não deu certo. Tente de novo."); return false; }
     await carregar(); return true;
   }
   alvo.addEventListener("click", (ev) => {
@@ -3395,7 +3395,9 @@ async function paginaDocumentos() {
     fr.onload = async () => {
       let validade = null;
       if (t && t.validade) {
-        if (ida.cx) ida.cx.classList.add("carregando");
+        const bt = ida.cx && ida.cx.querySelector(".envia, .troca");
+        if (bt) { bt.classList.add("lendo"); bt.textContent = "Lendo…"; }
+        if (ida.cx) ida.cx.classList.add("ocupado");
         try { validade = await Promise.race([lerValidade(f), new Promise((_, n) => setTimeout(n, 60000))]); } catch (e) {}
       }
       const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade}, ida.cx);
