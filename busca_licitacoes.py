@@ -1701,7 +1701,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .rb-parar.ret{background:var(--good);color:#06261a}
 .rb-int{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.rb-int input{width:56px;font:600 13px var(--mono);padding:7px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
 .rb-con{display:inline-flex;align-items:center;gap:7px;margin-left:10px;padding:4px 11px;border-radius:999px;font:600 12.5px var(--font);letter-spacing:0;text-transform:none;vertical-align:middle;color:var(--muted);background:var(--surf2)}.rb-con i{width:10px;height:10px;border-radius:50%;background:var(--muted)}.rb-con.ok{color:var(--good);background:var(--good-bg)}.rb-con.ok i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent);animation:pisca 2s infinite}.rb-con.off{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.rb-con.off i{background:var(--bad)}.rb-con.net{color:var(--gold);background:var(--gold-soft)}.rb-con.net i{background:var(--gold)}.rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
-.rb-cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.rb-tira{flex:none;font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.rb-tira:hover{color:var(--bad);border-color:var(--bad)}.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.rb-cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.rb-tira{flex:none;font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.rb-tira:hover{color:var(--bad);border-color:var(--bad)}.lista-de{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin:-4px 0 12px}.mini-spin{width:11px;height:11px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:g .8s linear infinite}.lista-de button{background:none;border:0;padding:0;font:600 12.5px var(--font);color:var(--accent);cursor:pointer}.lista-de button:disabled{opacity:.5}.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .rb-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.rb-tab input[type=text]{width:92px;font:600 13px var(--mono);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
 .rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-prox{font-family:var(--mono);font-weight:700}
 .rb-sw{position:relative;width:42px;height:24px;display:inline-block}.rb-sw input{opacity:0;width:0;height:0}.rb-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.2s}.rb-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.rb-sw input:checked+span{background:var(--good)}.rb-sw input:checked+span:before{transform:translateX(18px)}
@@ -2326,7 +2326,8 @@ function desenhar() {
   const lista = filtrar(), nome = DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
   $("#salva-slot").innerHTML = botaoSalvarTodas(lista);
   let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} em <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="salva-cab">${botaoSalvarTodas(lista)}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
-  if (DADOS.guardada) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Mostrando a lista de ${esc(DADOS.atualizado)}. Atualizando com o PNCP…</div>`;
+  if (DADOS.doCache) h += `<div class="lista-de">Lista das ${new Date(DADOS.doCache).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})} · <button type="button" id="atu-agora">↻ Atualizar agora</button></div>`;
+  if (DADOS.guardada) h += `<div class="lista-de"><span class="mini-spin"></span>Lista de ${esc(DADOS.atualizado)} · atualizando com o PNCP…</div>`;
   if (DADOS.progresso) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Carregando os estados: ${DADOS.progresso.feitos} de ${DADOS.progresso.total}. As licitações vão aparecendo enquanto isso.</div>`;
   if (DADOS.erros.length) h += (DADOS.uf === "BR" || DADOS.uf === "MEUS")
     ? `<div class="aviso">O PNCP não respondeu para: <b>${esc(DADOS.erros.join(", "))}</b>. Clique em Buscar de novo daqui a alguns minutos (os estados que já vieram ficam guardados e voltam rápido).</div>`
@@ -2397,11 +2398,24 @@ async function buscarVarios(meu, lista, novo, modo) {
   if (meu !== pedido || DADOS !== meuDados) return;
   if (DADOS.progresso && DADOS.progresso.feitos >= DADOS.progresso.total) DADOS.progresso = null;
   desenhar();
+  if (!DADOS.progresso && !DADOS.erros.length) {  // tudo veio certo: guarda para não buscar de novo ao recarregar
+    const {itens, erros, cortadas, atualizado, status} = DADOS;
+    try { localStorage.setItem(chaveVarios(modo), JSON.stringify({quando: Date.now(), d: {itens, erros, cortadas, atualizado, status}})); } catch (e) {}
+  }
 }
-async function buscar() {
+const FRESCA = 30 * 60 * 1000;  // lista buscada há menos de 30 min: recarregar a página não busca de novo
+const chaveVarios = (modo) => "busca_ultima_" + modo + "_" + PREF.mods.slice().sort().join(",");
+async function buscar(forcar) {
   const uf = $("#uf").value, meu = ++pedido;
   if (uf === "BR" || uf === "MEUS") {
-    PREF.uf = uf; salvar(); MOSTRAR = 40; $("#bt").disabled = true;
+    PREF.uf = uf; salvar(); MOSTRAR = 40;
+    let velha = null;
+    try { velha = JSON.parse(localStorage.getItem(chaveVarios(uf)) || "null"); } catch (e) {}
+    if (!forcar && velha && Date.now() - velha.quando < FRESCA && velha.d) {
+      DADOS = Object.assign(velha.d, {uf, progresso: null, carregando: new Set(), vistos: new Set(velha.d.itens.map((x) => x.id)), doCache: velha.quando});
+      UFSEL = []; desenhar(); return;
+    }
+    $("#bt").disabled = true;
     try { await buscarVarios(meu, UFS.map((u) => u[0]), true, uf); } finally { if (meu === pedido) $("#bt").disabled = false; }
     return;
   }
@@ -2411,6 +2425,9 @@ async function buscar() {
   const chave = "busca_ultima_" + uf + "_" + PREF.mods.slice().sort().join(",");
   let velha = null;
   try { velha = JSON.parse(localStorage.getItem(chave) || "null"); } catch (e) {}
+  if (!forcar && velha && Date.now() - velha.quando < FRESCA && velha.d && velha.d.uf === uf) {
+    DADOS = Object.assign(velha.d, {guardada: false, doCache: velha.quando}); desenhar(); $("#bt").disabled = false; return;
+  }
   if (velha && Date.now() - velha.quando < 24 * 3600 * 1000 && velha.d && velha.d.uf === uf) {
     DADOS = Object.assign(velha.d, {guardada: true}); desenhar();
   } else {
@@ -2421,7 +2438,7 @@ async function buscar() {
     if (meu !== pedido) return;
     if (DADOS && DADOS.guardada && !d.itens.length && d.erros.length) { DADOS.guardada = false; DADOS.erros = d.erros; desenhar(); return; }
     DADOS = d; desenhar();
-    if (!d.erros.length) { try { localStorage.setItem(chave, JSON.stringify({quando: Date.now(), d})); } catch (e) {} }
+    if (d.itens.length) { try { localStorage.setItem(chave, JSON.stringify({quando: Date.now(), d})); } catch (e) {} }  // guarda mesmo se faltou alguma parte
   } catch (e) {
     if (meu !== pedido) return;
     if (DADOS && DADOS.guardada) { DADOS.guardada = false; DADOS.erros = [e.message]; desenhar(); }
@@ -2440,10 +2457,11 @@ $("#f").addEventListener("submit", (e) => {
   }
   // um estado só: se faltou alguma parte (PNCP pediu para esperar), "Buscar" tenta de novo
   // (as modalidades que vieram certas ficam guardadas por 2 h, então só busca o que faltou)
-  if (DADOS.uf !== "BR" && DADOS.uf !== "MEUS" && !DADOS.guardada && DADOS.erros && DADOS.erros.length) return buscar();
+  if (DADOS.uf !== "BR" && DADOS.uf !== "MEUS" && !DADOS.guardada && DADOS.erros && DADOS.erros.length) return buscar(true);
   MOSTRAR = 40; desenhar();
 });
 $("#uf").addEventListener("change", () => { VER_SALVAS = false; buscar(); });
+$("#res").addEventListener("click", (ev) => { if (ev.target.id === "atu-agora") { ev.target.disabled = true; buscar(true); } });
 $("#tema").addEventListener("click", () => {
   const claro = document.documentElement.getAttribute("data-theme") !== "light";
   if (claro) document.documentElement.setAttribute("data-theme", "light"); else document.documentElement.removeAttribute("data-theme");
