@@ -1675,7 +1675,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .dc{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:14px;padding:14px 16px;display:grid;gap:10px;align-content:start;transition:opacity .2s}
 .dc.ok{border-left-color:var(--good)}.dc.aviso{border-left-color:var(--gold)}.dc.venc{border-left-color:var(--bad)}.dc.falta{border-style:dashed;border-left-style:solid}
-.dc.ocupado{opacity:.5;pointer-events:none}.dc.ocupado:has(.lendo){opacity:1}.dc .lendo{opacity:.85}.dc .lendo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite}.dc.pisca .val{outline:2px solid var(--gold);outline-offset:2px}
+.dc.ocupado{opacity:.5;pointer-events:none}.dc.ocupado:has(.lendo){opacity:1}.dc .lendo{opacity:.85}.dc .lendo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite}
 .dc-top{display:flex;gap:12px;align-items:flex-start}.dc-ico{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--font);background:var(--surf2);color:var(--muted)}
 .dc.ok .dc-ico{background:var(--good-bg,rgba(34,197,94,.12));color:var(--good)}.dc.venc .dc-ico{background:var(--bad-bg);color:var(--bad)}.dc.aviso .dc-ico{background:var(--gold-soft);color:var(--gold)}
 .dc-tit{flex:1;min-width:0}.dc-tit b{display:block;font-size:14.5px;color:var(--ink)}.dc-tit small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
@@ -3265,8 +3265,7 @@ async function paginaDocumentos() {
   const tam = (b) => b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
   function situ(t, d) {
     if (!d) return {c: "falta", txt: "Falta enviar"};
-    if (!t.validade) return {c: "ok", txt: "Guardado"};
-    if (!d.validade) return {c: "aviso", txt: "Informe a validade"};
+    if (!t.validade || !d.validade) return {c: "ok", txt: "Guardado"};  // sem validade no documento: fica só guardado
     const n = Math.round((dt(d.validade) - dt(D.hoje)) / dia);
     if (n < 0) return {c: "venc", txt: `Vencida há ${-n} dia${n === -1 ? "" : "s"}`};
     if (n === 0) return {c: "venc", txt: "Vence hoje"};
@@ -3401,10 +3400,6 @@ async function paginaDocumentos() {
         try { validade = await Promise.race([lerValidade(f), new Promise((_, n) => setTimeout(n, 60000))]); } catch (e) {}
       }
       const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade}, ida.cx);
-      if (ok && t && t.validade && !validade) setTimeout(() => {
-        const c = alvo.querySelector(`.dc[data-tipo="${ida.tipo}"] .val`); if (!c) return;
-        c.focus(); c.closest(".dc").classList.add("pisca");
-      }, 50);
     };
     fr.readAsDataURL(f);
   });
