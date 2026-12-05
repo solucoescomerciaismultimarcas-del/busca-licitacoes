@@ -3967,7 +3967,7 @@ def email_boas_vindas(u):
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {BORDA}">
 <tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=5" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{AZ}"></td></tr>
 <tr><td style="padding:14px 28px 0">
-  <h1 style="margin:0 0 10px;font:bold 25px/1.25 Arial,sans-serif;color:{NAVY}">Boas-vindas{', ' + nome if nome else ''}! 🎯</h1>
+  <h1 style="margin:0 0 10px;font:bold 25px/1.25 Arial,sans-serif;color:{NAVY}">Boas-vindas{', ' + nome if nome else ''}!</h1>
   <p style="margin:0;font:16px/1.55 Arial,sans-serif;color:#24324a">Sua conta está pronta. A partir de agora, as licitações da sua área chegam até você, sem precisar procurar portal por portal.</p>
 </td></tr>
 <tr><td style="padding:20px 28px 0">
