@@ -1367,6 +1367,7 @@ aside summary::-webkit-details-marker{display:none}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
 .conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
+.av.foto{background:#fff;overflow:hidden;padding:0}.av.foto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .conta .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);letter-spacing:.02em;flex:none}
 .acoes button.salvar{color:var(--ink)}
 .acoes button.salvar.on{background:var(--gold);border-color:var(--gold);color:#241a00}
@@ -3495,6 +3496,53 @@ def conta_buscar(email, fresco=False):
     return u
 
 
+# ===== Foto ou logo da conta (tabela "fotos" no Supabase: email, img em base64 JPEG de 160x160)
+_fotos = {}
+
+
+def foto_de(email):
+    """Devolve a foto (bytes JPEG) da conta, ou None. Guarda 10 minutos na memória."""
+    email = str(email or "").lower()
+    c = _fotos.get(email)
+    if c and time.time() - c[0] < 600:
+        return c[1]
+    img = None
+    try:
+        r = _sb("GET", "fotos?email=eq." + urllib.parse.quote(email) + "&select=img")
+        img = base64.b64decode(r[0]["img"]) if r else None
+    except Exception:
+        img = c[1] if c else None  # banco fora do ar ou tabela ainda não criada
+    _fotos[email] = (time.time(), img)
+    return img
+
+
+def foto_salvar(email, data_url):
+    email = str(email or "").lower()
+    pre = "data:image/jpeg;base64,"
+    if not str(data_url or "").startswith(pre) or len(data_url) > 90000:
+        raise ValueError("Imagem inválida ou grande demais.")
+    b = base64.b64decode(data_url[len(pre):], validate=True)
+    if b[:3] != b"\xff\xd8\xff":
+        raise ValueError("Imagem inválida.")
+    _sb("POST", "fotos?on_conflict=email", {"email": email, "img": data_url[len(pre):]}, "resolution=merge-duplicates,return=minimal")
+    _fotos[email] = (time.time(), b)
+
+
+def foto_apagar(email):
+    email = str(email or "").lower()
+    _sb("DELETE", "fotos?email=eq." + urllib.parse.quote(email), None, "return=minimal")
+    _fotos[email] = (time.time(), None)
+
+
+def _avatar(email, ini):
+    """Bolinha da conta: a foto, se tiver; senão as iniciais."""
+    from html import escape
+    f = foto_de(email) if _sb_ligado() else None
+    if f:
+        return f'<span class="av foto"><img src="/foto?v={hashlib.md5(f).hexdigest()[:8]}" alt=""></span>'
+    return f'<span class="av">{escape(ini)}</span>'
+
+
 def contas_listar():
     return _sb("GET", "usuarios?select=*&order=criado.desc")
 
@@ -3666,7 +3714,31 @@ def pagina_minha_conta(u, aviso=""):
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", _data_br(st["fim"])))
+    nome = (u.get("nome") or "").strip() or "Minha conta"
+    tem_foto = bool(foto_de(u.get("email")))
+    foto = f"""<div class="ft">{_avatar(u.get("email"), "".join(w[0] for w in nome.split()[:2]).upper()).replace('class="av', 'id="ft-av" class="av')}
+<div><b>Foto ou logo da empresa</b><small>Aparece no lugar das suas iniciais.</small>
+<span class="ft-bts"><label class="ft-bt">{'Trocar imagem' if tem_foto else 'Colocar foto ou logo'}<input type="file" id="ft-arq" accept="image/*" hidden></label>
+<button type="button" class="ft-bt sec" id="ft-tira"{'' if tem_foto else ' hidden'}>Remover</button></span><small id="ft-msg" class="ft-msg"></small></div></div>
+<style>.ft{{display:flex;gap:14px;align-items:center;margin:4px 0 16px;padding:12px 14px;border:1px solid var(--borda,#24324a);border-radius:12px}}
+.ft .av{{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(56,189,248,.15);color:#38bdf8;font:800 20px Inter,system-ui,sans-serif}}
+.ft .av.foto{{background:#fff}}.ft .av img{{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}}
+.ft b{{display:block;font-size:14.5px}}.ft small{{display:block;font-size:12.5px;opacity:.75;margin-top:2px}}
+.ft-bts{{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}}.ft-bt{{display:inline-block;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:8px;background:#38bdf8;color:#0b1220;border:0;margin:0;width:auto}}
+.ft-bt.sec{{background:transparent;color:inherit;border:1px solid rgba(148,163,184,.4)}}.ft-msg{{min-height:1em}}</style>
+<script>(function(){{
+const arq=document.getElementById("ft-arq"),msg=document.getElementById("ft-msg"),tira=document.getElementById("ft-tira");
+async function enviar(d){{msg.textContent="Salvando…";try{{const r=await fetch("/api/foto",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify(d)}});const j=await r.json();if(!r.ok)throw new Error(j.erro||"erro");msg.textContent="Pronto!";location.reload();}}catch(e){{msg.textContent=e.message;}}}}
+arq.addEventListener("change",()=>{{const f=arq.files[0];if(!f)return;if(f.size>15e6){{msg.textContent="Imagem grande demais (máximo 15 MB).";return;}}
+const im=new Image();im.onload=()=>{{const T=160,c=document.createElement("canvas");c.width=c.height=T;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,T,T);
+const r=im.width/im.height,logo=r>1.3||r<0.77;  // foto: preenche o círculo; logo comprida: cabe inteira, com margem
+let w,h;if(logo){{const m=T*0.8;if(r>1){{w=m;h=m/r;}}else{{h=m;w=m*r;}}}}else{{if(r>1){{h=T;w=T*r;}}else{{w=T;h=T/r;}}}}
+x.drawImage(im,(T-w)/2,(T-h)/2,w,h);URL.revokeObjectURL(im.src);enviar({{img:c.toDataURL("image/jpeg",0.85)}});}};
+im.onerror=()=>{{msg.textContent="Não consegui abrir essa imagem. Use JPG ou PNG.";}};im.src=URL.createObjectURL(f);}});
+tira.addEventListener("click",()=>{{if(confirm("Remover a imagem e voltar para as iniciais?"))enviar({{apagar:true}});}});
+}})();</script>"""
     corpo = f"""<h2>Minha conta</h2><p class="sub">Olá, {e((u.get('nome') or '').split(' ')[0])}! Aqui ficam os dados da sua assinatura.</p>
+{foto}
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
 {f'<div class="erro"><b>{e(st["texto"])}.</b> Assine para voltar a usar o NaMiraPregão.</div>' if st["bloqueado"] else ''}
 {''.join(f'<div class="lin"><span>{a}</span><b>{b if a == "Situação" else e(str(b))}</b></div>' for a, b in linhas)}
@@ -4611,6 +4683,22 @@ class Handler(BaseHTTPRequestHandler):
         if caminho in ("/criar-conta", "/admin", "/assinar", "/esqueci", "/nova-senha"):
             if _tratar_contas(self):
                 return
+        if caminho == "/api/foto":
+            if _barrar_sem_senha(self, caminho):
+                return
+            email = (_conta(self) or {}).get("email")
+            try:
+                tam = min(int(self.headers.get("Content-Length") or 0), 100000)
+                d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
+                if not email or not _sb_ligado():
+                    raise ValueError("Entre na sua conta para trocar a foto.")
+                foto_apagar(email) if d.get("apagar") else foto_salvar(email, d.get("img"))
+                return self._send(200, '{"ok": true}', "application/json; charset=utf-8")
+            except ValueError as ex:
+                return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as ex:
+                print("foto:", erro_txt(ex))
+                return self._send(500, json.dumps({"erro": "Não consegui salvar a imagem agora. Tente de novo em instantes."}, ensure_ascii=False), "application/json; charset=utf-8")
         if caminho == "/api/suporte":
             if _barrar_sem_senha(self, caminho):
                 return
@@ -4652,6 +4740,17 @@ class Handler(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html") and not u.query and _senha_site() and not _conta(self):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
+            return
+        if u.path == "/foto":  # foto ou logo de quem está logado
+            f = foto_de((_conta(self) or {}).get("email")) if _sb_ligado() else None
+            if not f:
+                return self._send(404, "sem foto", "text/plain; charset=utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(f)))
+            self.send_header("Cache-Control", "private, max-age=86400")
+            self.end_headers()
+            self.wfile.write(f)
             return
         if u.path == "/score":  # botão Score: leva ao NaMiraScore com um passe de 2 minutos (os dois sites estão em endereços diferentes)
             cnpj = re.sub(r"\D", "", (urllib.parse.parse_qs(u.query).get("cnpj") or [""])[0])[:14]
@@ -4755,14 +4854,15 @@ class Handler(BaseHTTPRequestHandler):
                 from html import escape
                 c = _conta(self) or {}
                 nome = (c.get("nome") or "").strip() or "Minha conta"
-                ini = escape("".join(w[0] for w in nome.split()[:2]).upper())
-                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta"><span class="av">{ini}</span><b>{escape(nome)}</b></a>'
+                ini = "".join(w[0] for w in nome.split()[:2]).upper()
+                av = _avatar(c.get("email"), ini)
+                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a href="/atendimento" title="NaMiraChat">NaMiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
                 if _sb_ligado():
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
-                pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta"><span class="av">{ini}</span><b>{escape(nome)}</b></a>'
+                pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>NaMiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
