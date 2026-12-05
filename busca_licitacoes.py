@@ -9,6 +9,7 @@ Etapa 1 (agora): diagnóstico para descobrir como o PNCP informa o portal de ori
 Como rodar:  python3 busca_licitacoes.py   (no Render: Start Command = python busca_licitacoes.py)
 Não precisa instalar nada além do Python 3.8+.
 """
+import io
 import json
 import os
 import re
@@ -17,6 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from collections import Counter
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1170,6 +1172,9 @@ def tarefa_email(forcar=False):
                 assunto = f"NaMiraPregão: {nn} nova{'s' if nn != 1 else ''} · {nu} encerrando em 2 dias ({', '.join(ufs)})"
                 enviar_email(assunto, _html_email(novas, urgentes, ufs, portais, palavras))
             if _sb_ligado():
+                venc = _docs_vencendo(dona)
+                if venc:
+                    email_docs_vencendo({"email": os.environ.get("ALERTA_EMAIL", "") or dona, "nome": os.environ.get("SITE_NOME", "")}, venc)
                 _marcar_enviado(dona)
             enviados += 1
         # 2) cada assinante em dia, com alertas ligados
@@ -1182,6 +1187,10 @@ def tarefa_email(forcar=False):
                         aviso = _teste_acaba_em_2_dias(u)
                         if aviso:  # uma vez só: o dia certo + a marca de "já enviado hoje"
                             email_teste_acabando(u)
+                        venc = _docs_vencendo(u["email"])
+                        if venc:
+                            email_docs_vencendo(u, venc)
+                            aviso = True
                         al = [x for x in alertas_listar(u["email"]) if x.get("ligado")]
                         if al:
                             _resumo_alertas(u["email"], al)
@@ -1659,6 +1668,28 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .quad .urg{color:var(--bad)}
 .quad small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .pg .acoes{border-top:0;padding-top:0}
+.dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
+.dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:600 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line)}
+.dc-grupo h3{margin:6px 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.dc{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:14px;padding:14px 16px;display:grid;gap:10px;align-content:start;transition:opacity .2s}
+.dc.ok{border-left-color:var(--good)}.dc.aviso{border-left-color:var(--gold)}.dc.venc{border-left-color:var(--bad)}.dc.falta{border-style:dashed;border-left-style:solid}
+.dc.carregando{opacity:.5;pointer-events:none}.dc.pisca .val{outline:2px solid var(--gold);outline-offset:2px}
+.dc-top{display:flex;gap:12px;align-items:flex-start}.dc-ico{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--font);background:var(--surf2);color:var(--muted)}
+.dc.ok .dc-ico{background:var(--good-bg,rgba(34,197,94,.12));color:var(--good)}.dc.venc .dc-ico{background:var(--bad-bg);color:var(--bad)}.dc.aviso .dc-ico{background:var(--gold-soft);color:var(--gold)}
+.dc-tit{flex:1;min-width:0}.dc-tit b{display:block;font-size:14.5px;color:var(--ink)}.dc-tit small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+.dc-st{flex:none;font:700 11.5px var(--font);padding:4px 9px;border-radius:999px;background:var(--surf2);color:var(--muted);white-space:nowrap}
+.dc.ok .dc-st{color:var(--good)}.dc.aviso .dc-st{color:var(--gold);background:var(--gold-soft)}.dc.venc .dc-st{color:var(--bad);background:var(--bad-bg)}
+.dc-arq{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dc-arq span{color:var(--dim)}
+.dc-val{display:flex;align-items:center;gap:10px;font:600 13px var(--font);color:var(--muted)}.dc-val input{font:600 13.5px var(--font);padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);color-scheme:dark}
+:root[data-theme="light"] .dc-val input{color-scheme:light}
+.dc-bts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dc-bt{font:700 13px var(--font);padding:8px 12px;border-radius:9px;border:0;background:var(--accent);color:#06121f;cursor:pointer;text-decoration:none}
+.dc-bt.sec{background:transparent;color:var(--muted);border:1px solid var(--line2)}.dc-bt.sec:hover{color:var(--ink)}.dc-bt.tira:hover{color:var(--bad);border-color:var(--bad)}
+.dc-link{margin-left:auto;font:600 12.5px var(--font);color:var(--accent);text-decoration:none}.dc-link:hover{text-decoration:underline}
+.dc-mais{min-height:96px;border:1.5px dashed var(--line2);border-radius:14px;background:transparent;color:var(--accent);font:700 14px var(--font);cursor:pointer;display:grid;place-content:center;gap:4px}
+.dc-mais small{color:var(--dim);font-weight:500;font-size:12.5px}.dc-mais:hover{background:var(--surf)}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
 /* NaMiraRobô */
 .rb-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -1725,6 +1756,7 @@ footer{font-size:12px;color:var(--dim)}
     <button type="button" class="aba" id="aba-op" aria-pressed="false" title="Licitações que você salvou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Oportunidades <b id="n-salvas">0</b></button>
     <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do Pregoeiro e disputas ao vivo (abre em janela separada)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens do Pregoeiro <b class="nmsg" id="n-msg" hidden>0</b></a>
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
+    <a class="aba" id="aba-docs" href="/documentos" title="Contrato social, certidões e atestados, com aviso de vencimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M8.5 13.5l2.2 2.2 4.8-4.8"/></svg>Documentos</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="NaMiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>NaMiraScore</a>
     <a class="aba" id="aba-robo" href="/robo" hidden title="NaMiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>NaMiraRobô</a>
@@ -3217,6 +3249,103 @@ async function paginaRobo() {
   setInterval(() => { if (!alvo.contains(document.activeElement) || document.activeElement.type === "checkbox" || document.activeElement.tagName === "BUTTON") atualizar(); }, 2000);
 }
 
+async function paginaDocumentos() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Meus Documentos · NaMiraPregão";
+  const aba = $("#aba-docs"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  let D = {docs: [], tipos: [], hoje: ""}, envio = null;
+  const dia = 86400000, dt = (iso) => new Date(iso + "T12:00:00");
+  const dbr = (iso) => iso ? dt(iso).toLocaleDateString("pt-BR") : "";
+  const tam = (b) => b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  function situ(t, d) {
+    if (!d) return {c: "falta", txt: "Falta enviar"};
+    if (!t.validade) return {c: "ok", txt: "Guardado"};
+    if (!d.validade) return {c: "aviso", txt: "Informe a validade"};
+    const n = Math.round((dt(d.validade) - dt(D.hoje)) / dia);
+    if (n < 0) return {c: "venc", txt: `Vencida há ${-n} dia${n === -1 ? "" : "s"}`};
+    if (n === 0) return {c: "venc", txt: "Vence hoje"};
+    if (n <= 15) return {c: "aviso", txt: `Vence em ${n} dia${n === 1 ? "" : "s"}`};
+    return {c: "ok", txt: `Em dia · vence ${dbr(d.validade)}`};
+  }
+  function cartao(t, d, extra) {
+    const st = situ(t, d);
+    return `<div class="dc ${st.c}" data-tipo="${esc(t.id)}" ${d ? `data-id="${d.id}"` : ""}>
+      <div class="dc-top"><span class="dc-ico">${d ? (/\.pdf$/i.test(d.arquivo) ? "PDF" : "IMG") : "+"}</span>
+        <div class="dc-tit"><b>${esc(d && extra ? d.titulo : t.titulo)}</b><small>${esc(t.dica || "")}</small></div>
+        <span class="dc-st">${esc(st.txt)}</span></div>
+      ${d ? `<div class="dc-arq">📎 ${esc(d.arquivo)} <span>· ${tam(d.tamanho || 0)} · enviado em ${new Date(d.criado).toLocaleDateString("pt-BR")}</span></div>` : ""}
+      ${d && t.validade ? `<label class="dc-val">Validade <input type="date" class="val" value="${esc((d.validade || "").slice(0, 10))}"></label>` : ""}
+      <div class="dc-bts">
+        ${d ? `<a class="dc-bt" href="/api/docs/baixar?id=${d.id}">⬇ Baixar</a><button type="button" class="dc-bt sec troca">Trocar</button><button type="button" class="dc-bt sec tira">Remover</button>`
+            : `<button type="button" class="dc-bt envia">⬆ Enviar arquivo</button>`}
+        ${t.link ? `<a class="dc-link" href="${esc(t.link)}" target="_blank" rel="noopener">Emitir no site oficial ↗</a>` : ""}
+      </div></div>`;
+  }
+  function desenhar() {
+    const porTipo = {}; D.docs.forEach((d) => (porTipo[d.tipo] = porTipo[d.tipo] || []).push(d));
+    const conta = {ok: 0, aviso: 0, venc: 0, falta: 0};
+    D.tipos.forEach((t) => { (porTipo[t.id] || [null]).forEach((d) => conta[situ(t, d).c]++); });
+    (porTipo.outro || []).forEach(() => conta.ok++);
+    const grupos = [...new Set(D.tipos.map((t) => t.grupo))];
+    alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+      <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Documentos</h2>
+      <p class="g-nota" style="margin:6px 0 0">Tudo o que o pregoeiro pode pedir, num lugar só. Avisamos por e-mail 7 dias antes de uma certidão vencer.</p></div>
+      ${D.docs.length ? `<a class="dc-zip" href="/api/docs/zip">⬇ Baixar todos (.zip)</a>` : ""}</div>
+      <div class="dc-res"><span class="ok">🟢 ${conta.ok} em dia</span><span class="aviso">🟡 ${conta.aviso} atenção</span><span class="venc">🔴 ${conta.venc} vencida${conta.venc === 1 ? "" : "s"}</span><span class="falta">⚪ ${conta.falta} faltando</span></div>
+      ${grupos.map((g) => `<section class="dc-grupo"><h3>${esc(g)}</h3><div class="dc-grade">
+        ${D.tipos.filter((t) => t.grupo === g).map((t) => (porTipo[t.id] || [null]).map((d) => cartao(t, d)).join("")
+          + (t.id === "atestado" && porTipo.atestado ? `<button type="button" class="dc-mais" data-tipo="atestado">+ Adicionar outro atestado</button>` : "")).join("")}
+      </div></section>`).join("")}
+      <section class="dc-grupo"><h3>Outros documentos</h3><div class="dc-grade">
+        ${(porTipo.outro || []).map((d) => cartao({id: "outro", titulo: d.titulo, dica: "", validade: false}, d, true)).join("")}
+        <button type="button" class="dc-mais" data-tipo="outro">+ Adicionar outro documento<small>Declarações, procuração, alvará…</small></button>
+      </div></section>
+      <p class="g-nota">Seus documentos ficam guardados com segurança e só você tem acesso. Arquivos em PDF, JPG ou PNG, até 10 MB.</p>
+      <input type="file" id="dc-arq" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>`;
+  }
+  async function carregar() {
+    try { const r = await fetch("/api/docs"); const j = await r.json(); if (!r.ok) throw new Error(j.erro); D = j; desenhar(); }
+    catch (e) { alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div class="aviso">${esc(e.message || "Não consegui abrir seus documentos.")}</div>`; }
+  }
+  async function mandar(url, corpo, cx) {
+    if (cx) cx.classList.add("carregando");
+    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { if (cx) cx.classList.remove("carregando"); alert(j.erro || "Não deu certo. Tente de novo."); return false; }
+    await carregar(); return true;
+  }
+  alvo.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const cx = b.closest(".dc"), tipo = b.dataset.tipo || (cx && cx.dataset.tipo);
+    if (b.classList.contains("tira")) { if (confirm("Remover este documento?")) mandar("/api/docs/apagar", {id: cx.dataset.id}, cx); return; }
+    if (b.classList.contains("envia") || b.classList.contains("troca") || b.classList.contains("dc-mais")) {
+      let titulo = "";
+      if (tipo === "outro") { titulo = prompt("Nome do documento (ex.: Alvará de funcionamento):", ""); if (!titulo) return; }
+      envio = {tipo, titulo, cx}; const a = $("#dc-arq"); a.value = ""; a.click();
+    }
+  });
+  alvo.addEventListener("change", (ev) => {
+    const el = ev.target;
+    if (el.classList.contains("val")) { const cx = el.closest(".dc"); mandar("/api/docs/validade", {id: cx.dataset.id, validade: el.value}, cx); return; }
+    if (el.id !== "dc-arq" || !el.files[0] || !envio) return;
+    const f = el.files[0], ida = envio; envio = null;
+    if (f.size > 10 * 1048576) { alert("O arquivo precisa ter até 10 MB."); return; }
+    const t = D.tipos.find((x) => x.id === ida.tipo);
+    const fr = new FileReader();
+    fr.onload = async () => {
+      const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1]}, ida.cx);
+      if (ok && t && t.validade) setTimeout(() => { const c = alvo.querySelector(`.dc[data-tipo="${ida.tipo}"] .val`); if (c) { c.focus(); c.closest(".dc").classList.add("pisca"); } }, 50);
+    };
+    fr.readAsDataURL(f);
+  });
+  await carregar();
+}
+
 if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaLicitacao(qs.get("id"));
 } else if (location.pathname === "/gastos") {
@@ -3229,6 +3358,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaAtendimento();
 } else if (location.pathname === "/robo") {
   paginaRobo();
+} else if (location.pathname === "/documentos") {
+  paginaDocumentos();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -3543,6 +3674,107 @@ def _avatar(email, ini):
     if f:
         return f'<span class="av foto"><img src="/foto?v={hashlib.md5(f).hexdigest()[:8]}" alt=""></span>'
     return f'<span class="av">{escape(ini)}</span>'
+
+
+# ===== Meus Documentos: arquivos de habilitação de cada empresa (Supabase Storage, pasta privada "documentos")
+# Tabela "documentos": id, email, tipo, titulo, arquivo, tamanho, validade (data), caminho, criado.
+DOC_TIPOS = [  # (id, título, grupo, tem validade, link para emitir, dica)
+    ("contrato", "Contrato Social ou CCMEI", "Empresa", False, "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor/servicos-para-mei/emissao-de-comprovante-ccmei", "MEI: o CCMEI sai no Portal do Empreendedor"),
+    ("cnpj", "Cartão CNPJ", "Empresa", False, "https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp", "Comprovante de inscrição na Receita"),
+    ("socio", "Documento do sócio (RG ou CNH)", "Empresa", False, "", "Do responsável pela empresa"),
+    ("federal", "Certidão Federal (Receita e PGFN)", "Certidões", True, "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir", "Vale 180 dias"),
+    ("fgts", "Certidão do FGTS (CRF)", "Certidões", True, "https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf", "Vale 30 dias"),
+    ("trabalhista", "Certidão Trabalhista (CNDT)", "Certidões", True, "https://cndt-certidao.tst.jus.br/inicio.faces", "Vale 180 dias"),
+    ("estadual", "Certidão Estadual", "Certidões", True, "", "No site da Secretaria da Fazenda do seu estado"),
+    ("municipal", "Certidão Municipal", "Certidões", True, "", "No site da prefeitura da sua cidade"),
+    ("falencia", "Certidão de Falência e Recuperação Judicial", "Certidões", True, "", "No site do Tribunal de Justiça do seu estado"),
+    ("balanco", "Balanço Patrimonial", "Qualificação", False, "", "Do último exercício, assinado pelo contador"),
+    ("atestado", "Atestado de Capacidade Técnica", "Qualificação", False, "", "Pode guardar vários"),
+]
+DOC_VARIOS = ("atestado", "outro")  # podem ter mais de um arquivo
+DOC_MAX = 10 * 1024 * 1024
+_DOC_BUCKET = "documentos"
+
+
+def _st(metodo, caminho, dados=None, ctype=None):
+    """Supabase Storage (pasta privada): envia, baixa ou apaga um arquivo."""
+    base = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    chave = os.environ.get("SUPABASE_KEY", "").strip()
+    cab = {"apikey": chave}
+    if chave.startswith("eyJ"):
+        cab["Authorization"] = "Bearer " + chave
+    if ctype:
+        cab["Content-Type"] = ctype
+    if metodo == "POST":
+        cab["x-upsert"] = "true"
+    req = urllib.request.Request(f"{base}/storage/v1/object/{_DOC_BUCKET}/{urllib.parse.quote(caminho)}", data=dados, headers=cab, method=metodo)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def docs_listar(email):
+    return _sb("GET", "documentos?email=eq." + urllib.parse.quote(str(email).lower()) + "&select=id,tipo,titulo,arquivo,tamanho,validade,criado&order=criado.asc") or []
+
+
+def _doc_um(email, did):
+    r = _sb("GET", "documentos?email=eq." + urllib.parse.quote(str(email).lower()) + "&id=eq." + str(int(did)) + "&select=*")
+    if not r:
+        raise ValueError("Documento não encontrado.")
+    return r[0]
+
+
+def doc_salvar(email, d):
+    email = str(email).lower()
+    tipo = str(d.get("tipo") or "")
+    tipos = {t[0]: t for t in DOC_TIPOS}
+    if tipo not in tipos and tipo != "outro":
+        raise ValueError("Tipo de documento inválido.")
+    titulo = tipos[tipo][1] if tipo in tipos else (str(d.get("titulo") or "").strip()[:80] or "Outro documento")
+    nome = re.sub(r"[^\w.\- ]", "_", str(d.get("nome") or "arquivo"))[-80:] or "arquivo"
+    ext = nome.rsplit(".", 1)[-1].lower() if "." in nome else ""
+    ctype = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"}.get(ext)
+    if not ctype:
+        raise ValueError("Envie o documento em PDF, JPG ou PNG.")
+    dados = base64.b64decode(str(d.get("dados") or ""), validate=True)
+    if not dados or len(dados) > DOC_MAX:
+        raise ValueError("O arquivo precisa ter até 10 MB.")
+    validade = str(d.get("validade") or "")[:10]
+    validade = validade if re.match(r"^\d{4}-\d{2}-\d{2}$", validade) else None
+    pasta = hashlib.sha256(email.encode()).hexdigest()[:20]
+    caminho = f"{pasta}/{secrets.token_hex(8)}.{ext}"
+    _st("POST", caminho, dados, ctype)
+    antigos = [] if tipo in DOC_VARIOS else _sb("GET", "documentos?email=eq." + urllib.parse.quote(email) + "&tipo=eq." + tipo + "&select=id,caminho,validade") or []
+    _sb("POST", "documentos", {"email": email, "tipo": tipo, "titulo": titulo, "arquivo": nome, "tamanho": len(dados), "validade": validade, "caminho": caminho}, "return=minimal")
+    for a in antigos:  # troca: apaga o arquivo antigo
+        try:
+            _st("DELETE", a["caminho"])
+        except Exception:
+            pass
+        _sb("DELETE", "documentos?id=eq." + str(a["id"]), None, "return=minimal")
+
+
+def doc_validade(email, did, validade):
+    _doc_um(email, did)
+    validade = str(validade or "")[:10]
+    _sb("PATCH", "documentos?id=eq." + str(int(did)), {"validade": validade if re.match(r"^\d{4}-\d{2}-\d{2}$", validade) else None}, "return=minimal")
+
+
+def doc_apagar(email, did):
+    d = _doc_um(email, did)
+    try:
+        _st("DELETE", d["caminho"])
+    except Exception:
+        pass
+    _sb("DELETE", "documentos?id=eq." + str(int(did)), None, "return=minimal")
+
+
+def _docs_vencendo(email, dias=7):
+    """Certidões que vencem daqui a exatamente `dias` dias (horário de Brasília)."""
+    alvo = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 3600 + dias * 86400))
+    try:
+        return [d for d in docs_listar(email) if str(d.get("validade") or "")[:10] == alvo]
+    except Exception:
+        return []
 
 
 def contas_listar():
@@ -4145,6 +4377,21 @@ def email_pagamento(u, fim, valor):
     enviar_email("NaMiraPregão: pagamento confirmado ✓", html, u["email"])
 
 
+def email_docs_vencendo(u, docs):
+    """Certidões que vencem em 7 dias: lista e link para Meus Documentos."""
+    nome = _primeiro_nome(u)
+    from html import escape as e
+    lin = "".join(f'<tr><td style="padding:8px 0;border-bottom:1px solid {_EM["borda"]};font:15px Arial,sans-serif;color:{_EM["txt"]}">📄 <b>{e(d["titulo"])}</b></td>'
+                  f'<td style="padding:8px 0;border-bottom:1px solid {_EM["borda"]};font:bold 15px Arial,sans-serif;color:#c2410c;text-align:right;white-space:nowrap">vence {_data_br(_quando(d["validade"] + "T15:00:00Z"))}</td></tr>' for d in docs)
+    html = _em_casca("Certidão vencendo em 7 dias", [
+        _em_p(f"Olá{', ' + nome if nome else ''}! {'Esta certidão vence' if len(docs) == 1 else 'Estas certidões vencem'} daqui a <b>7 dias</b>. Renove antes para não ser inabilitado numa licitação.").replace("margin:0 0 14px", "margin:0"),
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{lin}</table>',
+        _em_botao("Abrir Meus Documentos", SITE_PUBLICO + "/documentos"),
+        _em_nota("Em <b>Meus Documentos</b>, cada certidão tem o link do site oficial para emitir a nova. Depois é só clicar em <b>Trocar</b> e enviar o arquivo novo.", tracejada=False),
+    ])
+    enviar_email(f"NaMiraPregão: {'certidão vence' if len(docs) == 1 else str(len(docs)) + ' certidões vencem'} em 7 dias", html, u["email"])
+
+
 def email_teste_acabando(u):
     """Dois dias antes do fim do teste grátis: convite para assinar (enviado pela tarefa diária, uma vez)."""
     nome = _primeiro_nome(u)
@@ -4431,6 +4678,7 @@ def pagina_privacidade():
         ("2. Quais dados coletamos", ["<b>Cadastro:</b> nome, e-mail, CNPJ e razão social da empresa (a razão social é preenchida automaticamente com dados públicos da Receita Federal) e sua senha, guardada de forma cifrada (nem nós conseguimos ler).",
                                       "<b>Login com Google:</b> se você entrar pelo Google, recebemos apenas seu nome e e-mail.",
                                       "<b>Uso do serviço:</b> os alertas que você cria (palavras, estados, categorias) e a data do último e-mail enviado.",
+                                      "<b>Meus Documentos e foto:</b> os arquivos que você enviar (contrato social, certidões, atestados e outros), com as datas de validade que você informar, e a foto ou logo da conta. Ficam numa área privada: só você acessa pelo site, e servem apenas para você guardar, baixar e receber o aviso de vencimento. Ao remover um documento, o arquivo é apagado.",
                                       "<b>Pagamento:</b> CPF ou CNPJ de cobrança e a situação da assinatura. Os dados de pagamento (cartão, Pix, boleto) ficam com o Asaas; não recebemos nem guardamos dados de cartão.",
                                       "<b>No seu navegador:</b> as licitações salvas em Oportunidades e as mensagens lidas pela extensão do Chrome ficam guardadas no seu próprio computador, não nos nossos servidores."]),
         ("3. Para que usamos", ["Criar e manter sua conta; mandar os alertas diários e os e-mails da conta (boas-vindas, troca de senha, pagamento); cobrar e controlar a assinatura; dar suporte; cumprir obrigações legais; e proteger o site contra fraudes e abusos.",
@@ -4696,6 +4944,33 @@ class Handler(BaseHTTPRequestHandler):
         if caminho in ("/criar-conta", "/admin", "/assinar", "/esqueci", "/nova-senha"):
             if _tratar_contas(self):
                 return
+        if caminho in ("/api/docs", "/api/docs/validade", "/api/docs/apagar"):
+            if _barrar_sem_senha(self, caminho):
+                return
+            email = (_conta(self) or {}).get("email")
+            try:
+                tam = int(self.headers.get("Content-Length") or 0)
+                if tam > DOC_MAX * 1.4 + 20000:
+                    raise ValueError("O arquivo precisa ter até 10 MB.")
+                d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
+                if not email or not _sb_ligado():
+                    raise ValueError("Entre na sua conta.")
+                if caminho == "/api/docs":
+                    doc_salvar(email, d)
+                elif caminho == "/api/docs/validade":
+                    doc_validade(email, d.get("id"), d.get("validade"))
+                else:
+                    doc_apagar(email, d.get("id"))
+                return self._send(200, '{"ok": true}', "application/json; charset=utf-8")
+            except ValueError as ex:
+                return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as ex:
+                det = erro_txt(ex)
+                sys.stderr.write("docs: " + det + "\n"); sys.stderr.flush()
+                msg = "Não consegui salvar agora. Tente de novo em instantes."
+                if (_conta(self) or {}).get("dona"):
+                    msg += " Motivo: " + det[:220]
+                return self._send(500, json.dumps({"erro": msg}, ensure_ascii=False), "application/json; charset=utf-8")
         if caminho == "/api/foto":
             if _barrar_sem_senha(self, caminho):
                 return
@@ -4758,6 +5033,44 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
+        if u.path.startswith("/api/docs"):  # Meus Documentos
+            email = (_conta(self) or {}).get("email")
+            if not email or not _sb_ligado():
+                return self._send(400, '{"erro": "Entre na sua conta."}', "application/json; charset=utf-8")
+            try:
+                if u.path == "/api/docs":
+                    return self._send(200, json.dumps({"docs": docs_listar(email), "tipos": [dict(zip(("id", "titulo", "grupo", "validade", "link", "dica"), t)) for t in DOC_TIPOS],
+                                                       "hoje": _hoje_br()}, ensure_ascii=False), "application/json; charset=utf-8")
+                if u.path == "/api/docs/baixar":
+                    d = _doc_um(email, (urllib.parse.parse_qs(u.query).get("id") or ["0"])[0])
+                    dados, nome = _st("GET", d["caminho"]), d["arquivo"]
+                elif u.path == "/api/docs/zip":
+                    buf, usados = io.BytesIO(), set()
+                    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                        for d in _sb("GET", "documentos?email=eq." + urllib.parse.quote(email.lower()) + "&select=*&order=criado.asc") or []:
+                            n = re.sub(r"[^\w.\- ]", "_", d["titulo"]) + "." + d["arquivo"].rsplit(".", 1)[-1]
+                            k = 2
+                            while n in usados:
+                                n = n.rsplit(".", 1)[0].rstrip(" 0123456789(") + f" ({k})." + n.rsplit(".", 1)[-1]; k += 1
+                            usados.add(n)
+                            z.writestr(n, _st("GET", d["caminho"]))
+                    dados, nome = buf.getvalue(), "documentos-habilitacao.zip"
+                else:
+                    return self._send(404, "não encontrado", "text/plain; charset=utf-8")
+                ext = nome.rsplit(".", 1)[-1].lower()
+                self.send_response(200)
+                self.send_header("Content-Type", {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "zip": "application/zip"}.get(ext, "application/octet-stream"))
+                self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(nome))
+                self.send_header("Content-Length", str(len(dados)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(dados)
+                return
+            except ValueError as ex:
+                return self._send(404, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as ex:
+                sys.stderr.write("docs: " + erro_txt(ex) + "\n"); sys.stderr.flush()
+                return self._send(500, json.dumps({"erro": "Não consegui abrir os documentos agora. Tente de novo em instantes."}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/foto":  # foto ou logo de quem está logado
             f = foto_de((_conta(self) or {}).get("email")) if _sb_ligado() else None
             if not f:
@@ -4865,7 +5178,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos"):
             pagina = PAGINA
             if _senha_site():
                 from html import escape
