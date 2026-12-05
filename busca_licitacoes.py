@@ -4704,8 +4704,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as ex:
                 return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as ex:
-                print("foto:", erro_txt(ex))
-                return self._send(500, json.dumps({"erro": "Não consegui salvar a imagem agora. Tente de novo em instantes."}, ensure_ascii=False), "application/json; charset=utf-8")
+                det = erro_txt(ex)
+                sys.stderr.write("foto: " + det + "\n"); sys.stderr.flush()
+                msg = "Não consegui salvar a imagem agora. Tente de novo em instantes."
+                if (_conta(self) or {}).get("dona"):  # só a dona vê o motivo técnico (sem chaves)
+                    msg += " Motivo: " + det[:220]
+                return self._send(500, json.dumps({"erro": msg}, ensure_ascii=False), "application/json; charset=utf-8")
         if caminho == "/api/suporte":
             if _barrar_sem_senha(self, caminho):
                 return
