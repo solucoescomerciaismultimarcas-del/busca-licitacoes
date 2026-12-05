@@ -25,6 +25,7 @@
         tipo = "disputa";
       }
       window.postMessage({ __sigaMsg: true, tipo, compra: m[1], item: m[2] || "", pagina: pag, dados }, "*");
+      vista(m[1], tipo === "mensagens" ? url : "");
       return;
     }
   }
@@ -82,16 +83,44 @@
   }, true);
   const f0 = window.fetch;
   window.fetch = async function (...a) {
+    try { const h = (a[1] || {}).headers, v = h && (h instanceof Headers ? h.get("Authorization") : h.Authorization || h.authorization); if (v && /^bearer\s/i.test(String(v))) aut = String(v); } catch (e) {}
     try { const req = a[0], ini = a[1] || {}; cab = ini.headers ? JSON.stringify(ini.headers instanceof Headers ? Object.fromEntries(ini.headers) : ini.headers).replace(/("[^"]*(auth|token|captcha|cookie)[^"]*"\s*:\s*")[^"]*/gi, "$1…") : ""; anotaEnvio(ini.method || (req && req.method), req && req.url ? req.url : req, ini.body); } catch (e) {}
     const r = await f0.apply(this, a);
     try { const ini = a[1] || {}, met = String(ini.method || (a[0] && a[0].method) || "GET").toUpperCase(); if (met !== "GET" && /comprasnet-disputa|lance/i.test(String(r.url))) r.clone().text().then((t) => window.postMessage({ __sigaMsg: true, tipo: "diag", url: "RESPOSTA " + r.status + " " + limpa(r.url), amostra: t.slice(0, 1500) }, "*")).catch(() => {}); } catch (e) {}
     try { const c = r.clone(); c.text().then((t) => avisar(c.url || a[0], t)).catch(() => {}); } catch (e) {}
     return r;
   };
+  // Mensagens do pregoeiro mesmo com o painel de mensagens FECHADO: a cada 20 s, se a própria página não pediu as mensagens,
+  // a extensão pede no lugar dela (mesmo endereço e mesmo login que a página usa; só leitura). A chave de login fica só aqui dentro da página.
+  let aut = "";
+  const compras = {};  // compra -> { visto, ultMsg, url }
+  function vista(compra, urlMsg) {
+    const c = compras[compra] || (compras[compra] = { visto: 0, ultMsg: 0, url: "" });
+    c.visto = Date.now();
+    if (urlMsg) { c.ultMsg = Date.now(); c.url = String(urlMsg).split("?")[0]; }
+  }
+  try { const q = new URLSearchParams(location.search).get("compra"); if (q && /^\d{10,20}$/.test(q)) vista(q, ""); } catch (e) {}
+  let pausaAte = 0;
+  setInterval(async () => {
+    if (!aut || Date.now() < pausaAte || !/\/seguro\//.test(location.pathname + document.referrer)) return;
+    for (const [compra, c] of Object.entries(compras)) {
+      if (Date.now() - c.visto > 3 * 3600e3 || Date.now() - c.ultMsg < 18e3) continue;
+      const url = c.url || location.origin + "/comprasnet-mensagem/api/v2/fornecedor/chat/" + compra;
+      c.ultMsg = Date.now();
+      try {
+        const r = await f0.call(window, url, { headers: { Authorization: aut, "Content-Type": "application/json" }, credentials: "include" });
+        if (r.status === 401 || r.status === 403) { aut = ""; continue; }  // login venceu: espera a página pegar um novo
+        if (r.status === 429) { pausaAte = Date.now() + 120e3; return; }
+        if (!r.ok) continue;
+        avisar(url, await r.text());
+        try { window.postMessage({ __sigaMsg: true, tipo: "diag", url: "BUSCA-SOZINHA " + url, amostra: "mensagens pedidas pela extensão (painel fechado)" }, "*"); } catch (e) {}
+      } catch (e) {}
+    }
+  }, 20000);
   const open0 = XMLHttpRequest.prototype.open, send0 = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, u) { this.__sigaUrl = u; this.__sigaMet = m; this.__sigaCab = []; return open0.apply(this, arguments); };
   const cab0 = XMLHttpRequest.prototype.setRequestHeader;
-  XMLHttpRequest.prototype.setRequestHeader = function (n, v) { try { (this.__sigaCab = this.__sigaCab || []).push(n + ": " + (/auth|token|captcha|cookie/i.test(n) ? "…" : v)); } catch (e) {} return cab0.apply(this, arguments); };
+  XMLHttpRequest.prototype.setRequestHeader = function (n, v) { try { if (/^authorization$/i.test(n) && /^bearer\s/i.test(String(v))) aut = String(v); } catch (e) {} try { (this.__sigaCab = this.__sigaCab || []).push(n + ": " + (/auth|token|captcha|cookie/i.test(n) ? "…" : v)); } catch (e) {} return cab0.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function (corpo) {
     try { cab = (this.__sigaCab || []).join(" | "); anotaEnvio(this.__sigaMet, this.__sigaUrl, corpo); } catch (e) {}
     this.addEventListener("load", () => { try { if (String(this.__sigaMet || "GET").toUpperCase() !== "GET" && /comprasnet-disputa|lance/i.test(String(this.__sigaUrl))) window.postMessage({ __sigaMsg: true, tipo: "diag", url: "RESPOSTA " + this.status + " " + limpa(this.__sigaUrl), amostra: String(this.responseText || "").slice(0, 1500) }, "*"); } catch (e) {} });
