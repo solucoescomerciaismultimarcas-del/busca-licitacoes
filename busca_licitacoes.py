@@ -1736,6 +1736,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .uso-cab{display:flex;gap:12px;align-items:flex-start}.uso-cab h3{margin:4px 0 3px;font-size:16px}.uso-cab p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
 .uso-vid video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
 .uso-mais{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.uso-mais>div{flex:1 1 300px}.uso-mais h3{margin:0 0 4px}.uso-mais p{margin:0}
+.tut-uma{margin:8px 0 6px;font-size:14px;color:var(--ink)}.tut-uma b{color:#F5B70A}:root[data-theme="light"] .tut-uma b{color:#B45309}
 .secao.tut-baixar,.secao.uso-mais{display:flex}.tut-bt{display:inline-block;justify-self:start;align-self:center;font-size:14px!important;padding:9px 18px!important;box-shadow:0 4px 12px rgba(59,130,246,.25)!important}
 .tut-passos.mini .tut-n{width:28px;height:28px;font-size:11.5px}
 .tut-copiar{font:600 11.5px var(--font);padding:3px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--accent);cursor:pointer;margin-left:4px}
@@ -3184,7 +3185,7 @@ async function paginaMensagens() {
     const r = await pedirExtensao({pedido: "dados"});
     if (!r) {
       alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão</h3>
-        <p class="txt">As mensagens do pregoeiro são lidas no seu navegador, enquanto a licitação está aberta no Compras.gov.br. Para isso, instale a extensão <b>NaMiraPregão – Mensagens do Pregoeiro</b> no Chrome e abra esta página de novo.</p></section>`;
+        <p class="txt">As mensagens do pregoeiro são lidas no seu navegador, enquanto a licitação está aberta no Compras.gov.br. Para isso, instale a extensão <b>NaMiraPregão</b> no Chrome e abra esta página de novo.</p><p class="txt">É <b>uma extensão só</b> para as Mensagens do pregoeiro e o MiraRobô: se já instalou para o robô, não precisa instalar de novo. <a href="/tutorial">Ver como instalar →</a></p></section>`;
       return false;
     }
     LIC = Object.values(r.compras || {}).map((c) => {
@@ -3470,7 +3471,7 @@ async function paginaRobo() {
   async function atualizar() {
     const [r, d] = await Promise.all([pedirExtensao({pedido: "robo"}), pedirExtensao({pedido: "dados"})]);
     if (!r || !d) {
-      alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão (versão 0.16 ou mais nova)</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p></section>`;
+      alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão (versão 0.16 ou mais nova)</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p><p class="txt">É <b>a mesma extensão</b> das Mensagens do pregoeiro: se já instalou, só atualize para a versão nova. <a href="/tutorial">Ver como instalar →</a></p></section>`;
       montado = ""; return;
     }
     ROBO = r.robo; ROBO.cfg = ROBO.cfg || {};
@@ -3569,6 +3570,7 @@ async function paginaTutorial() {
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Tutorial da extensão</h2>
     <p class="g-nota" style="margin:6px 0 0">A extensão do NaMiraPregão funciona no seu Chrome: lê as mensagens do pregoeiro e faz o MiraRobô dar os lances, na tela do Compras.gov.br que você já abriu.</p></div>
     <section class="secao tut-baixar"><div><h3>Extensão NaMiraPregão <span class="tut-ver">versão ${ver}</span></h3>
+      <p class="tut-uma">🧩 <b>Uma extensão só</b> para as <b>Mensagens do pregoeiro</b> e o <b>MiraRobô</b>. Instale uma vez e as duas já funcionam.</p>
       <p class="g-nota">${instalada ? "✅ A extensão já está instalada neste Chrome." : "A extensão ainda não está instalada neste Chrome."}</p></div>
       <a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v${ver}</a></section>
     <div class="tut-vids">${video("instalar", "Como instalar", "Do download até a extensão fixada no Chrome.")}${video("mensagens", "Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "MiraRobô", "Como configurar o piso e deixar o robô dar os lances.")}</div>
