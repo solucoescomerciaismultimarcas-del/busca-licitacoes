@@ -1818,6 +1818,10 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 
 .dc-mais{min-height:96px;border:1.5px dashed var(--line2);border-radius:14px;background:transparent;color:var(--accent);font:700 14px var(--font);cursor:pointer;display:grid;place-content:center;gap:4px}
 .dc-mais small{color:var(--dim);font-weight:500;font-size:12.5px}.dc-mais:hover{background:var(--surf)}
+.dc-grade{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}.dc{min-width:0}
+.dc-top{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:start}
+.dc-top .dc-ico{grid-row:1 / span 2}.dc-top .dc-st{grid-column:2;grid-row:1;justify-self:start;white-space:normal}.dc-top .dc-tit{grid-column:2;grid-row:2}
+.dc-arq{white-space:normal;overflow-wrap:anywhere;line-height:1.4}.dc-link{white-space:nowrap}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
 /* MiraRobô */
 .rb-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
