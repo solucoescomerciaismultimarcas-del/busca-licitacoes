@@ -90,6 +90,8 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.18;letter-spacing:-.015em;margin
 .valor{text-align:center;color:var(--ink);font-weight:700;font-size:16px;margin:28px 0 0}
 @media (max-width:900px){.grade.g4{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.grade.g4{grid-template-columns:1fr}.autor{flex-direction:column;gap:16px;padding:26px 22px}.chips span{font-size:14px;padding:8px 14px}}
+section.alt{background:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px) 0 0/40px 40px,#08182b;border-top:1px solid rgba(255,255,255,.035);border-bottom:1px solid rgba(255,255,255,.035)}
+section.alt+section.alt{border-top:0}
 /* como funciona */
 .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:p}
 .passo{position:relative;padding:26px 24px;border-radius:18px;background:linear-gradient(180deg,var(--surf),transparent);border:1px solid var(--line)}
@@ -150,7 +152,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   <div class="tela-luz"><div class="tela"><div class="barra"><i></i><i></i><i></i><span>namirapregao.com.br</span></div><img src="/lp-busca.jpg" alt="Tela de busca do NaMiraPregão mostrando licitações de material de escritório abertas no Distrito Federal" width="2040" height="1230"></div></div>
 </div></div>
 
-<section class="dor"><div class="c">
+<section class="dor alt"><div class="c">
   <div class="tit"><small>O problema</small><h2>Quanto tempo sua empresa perde procurando licitações?</h2><p>Quem vende para o governo conhece a rotina: abrir portal por portal, todo dia, com medo de deixar passar alguma coisa.</p></div>
   <div class="grade g4">
     <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></div><h3>Dezenas de portais</h3><p>Compras.gov.br, Licitações-e, Portal de Compras Públicas, sites de estados e prefeituras… cada um com sua busca e seu login.</p></div>
@@ -160,7 +162,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   </div>
 </div></section>
 
-<section class="fontes" style="padding-top:10px"><div class="c">
+<section class="fontes alt" style="padding-top:10px"><div class="c">
   <div class="tit" style="margin-bottom:26px"><small>Fontes</small><h2>Uma única busca, dezenas de fontes</h2><p>Tudo vem do PNCP, o portal oficial que reúne as compras públicas de todo o Brasil. Você vê de qual portal é cada licitação e filtra pelos que usa.</p></div>
   <div class="chips"><span>PNCP</span><span>Compras.gov.br</span><span>Portal de Compras Públicas</span><span>Licitações-e</span><span>Licitar Digital</span><span>Compras MG</span><span class="mais">e outros</span></div>
 </div></section>
@@ -184,7 +186,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   </div>
 </div></section>
 
-<section id="recursos"><div class="c">
+<section id="recursos" class="alt"><div class="c">
   <div class="tit"><small>Recursos</small><h2>Tudo o que você precisa para encontrar e acompanhar oportunidades</h2><p>Menos tempo procurando. Mais tempo disputando.</p></div>
   <div class="grade">
     <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>Encontre licitações em segundos</h3><p>Digite o que sua empresa vende e veja as licitações abertas, buscando também dentro dos itens. Filtre por estado, portal, modalidade e prazo.</p></div>
@@ -205,7 +207,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   <p><b>Foi desenvolvido por quem vive o processo na prática.</b></p></div>
 </div></div></section>
 
-<section><div class="c">
+<section class="alt"><div class="c">
   <div class="tit"><small>Como funciona</small><h2>Comece em 2 minutos</h2></div>
   <div class="passos">
     <div class="passo"><h3>Crie sua conta</h3><p>Com e-mail ou Google, usando CPF ou CNPJ. Os 7 primeiros dias são grátis, sem cartão.</p></div>
@@ -229,7 +231,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   <p class="obs">Pix, boleto ou cartão · Renovação automática · Cancele quando quiser em Minha conta</p>
 </div></section>
 
-<section style="padding-top:20px"><div class="c">
+<section class="alt"><div class="c">
   <div class="tit"><small>Dúvidas</small><h2>Perguntas frequentes</h2></div>
   <div class="faq">
     <details><summary>Preciso de cartão de crédito para testar?</summary><p>Não. Você cria a conta e usa tudo por 7 dias sem informar cartão. Só paga se quiser continuar.</p></details>
