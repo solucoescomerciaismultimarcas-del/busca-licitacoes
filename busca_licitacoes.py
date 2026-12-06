@@ -4809,7 +4809,7 @@ def pagina_landing():
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
     h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_TOPO)
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
-         .replace("{{FITA}}", f'<div class="fita">🎁 Preço de fundador · só {VAGAS_FUNDADOR} vagas</div>' if fundador else "")
+         .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else "")
          .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço garantido enquanto for assinante" if fundador else "cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
     return h

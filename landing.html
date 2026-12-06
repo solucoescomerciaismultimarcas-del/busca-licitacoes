@@ -33,7 +33,7 @@ a{color:inherit}
 .hero:before{content:"";position:absolute;inset:-200px 0 auto;height:620px;background:radial-gradient(600px 300px at 50% 30%,rgba(56,189,248,.16),transparent 70%);pointer-events:none}
 .selo{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;color:var(--gold);background:var(--gold-soft);border:1px solid #6b5216;border-radius:999px;padding:5px 12px;margin-bottom:16px}
 h1{font-size:clamp(28px,3.6vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 auto 14px;max-width:760px;font-weight:800}
-h1 em{font-style:normal;color:var(--accent)}
+h1 em{font-style:normal;color:var(--accent);white-space:nowrap}
 .hero p.sub{font-size:clamp(15px,1.6vw,17px);color:var(--muted);max-width:640px;margin:0 auto 22px}
 .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .mini{margin-top:14px;font-size:13.5px;color:var(--dim)}
@@ -73,6 +73,23 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.18;letter-spacing:-.015em;margin
 .tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:auto}
 .tag.voce{background:#12324a;color:var(--accent)}.tag.des{background:#371a1c;color:var(--bad)}
 .msg.forte{border-color:#1f5f86;background:#0f2236}
+.confia{list-style:none;padding:0;margin:18px auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:14px;color:var(--muted)}
+.confia li:before{content:"✓";display:inline-grid;place-items:center;width:18px;height:18px;margin-right:7px;border-radius:50%;background:#0f2e24;color:var(--good);font-weight:800;font-size:11px;vertical-align:1px}
+.tela-luz{position:relative;max-width:880px;margin:38px auto 0}
+.tela-luz:before{content:"";position:absolute;inset:8% 4% -6%;background:radial-gradient(closest-side,rgba(56,189,248,.45),rgba(56,189,248,.14) 55%,transparent);filter:blur(40px);z-index:0;pointer-events:none}
+.tela-luz .tela{position:relative;z-index:1;margin:0;border-color:#36507a;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px rgba(56,189,248,.14),0 0 60px rgba(56,189,248,.12)}
+.grade.g4{grid-template-columns:repeat(4,1fr)}.dor .card .ic{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.chips span{background:var(--surf);border:1px solid var(--line2);border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px}
+.chips span:first-child{border-color:var(--accent);color:var(--accent)}.chips .mais{background:transparent;border-style:dashed;color:var(--dim);font-weight:600}
+.autor{display:flex;gap:28px;align-items:flex-start;max-width:900px;margin:0 auto;background:linear-gradient(135deg,var(--surf),var(--surf2));border:1px solid var(--line2);border-radius:22px;padding:36px 38px}
+.autor-ic{flex:none;width:64px;height:64px;border-radius:18px;background:var(--gold-soft);display:grid;place-items:center;font-size:30px}
+.autor small{display:block;color:var(--gold);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px;margin-bottom:8px}
+.autor h2{margin:0 0 12px}.autor p{color:var(--muted);margin:0 0 10px;font-size:16.5px}.autor p b{color:var(--ink)}
+.cta-meio{text-align:center;margin-top:34px}
+.valor{text-align:center;color:var(--ink);font-weight:700;font-size:16px;margin:28px 0 0}
+@media (max-width:900px){.grade.g4{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.grade.g4{grid-template-columns:1fr}.autor{flex-direction:column;gap:16px;padding:26px 22px}.chips span{font-size:14px;padding:8px 14px}}
 /* como funciona */
 .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:p}
 .passo{position:relative;padding:26px 24px;border-radius:18px;background:linear-gradient(180deg,var(--surf),transparent);border:1px solid var(--line)}
@@ -125,26 +142,27 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
 
 <main>
 <div class="hero"><div class="c">
-  <div class="selo">⚡ Feito por quem participa de licitação todo dia</div>
-  <h1>As licitações certas para a sua empresa, <em>sem perder horas procurando</em></h1>
-  <p class="sub">O NaMiraPregão reúne as licitações abertas de todo o Brasil, avisa no seu e-mail as novas do seu ramo e mostra as mensagens do pregoeiro num lugar só.</p>
+  <div class="selo">⚡ Para empresas e MEIs que vendem para o governo</div>
+  <h1>Receba as licitações do seu ramo <em>direto no e-mail</em></h1>
+  <p class="sub">O NaMiraPregão reúne as licitações de dezenas de portais, a partir dos dados oficiais do PNCP, encontra as oportunidades do seu ramo e avisa sua empresa todos os dias.</p>
   <div class="ctas"><a class="bt" href="/criar-conta">Testar 7 dias grátis →</a><a class="bt sec" href="#recursos">Ver como funciona</a></div>
-  <div class="mini">Sem cartão de crédito · Cancele quando quiser · Para empresas e MEI</div>
-  <div class="tela"><div class="barra"><i></i><i></i><i></i><span>namirapregao.com.br</span></div><img src="/lp-busca.jpg" alt="Tela de busca do NaMiraPregão mostrando licitações de material de escritório abertas no Distrito Federal" width="2040" height="1230"></div>
+  <ul class="confia"><li>Dados oficiais do PNCP e dos principais portais</li><li>Alertas diários por e-mail</li><li>7 dias grátis, sem cartão de crédito</li></ul>
+  <div class="tela-luz"><div class="tela"><div class="barra"><i></i><i></i><i></i><span>namirapregao.com.br</span></div><img src="/lp-busca.jpg" alt="Tela de busca do NaMiraPregão mostrando licitações de material de escritório abertas no Distrito Federal" width="2040" height="1230"></div></div>
 </div></div>
 
-<div class="portais"><div class="c">Dados oficiais do <b>PNCP</b> com filtro por portal: <b>Compras.gov.br</b> · <b>Licitações-e</b> · <b>Portal de Compras Públicas</b> · <b>Licitar Digital</b> · <b>ComprasMG</b> e outros</div></div>
-
-<section id="recursos"><div class="c">
-  <div class="tit"><small>Recursos</small><h2>Tudo o que você precisa para vender para o governo</h2><p>Menos tempo procurando edital, mais tempo preparando proposta.</p></div>
-  <div class="grade">
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>Busca que acha de verdade</h3><p>Digite o que sua empresa vende e veja as licitações abertas, buscando também dentro dos itens. Filtre por estado, portal, modalidade e prazo.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><h3>Alertas no seu e-mail</h3><p>Todo dia de manhã chegam só as licitações <b>novas</b> do seu ramo, e as que estão para encerrar. Você não perde prazo.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h3>Mensagens do pregoeiro</h3><p>Veja num lugar só o que o pregoeiro escreveu nas suas disputas, com destaque quando ele chama a sua empresa.</p></div>
-    <div class="card"><div class="ic ouro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></div><h3>Score do órgão</h3><p>Antes de participar, veja se o órgão costuma pagar em dia. Evite dor de cabeça com quem atrasa pagamento.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg></div><h3>Quanto o governo pagou</h3><p>Pesquise um produto e veja quanto os órgãos compraram e por qual preço. Ótimo para formar o seu preço.</p></div>
-    <div class="card"><div class="ic ouro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></div><h3>Oportunidades salvas</h3><p>Salve as licitações que interessam, marque só os itens que vai disputar e acompanhe os prazos.</p></div>
+<section class="dor"><div class="c">
+  <div class="tit"><small>O problema</small><h2>Quanto tempo sua empresa perde procurando licitações?</h2><p>Quem vende para o governo conhece a rotina: abrir portal por portal, todo dia, com medo de deixar passar alguma coisa.</p></div>
+  <div class="grade g4">
+    <div class="card"><div class="ic">🗂️</div><h3>Dezenas de portais</h3><p>Compras.gov.br, Licitações-e, Portal de Compras Públicas, sites de estados e prefeituras… cada um com sua busca e seu login.</p></div>
+    <div class="card"><div class="ic">📉</div><h3>Oportunidades perdidas</h3><p>A licitação do seu ramo foi publicada num portal que você não olhou, e o prazo da proposta acabou.</p></div>
+    <div class="card"><div class="ic">🔕</div><h3>Mensagens não vistas</h3><p>O pregoeiro chamou sua empresa no chat da disputa e ninguém viu a tempo de responder.</p></div>
+    <div class="card"><div class="ic">⏳</div><h3>Horas de busca manual</h3><p>Tempo que poderia ir para preparar propostas vai embora repetindo as mesmas buscas todos os dias.</p></div>
   </div>
+</div></section>
+
+<section class="fontes" style="padding-top:10px"><div class="c">
+  <div class="tit" style="margin-bottom:26px"><small>Fontes</small><h2>Uma única busca, dezenas de fontes</h2><p>Tudo vem do PNCP, o portal oficial que reúne as compras públicas de todo o Brasil. Você vê de qual portal é cada licitação e filtra pelos que usa.</p></div>
+  <div class="chips"><span>PNCP</span><span>Compras.gov.br</span><span>Portal de Compras Públicas</span><span>Licitações-e</span><span>Licitar Digital</span><span>Compras MG</span><span class="mais">e outros</span></div>
 </div></section>
 
 <section style="padding-top:20px"><div class="c dest">
@@ -166,6 +184,27 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   </div>
 </div></section>
 
+<section id="recursos"><div class="c">
+  <div class="tit"><small>Recursos</small><h2>Tudo o que você precisa para encontrar e acompanhar oportunidades</h2><p>Menos tempo procurando. Mais tempo disputando.</p></div>
+  <div class="grade">
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>Encontre licitações em segundos</h3><p>Digite o que sua empresa vende e veja as licitações abertas, buscando também dentro dos itens. Filtre por estado, portal, modalidade e prazo.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><h3>Alertas no seu e-mail</h3><p>Todo dia de manhã chegam só as licitações <b>novas</b> do seu ramo, e as que estão para encerrar. Você não perde prazo.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><h3>Mensagens do pregoeiro</h3><p>Veja num lugar só o que o pregoeiro escreveu nas suas disputas, com destaque quando ele chama a sua empresa.</p></div>
+    <div class="card"><div class="ic ouro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></div><h3>MiraScore: nota do órgão</h3><p>Saiba se o órgão costuma pagar em dia antes de participar. Evite dor de cabeça com quem atrasa pagamento.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg></div><h3>Histórico de compras do governo</h3><p>Pesquise um produto e veja quanto os órgãos compraram e por qual preço. Ótimo para formar o seu preço.</p></div>
+    <div class="card"><div class="ic ouro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></div><h3>Oportunidades salvas</h3><p>Salve as licitações que interessam, marque só os itens que vai disputar e acompanhe os prazos.</p></div>
+  </div>
+</div></section>
+
+
+
+<section class="autor-s"><div class="c"><div class="autor">
+  <div class="autor-ic">🎯</div>
+  <div><small>Por que criamos o NaMiraPregão</small><h2>Feito por quem participa de licitações todos os dias</h2>
+  <p>Criamos o NaMiraPregão depois de enfrentar diariamente a dificuldade de procurar oportunidades em diversos portais, acompanhar disputas e não perder mensagens importantes do pregão.</p>
+  <p><b>Foi desenvolvido por quem vive o processo na prática.</b></p></div>
+</div></div></section>
+
 <section><div class="c">
   <div class="tit"><small>Como funciona</small><h2>Comece em 2 minutos</h2></div>
   <div class="passos">
@@ -173,18 +212,20 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
     <div class="passo"><h3>Monte seus alertas</h3><p>Escolha as palavras do que você vende, os estados e as modalidades. Pronto.</p></div>
     <div class="passo"><h3>Receba e dispute</h3><p>Todo dia as licitações novas chegam no e-mail. Salve as melhores e acompanhe as disputas.</p></div>
   </div>
+  <div class="cta-meio"><a class="bt" href="/criar-conta">Começar teste grátis →</a></div>
 </div></section>
 
 <section id="precos"><div class="c">
   <div class="tit"><small>Preços</small><h2>Simples e sem surpresa</h2><p>Teste 7 dias grátis com tudo liberado. Depois, escolha o plano.</p></div>
   <div class="precos">
     <div class="plano top">{{FITA}}<h3>Mensal</h3><div class="val">{{MENSAL}}<small>/mês</small></div><div class="de">{{DE}}</div>
-      <ul><li>Busca em todo o Brasil</li><li>Alertas diários no e-mail</li><li>Mensagens do pregoeiro</li><li>Score do órgão e Gastos do governo</li><li>Atendimento pelo chat</li></ul>
+      <ul><li>Busca em todo o Brasil</li><li>Alertas diários no e-mail</li><li>Mensagens do pregoeiro</li><li>MiraScore e Gastos do governo</li><li>Atendimento pelo MiraChat</li></ul>
       <a class="bt" href="/criar-conta">Testar 7 dias grátis</a></div>
     <div class="plano"><h3>Anual</h3><div class="val">{{ANUAL}}<small>/ano</small></div><div class="de">equivale a {{ANUAL_MES}}/mês</div>
       <ul><li>Tudo do plano mensal</li><li>Um pagamento por ano</li><li>Sem se preocupar com a fatura todo mês</li></ul>
       <a class="bt sec" href="/criar-conta">Testar 7 dias grátis</a></div>
   </div>
+  <p class="valor">💡 Menos que o custo de uma hora por dia procurando licitações manualmente.</p>
   <p class="obs">Pix, boleto ou cartão · Renovação automática · Cancele quando quiser em Minha conta</p>
 </div></section>
 
@@ -193,16 +234,20 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   <div class="faq">
     <details><summary>Preciso de cartão de crédito para testar?</summary><p>Não. Você cria a conta e usa tudo por 7 dias sem informar cartão. Só paga se quiser continuar.</p></details>
     <details><summary>Serve para MEI?</summary><p>Sim. Você pode criar a conta com CPF ou CNPJ. O NaMiraPregão foi feito justamente para pequenas empresas e MEIs que vendem para o governo.</p></details>
+    <details><summary>Serve para quem está começando em licitações?</summary><p>Sim. Você escolhe as palavras do que vende e o NaMiraPregão mostra as licitações abertas, de qual portal é cada uma e até quando dá para enviar proposta. Se tiver dúvida, fale com a gente pelo MiraChat, dentro do site.</p></details>
+    <details><summary>Serve para pregão eletrônico?</summary><p>Sim. Os pregões eletrônicos abertos aparecem na busca e nos alertas, junto com as outras modalidades (dispensa, concorrência…). As mensagens do pregoeiro e o MiraRobô funcionam nas disputas do Compras.gov.br.</p></details>
+    <details><summary>Como recebo os alertas?</summary><p>Por e-mail, todo dia de manhã, com só as licitações <b>novas</b> que combinam com seus alertas e as que estão para encerrar.</p></details>
+    <details><summary>Posso alterar meus alertas depois?</summary><p>Sim, quando quiser. Na aba Alertas você muda as palavras, os estados e as modalidades, liga ou desliga cada alerta.</p></details>
     <details><summary>De onde vêm as licitações?</summary><p>Do PNCP, o Portal Nacional de Contratações Públicas, que reúne as compras dos órgãos de todo o Brasil. Mostramos de qual portal é cada licitação. Confira sempre o edital no portal oficial antes de participar.</p></details>
     <details><summary>Como funcionam as mensagens do pregoeiro?</summary><p>Você instala a extensão gratuita do NaMiraPregão no Chrome. Quando abre suas disputas no Compras.gov.br, ela organiza as mensagens e mostra tudo na aba Mensagens do NaMiraPregão.</p></details>
-    <details><summary>Como faço para cancelar?</summary><p>Em Minha conta, com um clique. Você continua usando até o fim do período já pago e não há novas cobranças.</p></details>
+    <details><summary>Posso cancelar quando quiser?</summary><p>Sim. Em Minha conta, com um clique, sem multa e sem fidelidade. Você continua usando até o fim do período já pago e não há novas cobranças.</p></details>
     <details><summary>Vocês emitem nota fiscal?</summary><p>Emitimos recibo de pagamento, enviado pelo Asaas, nosso sistema de cobrança.</p></details>
   </div>
 </div></section>
 
 <section><div class="c"><div class="final">
-  <h2>Pronto para achar sua próxima licitação?</h2>
-  <p>Comece agora: 7 dias grátis, com tudo liberado.</p>
+  <h2>Sua próxima oportunidade pode estar sendo publicada agora</h2>
+  <p>Crie sua conta e receba suas primeiras licitações em poucos minutos.</p>
   <a class="bt" href="/criar-conta">Criar minha conta grátis →</a>
 </div></div></section>
 </main>
