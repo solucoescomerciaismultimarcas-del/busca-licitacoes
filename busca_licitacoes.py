@@ -1560,6 +1560,27 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 :root:not([data-theme="light"]) .cab>span>b:first-child{font-size:26px;font-weight:700;color:#60A5FA;line-height:1;margin-right:2px}
 :root:not([data-theme="light"]) .lado .ate b{color:#FB7185}:root:not([data-theme="light"]) .lado .ate b.ok{color:var(--ink)}
 @media (min-width:900px){:root:not([data-theme="light"]) .abas{background:#08152A;border-right:1px solid rgba(255,255,255,.05)}}
+/* tema claro: mesmas camadas de profundidade do escuro */
+:root[data-theme="light"] body{background:radial-gradient(circle at top center,rgba(59,130,246,.07),transparent 45%) no-repeat,#EEF3FA;background-attachment:fixed}
+:root[data-theme="light"] .card{border-color:rgba(37,99,235,.14);box-shadow:0 4px 14px rgba(15,35,70,.08);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+:root[data-theme="light"] .card:hover{transform:translateY(-2px);border-color:rgba(37,99,235,.35);box-shadow:0 10px 24px rgba(15,35,70,.12)}
+:root[data-theme="light"] .card.meu{background:linear-gradient(90deg,rgba(234,179,8,.12),rgba(234,179,8,.03) 20%,transparent 45%),#fff;border-left:3px solid #CA8A04}
+:root[data-theme="light"] .busca{background:#F7FAFE;border-color:rgba(37,99,235,.18);transition:border-color .2s}
+:root[data-theme="light"] .busca:hover,:root[data-theme="light"] .busca:focus-within{border-color:rgba(37,99,235,.45)}
+:root[data-theme="light"] .busca button{background:#2563EB;color:#fff;box-shadow:0 6px 18px rgba(37,99,235,.25)}
+:root[data-theme="light"] .busca button:hover{background:#1D4ED8}
+@media (min-width:561px){:root[data-theme="light"] .busca{overflow:visible}:root[data-theme="light"] .busca button{border-radius:0 999px 999px 0}}
+:root[data-theme="light"] .tag.prazo.urg{color:#B45309;background:rgba(245,158,11,.14);border-color:rgba(217,119,6,.35)}
+:root[data-theme="light"] .tag.portal.meu{color:#fff;background:#1D4ED8;border-color:#1D4ED8}
+:root[data-theme="light"] .acoes a.pag{background:rgba(234,179,8,.14);color:#92400E}
+:root[data-theme="light"] .lado .ate b{color:#E11D48}:root[data-theme="light"] .lado .ate b.ok{color:var(--ink)}
+:root[data-theme="light"] .cab>span>b:first-child{font-size:26px;font-weight:700;color:#2563EB;line-height:1;margin-right:2px}
+:root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
+:root[data-theme="light"] .top h1{color:#0B1730}
+@media (min-width:900px){:root[data-theme="light"] .abas{background:#fff;border-right:1px solid rgba(15,35,70,.08)}}
+/* etiquetas secundárias mais discretas (número e categoria) */
+.tags .tag.num{border-color:transparent;background:transparent;padding-left:0;color:var(--muted)}
+.tags .tag.cat{border-color:transparent;background:transparent;color:var(--dim);font-weight:500}
 /* barra lateral: só ícones; abre com o nome quando passa o mouse (só em tela grande) */
 @media (min-width:900px){
   body{padding-left:68px}
@@ -2137,8 +2158,10 @@ function desenharMods() {
   $("#f-mod").innerHTML = MODS.map(([id, nome]) => `<label class="opc"><input type="checkbox" data-mod="${id}"${PREF.mods.includes(id) ? " checked" : ""}><span>${nome}</span><span class="n">${DADOS && PREF.mods.includes(id) ? (c[id] || 0) : ""}</span></label>`).join("");
 }
 
+let SEM_DOURADO = false;  // todas as licitações da lista são dos portais dela: o destaque dourado não diferencia nada
+const semDourado = (l) => l.length > 0 && l.every((x) => MEUS.includes(x.portal));
 function cartao(x, emSalvas) {
-  const dias = diasAte(x.encerramento), meu = MEUS.includes(x.portal);
+  const dias = diasAte(x.encerramento), meu = MEUS.includes(x.portal) && !SEM_DOURADO;
   const encerrada = x.encerramento && x.encerramento < agoraLocal();
   const urg = dias != null && dias <= 2;
   return `<article class="card${meu ? " meu" : ""}">
@@ -2147,7 +2170,6 @@ function cartao(x, emSalvas) {
       <span class="tag mod">${esc(x.modalidadeNome)}</span>
       ${x.srp ? `<span class="tag srp">Registro de preços</span>` : ""}
       ${encerrada ? `<span class="tag encerrada">Encerrada</span>` : dias != null ? `<span class="tag prazo${urg ? " urg" : ""}">${textoPrazo(dias)}</span>` : ""}
-      <span class="tag">📍 ${esc(x.uf)}</span>
       
       ${seloPortal(x.portal)}
       ${(x.categorias || []).filter((k) => k !== "Outros").map((k) => `<span class="tag cat">${esc(k)}</span>`).join("")}
@@ -2250,6 +2272,7 @@ function desenharSalvas() {
   const lista = Object.values(SALVAS).sort((a, b) => fechou(a) - fechou(b) || (a.encerramento || "9").localeCompare(b.encerramento || "9"));
   let h = `<div class="cab"><span><b>${lista.length}</b> oportunidade${lista.length === 1 ? " salva" : "s salvas"} para analisar</span><button type="button" class="mini-bt" id="voltar">← Voltar para a busca</button>${lista.length ? `<button type="button" class="remover-todas" id="remover-todas" title="Tirar todas das Oportunidades">🗑 Remover todas</button>` : ""}</div>`;
   if (!lista.length) h += `<div class="vazio"><b>Nenhuma oportunidade salva ainda</b>Na busca, clique em ☆ Salvar na licitação que quer analisar depois.</div>`;
+  SEM_DOURADO = semDourado(lista);
   h += lista.map((x) => cartao(x, true)).join("");
   $("#res").innerHTML = h;
 }
@@ -2353,6 +2376,7 @@ function desenhar() {
   if (ITENS_BUSCANDO && ITENS_BUSCANDO === chaveItens()) h += `<p class="loc" style="margin:0 0 10px">🔎 Procurando "${esc($("#q").value.trim())}" também dentro dos itens das licitações…</p>`;
   if (DADOS.cortadas.length) h += `<div class="aviso">Muitas licitações em ${esc(DADOS.cortadas.join(", "))}: mostrando as 5.000 primeiras de cada uma. Use a palavra-chave para achar o que procura.</div>`;
   if (!lista.length) h += `<div class="vazio"><b>Nenhuma licitação com esses filtros</b>Tente marcar mais portais ou modalidades, ou mudar a palavra-chave.</div>`;
+  SEM_DOURADO = semDourado(lista);
   h += lista.slice(0, MOSTRAR).map((x) => cartao(x)).join("");
   if (lista.length > MOSTRAR) h += `<button type="button" class="mais" id="mais">Mostrar mais (${(lista.length - MOSTRAR).toLocaleString("pt-BR")} restantes)</button>`;
   $("#res").innerHTML = h;
