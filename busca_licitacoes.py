@@ -1223,7 +1223,7 @@ PAGINA = r"""<!doctype html>
 <style>
 /* Layout: cabeçalho com logo, barra de busca, filtros à esquerda e cartões de licitação à direita */
 :root{
-  --bg:#0d1422; --surf:#151f32; --surf2:#1b2740; --line:#26344f; --line2:#31415f;
+  --bg:#0B1730; --surf:#122342; --surf2:#16294D; --line:rgba(59,130,246,.15); --line2:rgba(59,130,246,.26);
   --ink:#e8eef8; --muted:#94a3bb; --dim:#6b7a93;
   --accent:#38bdf8; --accent-ink:#06243a; --accent-soft:#12324a;
   --gold:#e6b032; --gold-soft:#3a2c0c;
@@ -1541,6 +1541,20 @@ tr.escolhido td{background:var(--gold-soft)}
 /* Chat Pregoeiro em janela separada */
 html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janela #sup-bt,html.janela #sup-cx{display:none!important}
 #jan-atu{position:fixed;top:10px;right:14px;z-index:50;font:600 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}#jan-atu:hover{border-color:var(--gold)}#jan-atu:disabled{opacity:.7;cursor:wait}html.janela body{padding-left:0!important}html.janela .wrap{padding-top:12px;max-width:none}
+
+/* tema escuro: camadas de profundidade (fundo #0B1730 · lateral #08152A · cartões #122342 · campos #16294D) */
+:root:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(59,130,246,.08),transparent 45%) no-repeat,#0B1730;background-attachment:fixed}
+:root:not([data-theme="light"]) .card{box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+:root:not([data-theme="light"]) .card:hover{transform:translateY(-2px);border-color:rgba(59,130,246,.35)}
+:root:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(234,179,8,.06),transparent 25%),#122342;border-left:3px solid #EAB308}
+:root:not([data-theme="light"]) .busca{background:#16294D;border-color:rgba(59,130,246,.15);box-shadow:0 0 0 1px rgba(59,130,246,.05),0 6px 24px rgba(0,0,0,.25);transition:border-color .2s}
+:root:not([data-theme="light"]) .busca:hover,:root:not([data-theme="light"]) .busca:focus-within{border-color:rgba(59,130,246,.4)}
+:root:not([data-theme="light"]) .busca button{background:#3B82F6;color:#fff;box-shadow:0 10px 30px rgba(59,130,246,.20);transition:background .2s}
+:root:not([data-theme="light"]) .busca button:hover{background:#2563EB}
+:root:not([data-theme="light"]) .tag.prazo.urg{color:#F59E0B;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+:root:not([data-theme="light"]) .tag.portal.meu{color:#fff;background:#1D4ED8;border-color:#1D4ED8}
+:root:not([data-theme="light"]) .acoes a.pag{background:rgba(234,179,8,.15);color:#FBBF24;border-color:rgba(234,179,8,.35)}
+@media (min-width:900px){:root:not([data-theme="light"]) .abas{background:#08152A;border-right:1px solid rgba(255,255,255,.05)}}
 /* barra lateral: só ícones; abre com o nome quando passa o mouse (só em tela grande) */
 @media (min-width:900px){
   body{padding-left:68px}
