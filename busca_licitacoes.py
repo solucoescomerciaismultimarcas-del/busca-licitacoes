@@ -1356,7 +1356,7 @@ aside summary::-webkit-details-marker{display:none}
 .custo.pago{color:#fb923c;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.4)}
 .selo-cbb{background:#fcfc30;border-color:#e6e600;color:#003da5}.selo-cbb i{background:#003da5;color:#fcfc30}
 .selo-cpp{background:#e56a17;border-color:#f08a3c}.selo-cpp i{background:#fff;color:#e56a17}
-.selo-csl{background:#1a8a43;border-color:#2fa85c}.selo-csl i{background:#fff;color:#1a8a43}.selo-cln{background:#6D28D9;border-color:#8B5CF6}.selo-cln i{background:#fff;color:#6D28D9}
+.selo-csl{background:#1a8a43;border-color:#2fa85c}.selo-csl i{background:#fff;color:#1a8a43}.selo-cln{background:#FFC20E;border-color:#E5A800;color:#1F2937}.selo-cln i{background:#1F2937;color:#FFC20E}
 .selo-cmg{background:#c8102e;border-color:#e23a52}.selo-cmg i{background:#fff;color:#c8102e}.selo-cmg em{color:#fff}
 .selo-go{background:#13873f;border:1px solid #2aa95a}
 .selo-ld{background:#0e8ec9;border:1px solid #38b1e6}
