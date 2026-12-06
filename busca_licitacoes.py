@@ -4355,7 +4355,7 @@ def _brl(v):
 
 
 def _vaga_fundador():
-    """Os primeiros assinantes que pagam ficam com o preço de fundador para sempre."""
+    """Os primeiros assinantes que pagam ficam com o preço de fundador nos primeiros 12 meses."""
     try:
         return sum(1 for u in contas_listar() if u.get("pago_ate") and u.get("email") != _email_dono()) < VAGAS_FUNDADOR
     except Exception:
@@ -4501,7 +4501,7 @@ def pagina_assinar(u, erro=""):
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
 <label class="plano"><input type="radio" name="plano" value="mensal" checked><span><b>Mensal · {_brl(mensal)}/mês</b>
-{f'<small>🎁 Preço de fundador: fica {_brl(mensal)} para sempre (de {_brl(PRECO_MENSAL)}) · restam poucas vagas</small>' if fundador else '<small>Cancele quando quiser</small>'}</span></label>
+{f'<small>🎁 Preço de fundador: {_brl(mensal)} nos primeiros 12 meses (depois {_brl(PRECO_MENSAL)}) · restam poucas vagas</small>' if fundador else '<small>Cancele quando quiser</small>'}</span></label>
 <label class="plano"><input type="radio" name="plano" value="anual"><span><b>Anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
@@ -4653,7 +4653,7 @@ def email_teste_acabando(u):
     fundador = _vaga_fundador()
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
     preco = (f'{_em_selo("🎁 PREÇO DE FUNDADOR")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
-             f'<br>Fica esse valor <b style="color:{O}">para sempre</b> (o preço normal é {_brl(PRECO_MENSAL)}). Restam poucas vagas.') if fundador else \
+             f'<br>Esse valor vale <b style="color:{O}">nos primeiros 12 meses</b> (depois, o preço normal é {_brl(PRECO_MENSAL)}). Restam poucas vagas.') if fundador else \
             (f'{_em_selo("ASSINATURA")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
              f'<br>Ou {_brl(PRECO_ANUAL)} no plano anual. Cancele quando quiser.')
     item = lambda ico, txt: f'<tr><td valign="top" style="padding:0 10px 9px 0;font-size:17px;width:26px">{ico}</td><td style="padding:0 0 9px;font:15px/1.45 Arial,sans-serif;color:{_EM["txt"]}">{txt}</td></tr>'
@@ -4909,7 +4909,7 @@ def pagina_termos():
         ("4. Conta e acesso", ["Para usar o NaMiraPregão você cria uma conta com e-mail e senha (ou com o Google). Mantenha sua senha em segredo: o acesso é pessoal e não pode ser compartilhado com outras pessoas ou empresas.",
                                "Você é responsável pelas informações que cadastrar e pelo que for feito com a sua conta."]),
         ("5. Teste grátis, planos e pagamento", [f"Toda conta nova tem <b>{DIAS_TESTE} dias de teste grátis</b>, sem precisar de cartão. Depois disso, para continuar usando, é preciso assinar um plano.",
-                                                 "Os preços ficam na página Assinar. A assinatura <b>renova automaticamente</b> a cada mês (plano mensal) ou ano (plano anual), até você cancelar. Quem assina com preço promocional (como o preço de fundador) mantém esse valor enquanto a assinatura continuar ativa.",
+                                                 "Os preços ficam na página Assinar. A assinatura <b>renova automaticamente</b> a cada mês (plano mensal) ou ano (plano anual), até você cancelar. Quem assina com preço promocional (como o preço de fundador) paga esse valor nos primeiros 12 meses; depois, a assinatura passa para o preço normal do plano, com aviso por e-mail antes.",
                                                  "As cobranças são feitas pelo Asaas, que aceita Pix, boleto e cartão. O NaMiraPregão não recebe nem guarda dados do seu cartão. É emitido <b>recibo de pagamento</b>.",
                                                  "Se o pagamento atrasar, o acesso continua por até 3 dias. Depois disso, fica bloqueado até o pagamento ser feito. Seus alertas e dados ficam guardados."]),
         ("6. Cancelamento e reembolso", ["Você pode cancelar quando quiser, em <b>Minha conta</b>. Após cancelar, o acesso continua até o fim do período já pago e não haverá novas cobranças.",
@@ -4963,7 +4963,7 @@ def pagina_landing():
     h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_TOPO)
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
          .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else "")
-         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço garantido enquanto for assinante" if fundador else "cancele quando quiser"))
+         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço especial nos primeiros 12 meses" if fundador else "cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
     return h
 
