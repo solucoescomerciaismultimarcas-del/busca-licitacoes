@@ -1557,7 +1557,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 :root:not([data-theme="light"]) .acoes a.pag{background:rgba(234,179,8,.15);color:#FBBF24;border-color:rgba(234,179,8,.35)}
 :root:not([data-theme="light"]) .top-t{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-left:1px solid rgba(255,255,255,.04);border-radius:12px;padding:12px 16px}
 :root:not([data-theme="light"]) .top h1{color:#fff}
-:root:not([data-theme="light"]) .cab>span>b:first-child{font-size:26px;font-weight:700;color:#60A5FA;line-height:1;margin-right:2px}
+:root:not([data-theme="light"]) .cab>span>b:first-child{font-size:19px;font-weight:700;color:#60A5FA;line-height:1;margin-right:2px}
 :root:not([data-theme="light"]) .lado .ate b{color:#FB7185}:root:not([data-theme="light"]) .lado .ate b.ok{color:var(--ink)}
 @media (min-width:900px){:root:not([data-theme="light"]) .abas{background:#08152A;border-right:1px solid rgba(255,255,255,.05)}}
 /* tema claro: mesmas camadas de profundidade do escuro */
@@ -1574,7 +1574,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 :root[data-theme="light"] .tag.portal.meu{color:#fff;background:#1D4ED8;border-color:#1D4ED8}
 :root[data-theme="light"] .acoes a.pag{background:rgba(234,179,8,.14);color:#92400E}
 :root[data-theme="light"] .lado .ate b{color:#E11D48}:root[data-theme="light"] .lado .ate b.ok{color:var(--ink)}
-:root[data-theme="light"] .cab>span>b:first-child{font-size:26px;font-weight:700;color:#2563EB;line-height:1;margin-right:2px}
+:root[data-theme="light"] .cab>span>b:first-child{font-size:19px;font-weight:700;color:#2563EB;line-height:1;margin-right:2px}
 .ufc[aria-pressed="true"],.ufc.uf-ok{background:#60A5FA;border-color:#60A5FA;color:#0B1730}
 :root[data-theme="light"] .ufc[aria-pressed="true"],:root[data-theme="light"] .ufc.uf-ok{background:#2563EB;border-color:#2563EB;color:#fff}
 .data-box .modo button[aria-pressed="true"]{background:transparent;border-color:var(--gold);color:var(--gold);font-weight:700}
