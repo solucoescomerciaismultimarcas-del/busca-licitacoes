@@ -1575,6 +1575,10 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 :root[data-theme="light"] .acoes a.pag{background:rgba(234,179,8,.14);color:#92400E}
 :root[data-theme="light"] .lado .ate b{color:#E11D48}:root[data-theme="light"] .lado .ate b.ok{color:var(--ink)}
 :root[data-theme="light"] .cab>span>b:first-child{font-size:26px;font-weight:700;color:#2563EB;line-height:1;margin-right:2px}
+.ufc[aria-pressed="true"],.ufc.uf-ok{background:#60A5FA;border-color:#60A5FA;color:#0B1730}
+:root[data-theme="light"] .ufc[aria-pressed="true"],:root[data-theme="light"] .ufc.uf-ok{background:#2563EB;border-color:#2563EB;color:#fff}
+.data-box .modo button[aria-pressed="true"]{background:transparent;border-color:var(--gold);color:var(--gold);font-weight:700}
+:root[data-theme="light"] .data-box .modo button[aria-pressed="true"]{background:transparent;border-color:#CA8A04;color:#A16207}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
 @media (min-width:900px){:root[data-theme="light"] .abas{background:#fff;border-right:1px solid rgba(15,35,70,.08)}}
