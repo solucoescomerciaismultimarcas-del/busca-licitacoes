@@ -615,7 +615,7 @@ def _baixar_arquivo(url, limite=60 * 1024 * 1024):
     with urllib.request.urlopen(req, timeout=90) as r:
         cd = r.headers.get("Content-Disposition") or ""
         m = re.search(r"filename\*=UTF-8''([^;]+)", cd, re.I) or re.search(r'filename="?([^";]+)"?', cd, re.I)
-        nome = urllib.parse.unquote(m.group(1)).strip() if m else ""
+        nome = urllib.parse.unquote_plus(m.group(1)).strip() if m else ""
         dados = r.read(limite + 1)
     if len(dados) > limite:
         raise ValueError("arquivo grande demais")
@@ -648,6 +648,21 @@ def edital_zip(id_pncp):
             z.writestr("LEIA - documentos que nao baixaram.txt",
                        "O PNCP nao entregou estes documentos agora. Baixe pelo site do PNCP:\r\n\r\n" + "\r\n".join(faltou))
     return buf.getvalue()
+
+
+def edital_arquivo(id_pncp, n):
+    """Um documento da licitação (n = posição na lista), para baixar direto."""
+    arqs = detalhes(id_pncp)["arquivos"]
+    if not 0 <= n < len(arqs):
+        raise ValueError("Documento não encontrado.")
+    a = arqs[n]
+    pu = urllib.parse.urlparse(a["url"])
+    if pu.scheme != "https" or not (pu.hostname or "").endswith("pncp.gov.br"):
+        raise ValueError("Documento fora do PNCP.")
+    dados, nome = _baixar_arquivo(a["url"])
+    if not nome:
+        nome = a["titulo"] if "." in a["titulo"][-5:] else a["titulo"] + ".pdf"
+    return dados, re.sub(r'[\\/:*?"<>|]+', "_", nome).strip() or f"documento-{n + 1}.pdf"
 
 
 def _tenta_baixar(url):
@@ -1644,7 +1659,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .aviso-pncp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.aviso-pncp span{flex:1 1 240px}
 .aviso-pncp button{font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
-.sub-2{margin-top:12px}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-zip{margin-left:auto;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
+.sub-2{margin-top:12px}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -2781,10 +2796,21 @@ async function paginaLicitacao(id) {
   const docs = d.arquivos.length
     ? `<div class="docs">${d.arquivos.map((a) => `<a class="doc" href="${esc(a.url)}" target="_blank" rel="noopener">${ICDOC}<span>${esc(a.titulo)}${a.tipo && a.tipo !== a.titulo ? " · " + esc(a.tipo) : ""}</span><small>${esc(dataSo(a.data))}</small></a>`).join("")}</div>`
     : `<p class="loc">Nenhum documento publicado no PNCP. Veja no portal da licitação.</p>`;
-  alvo.querySelector("#sec-docs").innerHTML = `<h3 class="docs-cab">Documentos do edital (${d.arquivos.length})${d.arquivos.length ? `<a class="docs-zip" href="/api/edital/zip?id=${encodeURIComponent(x.id)}" title="Baixar todos os documentos num arquivo .zip">⬇ Baixar todos (.zip)</a>` : ""}</h3>` +
+  alvo.querySelector("#sec-docs").innerHTML = `<h3 class="docs-cab">Documentos do edital (${d.arquivos.length})${d.arquivos.length ? `<span class="docs-bts"><button type="button" class="docs-zip docs-todos" title="Baixa cada documento direto, um por um">⬇ Baixar todos</button><a class="docs-zip docs-z" href="/api/edital/zip?id=${encodeURIComponent(x.id)}" title="Baixar todos os documentos num arquivo .zip">.zip</a></span>` : ""}</h3>` +
     (d.erros && d.erros.length ? `<div class="aviso">O PNCP não respondeu para ${esc(d.erros.join("; "))}.</div>` : "") + docs;
-  const zb = alvo.querySelector(".docs-zip");
-  if (zb) zb.addEventListener("click", () => { const t = zb.textContent; zb.classList.add("baixando"); zb.textContent = "Preparando o .zip…"; setTimeout(() => { zb.classList.remove("baixando"); zb.textContent = t; }, 12000); });
+  const zb = alvo.querySelector(".docs-z");
+  if (zb) zb.addEventListener("click", () => { zb.classList.add("baixando"); zb.textContent = "Preparando…"; setTimeout(() => { zb.classList.remove("baixando"); zb.textContent = ".zip"; }, 12000); });
+  const tb = alvo.querySelector(".docs-todos");
+  if (tb) tb.addEventListener("click", async () => {
+    tb.classList.add("baixando");
+    for (let i = 0; i < d.arquivos.length; i++) {
+      tb.textContent = `Baixando ${i + 1} de ${d.arquivos.length}…`;
+      const a = document.createElement("a");
+      a.href = `/api/edital/arquivo?id=${encodeURIComponent(x.id)}&n=${i}`; a.download = ""; document.body.appendChild(a); a.click(); a.remove();
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+    tb.textContent = "✓ Pronto"; setTimeout(() => { tb.classList.remove("baixando"); tb.textContent = "⬇ Baixar todos"; }, 4000);
+  });
   if (d.itens.length) {
     const sec = alvo.querySelector("#sec-itens");
     sec.hidden = false;
@@ -5374,18 +5400,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, json.dumps({"erro": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
-        if u.path == "/api/edital/zip":
+        if u.path in ("/api/edital/zip", "/api/edital/arquivo"):
             q = urllib.parse.parse_qs(u.query)
             idp = q.get("id", [""])[0]
             try:
-                dados = edital_zip(idp)
+                if u.path == "/api/edital/zip":
+                    dados, nome = edital_zip(idp), "edital-" + re.sub(r"[^\w-]", "-", idp) + ".zip"
+                else:
+                    dados, nome = edital_arquivo(idp, int((q.get("n") or ["-1"])[0]))
             except ValueError as e:
                 return self._send(400, str(e), "text/plain; charset=utf-8")
             except Exception as e:
                 return self._send(502, "O PNCP não respondeu: " + erro_txt(e), "text/plain; charset=utf-8")
-            nome = "edital-" + re.sub(r"[^\w-]", "-", idp) + ".zip"
+            ext = nome.rsplit(".", 1)[-1].lower()
             self.send_response(200)
-            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Type", {"pdf": "application/pdf", "zip": "application/zip"}.get(ext, "application/octet-stream"))
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(nome))
             self.send_header("Content-Length", str(len(dados)))
             self.send_header("Cache-Control", "no-store")
