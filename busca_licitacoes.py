@@ -902,7 +902,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
         elif not x["valor"]:
             valor = "valor sigiloso"
         else:
-            valor = "R$ " + f"{x['valor']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            valor = "R$\u00a0" + f"{x['valor']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
         prazo = x.get("encerramento") or ""
         prazo = f"{prazo[8:10]}/{prazo[5:7]}/{prazo[0:4]} às {prazo[11:16]}" if len(prazo) >= 16 else "não informado"
         link = SITE + "/licitacao?id=" + urllib.parse.quote(x["id"], safe="")
@@ -1444,7 +1444,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .tw td.d{text-align:left;min-width:260px;color:var(--ink)}
 .tw td.d small{display:block;color:var(--dim)}
 .tw tr:last-child td{border-bottom:0}
-.tw tfoot td{font-weight:700;background:var(--surf2)}
+.tw tfoot td{font-weight:700;background:var(--surf2)}.tw td:not(.d){white-space:nowrap}
 .corpo h3 a,.obj a{color:inherit;text-decoration:none}
 .corpo h3 a:hover,.obj a:hover{color:var(--accent);text-decoration:underline}
 .pg{display:grid;gap:18px;min-width:0}
@@ -2050,7 +2050,7 @@ document.addEventListener("click", async (ev) => {
   clearTimeout(bt._tm); bt._tm = setTimeout(() => { bt.textContent = bt.dataset.rot; bt.classList.remove("ok"); }, 1500);
 });
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const brl = (v) => v == null ? "não informado" : Number(v) === 0 ? "Sigiloso" : "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const brl = (v) => v == null ? "não informado" : Number(v) === 0 ? "Sigiloso" : "R$\u00a0" + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const semAcento = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // raiz da palavra: tira o plural/singular do fim, para "fraldas" achar "fralda" e "cartão" achar "cartões"
 function raiz(w) {
@@ -2750,9 +2750,9 @@ async function paginaLicitacao(id) {
 }
 
 function brlCurto(v) {
-  if (v >= 1e9) return "R$ " + (v / 1e9).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " bi";
-  if (v >= 1e6) return "R$ " + (v / 1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " mi";
-  if (v >= 1e3) return "R$ " + (v / 1e3).toLocaleString("pt-BR", {maximumFractionDigits: 0}) + " mil";
+  if (v >= 1e9) return "R$\u00a0" + (v / 1e9).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " bi";
+  if (v >= 1e6) return "R$\u00a0" + (v / 1e6).toLocaleString("pt-BR", {maximumFractionDigits: 1}) + " mi";
+  if (v >= 1e3) return "R$\u00a0" + (v / 1e3).toLocaleString("pt-BR", {maximumFractionDigits: 0}) + " mil";
   return brl(v);
 }
 function sem_acentoLen(q) { return semAc(q).replace(/\s+/g, "").length; }
@@ -2970,7 +2970,7 @@ function confetes() {
     if (t - t0 < 3500) requestAnimationFrame(quadro); else c.remove();
   })(t0);
 }
-const brl4 = (v) => "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});  // lances têm até 4 casas
+const brl4 = (v) => "R$\u00a0" + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});  // lances têm até 4 casas
 const MOD_CN = {5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão"};
 function pedirExtensao(pedido) {
   return new Promise((ok) => {
