@@ -1373,6 +1373,7 @@ aside summary::-webkit-details-marker{display:none}
 .acoes{grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
 .acoes a,.acoes button{font:600 13px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);color:var(--ink);background:transparent;text-decoration:none;cursor:pointer}
 .acoes a.pri{background:transparent;border-color:var(--accent);color:var(--accent)}
+:root:not([data-theme="light"]) .acoes a.pri{border-color:#60A5FA;color:#60A5FA}:root[data-theme="light"] .acoes a.pri{border-color:#2563EB;color:#2563EB}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
 .conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
