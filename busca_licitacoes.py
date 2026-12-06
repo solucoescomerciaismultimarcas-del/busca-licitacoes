@@ -1692,7 +1692,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .dc-mais{min-height:96px;border:1.5px dashed var(--line2);border-radius:14px;background:transparent;color:var(--accent);font:700 14px var(--font);cursor:pointer;display:grid;place-content:center;gap:4px}
 .dc-mais small{color:var(--dim);font-weight:500;font-size:12.5px}.dc-mais:hover{background:var(--surf)}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
-/* NaMiraRobô */
+/* MiraRobô */
 .rb-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .rb-modo{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
 .rb-modo button{font:700 13px var(--font);padding:9px 14px;border:0;background:transparent;color:var(--muted);cursor:pointer}
@@ -1759,8 +1759,8 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-docs" href="/documentos" title="Contrato social, certidões e atestados, com aviso de vencimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M8.5 13.5l2.2 2.2 4.8-4.8"/></svg>Documentos</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
-    <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="NaMiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>NaMiraScore</a>
-    <a class="aba" id="aba-robo" href="/robo" hidden title="NaMiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>NaMiraRobô</a>
+    <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="MiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
+    <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
     <span id="salva-slot"></span>
     <div class="lat-pe">
       <!--CONTA-LAT-->
@@ -2003,7 +2003,7 @@ function raiz(w) {
   if ((m = w.match(/^(.{3,})s$/))) return m[1];                           // fraldas -> fralda, geriátricas -> geriatrica
   return w;
 }
-const CONSULTA = "/score?cnpj=";  // passa pelo site para entrar no NaMiraScore já logado
+const CONSULTA = "/score?cnpj=";  // passa pelo site para entrar no MiraScore já logado
 const MEUS = ["Compras.gov.br", "ComprasMG", "SISLOG", "Licitar Digital", "Portal de Compras Públicas", "Licitações-e"];
 const UFS = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 const MODS = [[6,"Pregão Eletrônico"],[8,"Dispensa"],[4,"Concorrência Eletrônica"],[7,"Pregão Presencial"],[5,"Concorrência Presencial"],[12,"Credenciamento"],[9,"Inexigibilidade"],[1,"Leilão Eletrônico"]];
@@ -2248,7 +2248,7 @@ function seloPortal(p) {
 }
 // ===== botão Score: abre o Consulta Pagador com o CNPJ do órgão =====
 function htmlNota(cnpj) {
-  return `<a class="pag" href="${CONSULTA}${cnpj}" target="_blank" rel="noopener" title="Ver a nota do órgão no NaMiraScore"><svg class="ic-score" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>Score</a>`;
+  return `<a class="pag" href="${CONSULTA}${cnpj}" target="_blank" rel="noopener" title="Ver a nota do órgão no MiraScore"><svg class="ic-score" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>Score</a>`;
 }
 function pedirNotas() {}
 const ICDOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7l-4-4z"/><path d="M14 3v4h4M12 11v6M9 14l3 3 3-3"/></svg>';
@@ -3109,7 +3109,7 @@ if (window.SL_PAPEL === "assinante") {
   bt.innerHTML = ICO_CHAT + '<b id="sup-n" hidden>0</b>';
   const cx = document.createElement("div");
   cx.id = "sup-cx"; cx.hidden = true;
-  cx.innerHTML = `<div class="sup-top"><span class="av">${esc((window.SL_DONA || "S")[0])}</span><div><b>NaMiraChat</b><small>Fale com a gente · ${esc(window.SL_DONA || "")} responde por aqui mesmo</small></div><button type="button" title="Fechar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` + supCaixaHTML("Escreva sua mensagem…");
+  cx.innerHTML = `<div class="sup-top"><span class="av">${esc((window.SL_DONA || "S")[0])}</span><div><b>MiraChat</b><small>Fale com a gente · ${esc(window.SL_DONA || "")} responde por aqui mesmo</small></div><button type="button" title="Fechar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` + supCaixaHTML("Escreva sua mensagem…");
   document.body.append(cx, bt);
   let parar = null;
   const abrir = (sim) => {
@@ -3131,10 +3131,10 @@ function paginaAtendimento() {
   const alvo = document.createElement("main");
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
-  document.title = "NaMiraChat · NaMiraPregão";
+  document.title = "MiraChat · NaMiraPregão";
   const aba = document.getElementById("aba-sup"); if (aba) aba.setAttribute("aria-current", "page");
   if (window.SL_PAPEL !== "dona") { alvo.innerHTML = `<div class="aviso">Esta página é só da administradora.</div>`; return; }
-  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div><h2 class="g-tit"><span class="g-ico">${aba ? aba.querySelector("svg").outerHTML : ""}</span>NaMiraChat</h2>
+  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div><h2 class="g-tit"><span class="g-ico">${aba ? aba.querySelector("svg").outerHTML : ""}</span>MiraChat</h2>
     <p class="g-nota" style="margin:6px 0 0">Conversas dos assinantes pelo botão de chat do site. Você recebe um aviso no e-mail quando chega mensagem nova.</p></div>
     <div class="at-grade"><div class="at-lista" id="at-lista"><div class="sup-vazio">Carregando…</div></div><div class="at-conv" id="at-conv"><div class="sup-vazio">Escolha uma conversa à esquerda.</div></div></div>`;
   let atual = new URLSearchParams(location.search).get("c") || "", parar = null, CONV = [];
@@ -3162,18 +3162,18 @@ function paginaAtendimento() {
   setInterval(lista, 20000);
 }
 
-// ===================== NaMiraRobô (configuração; quem dá o lance é a extensão, na tela do Compras.gov.br) =====================
+// ===================== MiraRobô (configuração; quem dá o lance é a extensão, na tela do Compras.gov.br) =====================
 async function paginaRobo() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
   const alvo = document.createElement("main");
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
-  document.title = "NaMiraRobô · NaMiraPregão";
+  document.title = "MiraRobô · NaMiraPregão";
   const aba = $("#aba-robo"); if (aba) { aba.hidden = false; aba.setAttribute("aria-current", "page"); }
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>NaMiraRobô <span class="rb-con" id="rb-con"><i></i><span></span></span></h2>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>MiraRobô <span class="rb-con" id="rb-con"><i></i><span></span></span></h2>
     <p class="g-nota" style="margin:6px 0 0">Lances automáticos nas suas disputas, com piso de segurança. Quem dá o lance é a extensão, na tela do Compras.gov.br aberta no seu Chrome.</p></div>`;
   const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
   const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
@@ -3479,7 +3479,7 @@ PAGINA = PAGINA.replace("__CONFIG_PNCP__", json.dumps({
 # ================================================================ senha de acesso
 # Usuário e senha ficam no Render (Environment → SITE_USUARIO e SITE_SENHA), iguais nos dois serviços
 # (busca-licitacoes e consulta-orgaos).
-# O botão Score passa por /score, que entrega ao NaMiraScore um passe assinado com esta mesma chave.
+# O botão Score passa por /score, que entrega ao MiraScore um passe assinado com esta mesma chave.
 # Sem SITE_SENHA configurada, o site continua aberto como antes.
 import base64
 import hashlib
@@ -4512,9 +4512,9 @@ def email_teste_acabando(u):
         + item("🔔", "<b>Alertas diários</b> com as licitações novas da sua área")
         + item("🔎", "<b>Busca</b> em todas as licitações abertas do PNCP")
         + item("💬", "<b>Mensagens do Pregoeiro</b> avisadas na hora")
-        + item("📊", "<b>NaMiraScore</b>: veja se o órgão paga em dia")
+        + item("📊", "<b>MiraScore</b>: veja se o órgão paga em dia")
         + item("📈", "<b>Gastos do governo</b>: quanto se compra e o preço pago")
-        + item("🤝", "<b>NaMiraChat</b>: suporte direto pelo site")
+        + item("🤝", "<b>MiraChat</b>: suporte direto pelo site")
         + "</table>",
         _em_nota("Pagamento por <b>Pix</b>, boleto ou cartão. Depois que o teste acabar, sua conta e seus alertas ficam guardados: é só assinar para voltar a usar."),
     ])
@@ -4686,7 +4686,7 @@ def suporte_enviar(email, de, texto):
         u = conta_buscar(email) or {}
         quem = (u.get("nome") or email) + (f" ({u.get('empresa')})" if u.get("empresa") else "")
         from html import escape as e
-        html = _email_modelo("Nova mensagem no NaMiraChat", [f"<b>{e(quem)}</b> escreveu:", f"<i>“{e(texto[:500])}”</i>"],
+        html = _email_modelo("Nova mensagem no MiraChat", [f"<b>{e(quem)}</b> escreveu:", f"<i>“{e(texto[:500])}”</i>"],
                              ("Responder no NaMiraPregão", SITE_PUBLICO + "/atendimento?c=" + urllib.parse.quote(email)))
         _em_fundo(enviar_email, "NaMiraPregão: nova mensagem de " + (u.get("nome") or email), html, None)
 
@@ -5116,7 +5116,7 @@ class Handler(BaseHTTPRequestHandler):
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
         if DOMINIO_ATIVO and _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
             return _redirecionar(self, "https://" + DOMINIO + self.path)
-        if u.path == "/api/conta-ok":  # o NaMiraScore pergunta se este login está liberado (teste ou assinatura em dia)
+        if u.path == "/api/conta-ok":  # o MiraScore pergunta se este login está liberado (teste ou assinatura em dia)
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or not _situacao(c)["bloqueado"])
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
@@ -5182,7 +5182,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(f)
             return
-        if u.path == "/score":  # botão Score: leva ao NaMiraScore com um passe de 2 minutos (os dois sites estão em endereços diferentes)
+        if u.path == "/score":  # botão Score: leva ao MiraScore com um passe de 2 minutos (os dois sites estão em endereços diferentes)
             cnpj = re.sub(r"\D", "", (urllib.parse.parse_qs(u.query).get("cnpj") or [""])[0])[:14]
             q = {"cnpj": cnpj} if cnpj else {}
             if _senha_site():
@@ -5287,13 +5287,13 @@ class Handler(BaseHTTPRequestHandler):
                 ini = "".join(w[0] for w in nome.split()[:2]).upper()
                 av = _avatar(c.get("email"), ini)
                 pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
-                                        + ('<a href="/atendimento" title="NaMiraChat">NaMiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
+                                        + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
                 if _sb_ligado():
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
-                                        + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>NaMiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
+                                        + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
