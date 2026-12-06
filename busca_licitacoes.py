@@ -1659,7 +1659,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .aviso-pncp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.aviso-pncp span{flex:1 1 240px}
 .aviso-pncp button{font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
-.sub-2{margin-top:12px}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
+.sub-2{margin-top:12px}html.std #aba-msg::after,html.std #aba-docs::after,html.std #aba-gasto::after,html.std #aba-robo::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#EAB308;box-shadow:0 0 0 2px var(--bg)}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -2472,6 +2472,7 @@ function desenhar() {
   h += lista.slice(0, MOSTRAR).map((x) => cartao(x)).join("");
   if (lista.length > MOSTRAR) h += `<button type="button" class="mais" id="mais">Mostrar mais (${(lista.length - MOSTRAR).toLocaleString("pt-BR")} restantes)</button>`;
   $("#res").innerHTML = h;
+  if (document.documentElement.classList.contains("std")) $("#res").querySelectorAll("a.pag").forEach((a) => { a.href = "/score"; a.removeAttribute("target"); });
   const tn = $("#tentar"); if (tn) tn.onclick = () => { tn.disabled = true; tn.textContent = "Buscando…"; $("#f").requestSubmit(); };
   pedirNotas();
 }
@@ -4232,6 +4233,9 @@ def pagina_minha_conta(u, aviso=""):
     st = _situacao(u)
     linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CPF/CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
+    if st["cod"] in ("ativo", "atrasado", "cancelado"):
+        pl = str(u.get("plano") or "")
+        linhas.append(("Plano", ("Standard" if pl.startswith("std") else "Gold") + (" anual" if pl.endswith("anual") else " mensal")))
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", _data_br(st["fim"])))
     foto = _bloco_foto(u)
@@ -4241,6 +4245,7 @@ def pagina_minha_conta(u, aviso=""):
 {f'<div class="erro"><b>{e(st["texto"])}.</b> Assine para voltar a usar o NaMiraPregão.</div>' if st["bloqueado"] else ''}
 {''.join(f'<div class="lin"><span>{a}</span><b>{b if a == "Situação" else e(str(b))}</b></div>' for a, b in linhas)}
 <a class="bt2" href="/assinar">{'Assinar agora' if st["cod"] in ("teste", "bloqueado") or (st["cod"] == "cancelado") else 'Pagar / 2ª via'}</a>
+{'<a class="bt2 sec" href="/assinar?trocar=1">Mudar de plano</a>' if st["cod"] in ("ativo", "atrasado") and _asaas_ligado() else ''}
 {'<form method="post" action="/assinar" onsubmit="return confirm(&quot;Cancelar a assinatura? Você continua usando até o fim do período já pago.&quot;)"><input type="hidden" name="acao" value="cancelar"><button type="submit" class="cancelar">Cancelar assinatura</button></form>' if st["cod"] in ("ativo", "atrasado") and _asaas_ligado() else ''}
 {'' if st["bloqueado"] else '<a class="bt2 sec" href="/">Voltar para o NaMiraPregão</a>'}
 <p class="pe"><a href="/sair">Sair</a></p>"""
@@ -4320,9 +4325,39 @@ def _html(handler, corpo, code=200, cookie=None):
 
 
 # ===== Pagamento das assinaturas (Asaas). No Render: ASAAS_KEY (chave de API, só no servidor) =====
-PRECO_MENSAL = float(os.environ.get("PRECO_MENSAL", "79.90") or 79.90)
-PRECO_FUNDADOR = float(os.environ.get("PRECO_FUNDADOR", "59.90") or 59.90)
-PRECO_ANUAL = float(os.environ.get("PRECO_ANUAL", "799.00") or 799.0)
+# Dois planos: Standard (busca e alertas) e Gold (tudo). Quem assinou antes dos planos (plano "mensal"/"anual") é Gold.
+PRECO_MENSAL = float(os.environ.get("PRECO_GOLD", "89.90") or 89.90)          # Gold mensal
+PRECO_FUNDADOR = float(os.environ.get("PRECO_GOLD_FUNDADOR", "69.90") or 69.90)  # Gold mensal, primeiros assinantes, 12 meses
+PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "899.00") or 899.0)       # Gold anual
+PRECO_STD = float(os.environ.get("PRECO_STD", "59.90") or 59.90)               # Standard mensal
+PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  # Standard anual
+# o que é só do Gold (páginas e APIs)
+SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/suporte")
+
+
+def _nivel(c):
+    """'gold' ou 'standard'. Teste grátis e a dona veem tudo (Gold)."""
+    c = c or {}
+    if c.get("dona"):
+        return "gold"
+    if str(c.get("plano") or "").startswith("std") and c.get("status") != "teste":
+        return "standard"
+    return "gold"
+
+
+def _so_gold(caminho):
+    return caminho in SO_GOLD or any(caminho.startswith(x) for x in SO_GOLD_INICIO)
+
+
+def pagina_gold():
+    itens = "".join(f"<li>{x}</li>" for x in ("Mensagens do pregoeiro na hora", "MiraRobô de lances automáticos", "MiraScore: a nota de pagamento de cada órgão",
+                                              "Gastos do governo por produto", "Meus Documentos com aviso de vencimento", "Atendimento pelo MiraChat"))
+    return _pagina_simples("Plano Gold", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
+<h2>Esta função é do plano Gold</h2><p class="sub">Seu plano é o Standard (busca e alertas). Mude para o Gold e libere tudo:</p>
+<ul class="gl">{itens}</ul>
+<p class="sub">Gold: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>
+<a class="bt2" href="/assinar?trocar=1">Mudar para o Gold</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
 VAGAS_FUNDADOR = int(os.environ.get("VAGAS_FUNDADOR", "20") or 20)
 _asaas_log = []
 
@@ -4393,17 +4428,31 @@ def asaas_assinar(u, plano, doc):
     doc = _so_numeros(doc)
     if len(doc) not in (11, 14):
         raise ValueError("Informe um CPF (11 números) ou CNPJ (14 números) para a cobrança.")
+    if plano not in ("mensal", "anual", "std-mensal", "std-anual"):
+        plano = "mensal"
+    std, anual = plano.startswith("std"), plano.endswith("anual")
+    nome = ("Standard " if std else "Gold ") + ("anual" if anual else "mensal")
     cid = _asaas_cliente(u, doc)
     sub = _asaas_assinatura_ativa(cid)
+    if sub and (("Standard" in (sub.get("description") or "")) != std or (sub.get("cycle") == "YEARLY") != anual):
+        # trocou de plano: muda o valor da assinatura (a fatura em aberto também) e libera o novo plano já
+        valor = (PRECO_STD_ANUAL if anual else PRECO_STD) if std else (PRECO_ANUAL if anual else PRECO_MENSAL)
+        _asaas("POST", "/subscriptions/" + sub["id"], {"value": valor, "cycle": "YEARLY" if anual else "MONTHLY",
+                                                     "description": "NaMiraPregão - " + nome, "updatePendingPayments": True})
+        if u.get("status") in ("ativo", "cancelado"):
+            conta_mudar(u["email"], {"plano": plano})
+        sub = _asaas("GET", "/subscriptions/" + sub["id"])
     if not sub:
-        anual = plano == "anual"
-        valor = PRECO_ANUAL if anual else (PRECO_FUNDADOR if _vaga_fundador() else PRECO_MENSAL)
+        if std:
+            valor = PRECO_STD_ANUAL if anual else PRECO_STD
+        else:
+            valor = PRECO_ANUAL if anual else (PRECO_FUNDADOR if _vaga_fundador() else PRECO_MENSAL)
         hoje = _hoje_br()
         # quem ainda está no teste grátis só paga a primeira no fim do teste (pode pagar antes, se quiser)
         teste = str(u.get("teste_ate") or "")[:10] if u.get("status") == "teste" else ""
         sub = _asaas("POST", "/subscriptions", {"customer": cid, "billingType": "UNDEFINED", "value": valor,
                                                 "nextDueDate": teste if teste > hoje else hoje, "cycle": "YEARLY" if anual else "MONTHLY",
-                                                "description": "NaMiraPregão - assinatura " + ("anual" if anual else "mensal"),
+                                                "description": "NaMiraPregão - " + nome,
                                                 "externalReference": u["email"]})
     fat = _asaas_fatura_aberta(sub["id"])
     if not fat or not fat.get("invoiceUrl"):
@@ -4441,9 +4490,10 @@ def asaas_aviso(evento, corpo):
         u = conta_buscar(email, fresco=True)
         if not u:
             return _asaas_registrar(f"pagamento de {email} sem conta no site")
-        anual = False
+        anual = std = False
         if p.get("subscription"):
-            anual = _asaas("GET", "/subscriptions/" + p["subscription"]).get("cycle") == "YEARLY"
+            sb = _asaas("GET", "/subscriptions/" + p["subscription"])
+            anual, std = sb.get("cycle") == "YEARLY", "Standard" in (sb.get("description") or "")
         # pago até: vencimento desta fatura + 1 ciclo (repetir o aviso não soma de novo)
         # até o fim do dia (horário de Brasília) do vencimento + 1 ciclo
         fim = _quando(str(p.get("dueDate") or "")[:10]) + (366 if anual else 31) * 86400 + 27 * 3600 - 60
@@ -4451,7 +4501,7 @@ def asaas_aviso(evento, corpo):
         fim = max(fim, antes)
         if fim > antes + 3600:  # pagamento novo (o mesmo aviso repetido não manda o e-mail de novo)
             _em_fundo(email_pagamento, u, fim, float(p.get("value") or 0))
-        conta_mudar(email, {"status": "ativo", "plano": "anual" if anual else "mensal",
+        conta_mudar(email, {"status": "ativo", "plano": ("std-" if std else "") + ("anual" if anual else "mensal"),
                             "pago_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(fim))})
         _asaas_registrar(f"pagou: {email} ({_brl(float(p.get('value') or 0))}) · liberado até {_data_br(fim)}")
     elif evento in ("SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"):
@@ -4496,13 +4546,18 @@ def pagina_assinar(u, erro=""):
     teste = _situacao(u)
     aviso_teste = (f'<p class="sub" style="margin-top:10px">Você ainda está no teste grátis: a primeira cobrança vence no fim do teste. Pode pagar antes, se preferir.</p>'
                    if teste["cod"] == "teste" else "")
-    return _pagina_simples("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}</style><h2>Assinar o NaMiraPregão</h2>
+    atual = str(u.get("plano") or "") if u.get("status") in ("ativo", "cancelado") else ""
+    return _pagina_simples("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}.grp-pl{{margin:16px 0 6px;font-size:13px;line-height:1.45;color:#94a3bb}}.grp-pl b{{color:#fff;font-size:15px}}</style><h2>Assinar o NaMiraPregão</h2>
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<label class="plano"><input type="radio" name="plano" value="mensal" checked><span><b>Mensal · {_brl(mensal)}/mês</b>
+<p class="grp-pl"><b>Gold</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
+<label class="plano"><input type="radio" name="plano" value="mensal"{' checked' if atual in ('mensal', '') else ''}><span><b>Gold mensal · {_brl(mensal)}/mês</b>
 {f'<small>🎁 Preço de fundador: {_brl(mensal)} nos primeiros 12 meses (depois {_brl(PRECO_MENSAL)}) · restam poucas vagas</small>' if fundador else '<small>Cancele quando quiser</small>'}</span></label>
-<label class="plano"><input type="radio" name="plano" value="anual"><span><b>Anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+<label class="plano"><input type="radio" name="plano" value="anual"{' checked' if atual == 'anual' else ''}><span><b>Gold anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+<p class="grp-pl"><b>Standard</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
+<label class="plano"><input type="radio" name="plano" value="std-mensal"{' checked' if atual == 'std-mensal' else ''}><span><b>Standard mensal · {_brl(PRECO_STD)}/mês</b><small>Cancele quando quiser</small></span></label>
+<label class="plano"><input type="radio" name="plano" value="std-anual"{' checked' if atual == 'std-anual' else ''}><span><b>Standard anual · {_brl(PRECO_STD_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_STD_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
 <div class="pix-dica" style="display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:13px 15px;border-radius:12px;border:1px solid rgba(50,188,173,.55);background:rgba(50,188,173,.12)">
@@ -4656,6 +4711,8 @@ def email_teste_acabando(u):
              f'<br>Esse valor vale <b style="color:{O}">nos primeiros 12 meses</b> (depois, o preço normal é {_brl(PRECO_MENSAL)}). Restam poucas vagas.') if fundador else \
             (f'{_em_selo("ASSINATURA")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
              f'<br>Ou {_brl(PRECO_ANUAL)} no plano anual. Cancele quando quiser.')
+    preco = preco.replace("/mês</span></b>", "/mês</span> <span style=\"font-size:14px;color:#dbe4f3;font-weight:normal\">no Gold</span></b>", 1) + \
+        f'<br><span style="font-size:13px;color:#dbe4f3">Ou plano Standard (busca e alertas) por {_brl(PRECO_STD)}/mês.</span>'
     item = lambda ico, txt: f'<tr><td valign="top" style="padding:0 10px 9px 0;font-size:17px;width:26px">{ico}</td><td style="padding:0 0 9px;font:15px/1.45 Arial,sans-serif;color:{_EM["txt"]}">{txt}</td></tr>'
     html = _em_casca("Seu teste grátis acaba em 2 dias", [
         _em_p(f"Olá{', ' + nome if nome else ''}! Seu teste do NaMiraPregão vai até <b>{fim}</b>. Assine agora para continuar sem parar de receber as licitações da sua área.").replace("margin:0 0 14px", "margin:0"),
@@ -4962,8 +5019,9 @@ def pagina_landing():
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
     h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_TOPO)
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
-         .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else "")
-         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço especial nos primeiros 12 meses" if fundador else "cancele quando quiser"))
+         .replace("{{STD}}", _brl(PRECO_STD)).replace("{{STD_ANUAL}}", _brl(PRECO_STD_ANUAL))
+         .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else '<div class="fita">⭐ Mais completo</div>')
+         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · nos primeiros 12 meses · ou {_brl(PRECO_ANUAL)}/ano" if fundador else f"ou {_brl(PRECO_ANUAL)}/ano · cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
     return h
 
@@ -5052,8 +5110,8 @@ def _tratar_contas(handler):
             except Exception as ex:
                 _html(handler, pagina_assinar(u, "Não consegui falar com o Asaas agora. Tente de novo em instantes."))
             return True
-        # já tem assinatura? vai direto para a fatura em aberto (2ª via)
-        if u.get("status") in ("ativo", "cancelado") or u.get("pago_ate"):
+        # já tem assinatura? vai direto para a fatura em aberto (2ª via), a não ser que queira trocar de plano
+        if (u.get("status") in ("ativo", "cancelado") or u.get("pago_ate")) and "trocar=1" not in (handler.path or ""):
             try:
                 r = _asaas("GET", "/customers?externalReference=" + urllib.parse.quote(u["email"]))
                 for cl in r.get("data") or []:
@@ -5079,7 +5137,20 @@ def _barrar_sem_senha(handler, caminho):
         return False
     c = _conta(handler)
     if c:
-        if c.get("dona") or not _situacao(c)["bloqueado"]:
+        if c.get("dona"):
+            return False
+        if not _situacao(c)["bloqueado"]:
+            if _so_gold(caminho) and _nivel(c) == "standard":
+                if caminho.startswith("/api/"):
+                    corpo = '{"erro": "Esta função é do plano Gold."}'.encode()
+                    handler.send_response(403)
+                    handler.send_header("Content-Type", "application/json; charset=utf-8")
+                    handler.send_header("Content-Length", str(len(corpo)))
+                    handler.end_headers()
+                    handler.wfile.write(corpo)
+                else:
+                    _html(handler, pagina_gold())
+                return True
             return False
         if caminho.startswith("/api/"):  # assinatura vencida: só Minha conta
             corpo = '{"erro": "Sua assinatura venceu. Abra Minha conta para assinar."}'.encode()
@@ -5271,7 +5342,7 @@ class Handler(BaseHTTPRequestHandler):
             return _redirecionar(self, "https://" + DOMINIO + self.path)
         if u.path == "/api/conta-ok":  # o MiraScore pergunta se este login está liberado (teste ou assinatura em dia)
             c = _conta(self)
-            ok = bool(c) and (bool(c.get("dona")) or not _situacao(c)["bloqueado"])
+            ok = bool(c) and (bool(c.get("dona")) or (not _situacao(c)["bloqueado"] and _nivel(c) == "gold"))
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
         if u.path == "/lp-busca.jpg":
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lp_busca.jpg"), "rb") as f:
@@ -5463,7 +5534,9 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
-                if _sb_ligado():
+                if _nivel(c) == "standard":
+                    pagina = pagina.replace("<html", '<html class="std"', 1)
+                if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
