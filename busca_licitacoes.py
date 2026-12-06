@@ -1588,6 +1588,10 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .top-t h1{display:inline-flex;align-items:center;gap:8px;font-size:17px}
 .top-t h1 svg{width:17px;height:17px;color:var(--accent)}
 .top-t p{font-size:12.5px}
+.opc input{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;border:1.5px solid var(--line2);border-radius:4px;background:transparent;display:grid;place-content:center;cursor:pointer}
+.opc input:checked{border-color:var(--gold)}
+.opc input:checked::before{content:"";width:8px;height:4px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:translateY(-1px) rotate(-45deg)}
+.opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
 @media (min-width:900px){:root[data-theme="light"] .abas{background:#fff;border-right:1px solid rgba(15,35,70,.08)}}
