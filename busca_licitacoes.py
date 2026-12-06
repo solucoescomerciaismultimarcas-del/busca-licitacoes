@@ -1544,16 +1544,21 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 
 /* tema escuro: camadas de profundidade (fundo #0B1730 · lateral #08152A · cartões #122342 · campos #16294D) */
 :root:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(59,130,246,.08),transparent 45%) no-repeat,#0B1730;background-attachment:fixed}
-:root:not([data-theme="light"]) .card{box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+:root:not([data-theme="light"]) .card{background:#152A4D;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 :root:not([data-theme="light"]) .card:hover{transform:translateY(-2px);border-color:rgba(59,130,246,.35)}
-:root:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(234,179,8,.06),transparent 25%),#122342;border-left:3px solid #EAB308}
+:root:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(234,179,8,.08),rgba(234,179,8,.02) 20%,transparent 45%),#152A4D;border-left:3px solid #EAB308}
 :root:not([data-theme="light"]) .busca{background:#16294D;border-color:rgba(59,130,246,.15);box-shadow:0 0 0 1px rgba(59,130,246,.05),0 6px 24px rgba(0,0,0,.25);transition:border-color .2s}
 :root:not([data-theme="light"]) .busca:hover,:root:not([data-theme="light"]) .busca:focus-within{border-color:rgba(59,130,246,.4)}
-:root:not([data-theme="light"]) .busca button{background:#3B82F6;color:#fff;box-shadow:0 10px 30px rgba(59,130,246,.20);transition:background .2s}
+:root:not([data-theme="light"]) .busca button{background:#3B82F6;color:#fff;box-shadow:0 6px 20px rgba(59,130,246,.25),inset 0 1px 0 rgba(255,255,255,.18);transition:background .2s}
+@media (min-width:561px){:root:not([data-theme="light"]) .busca{overflow:visible}:root:not([data-theme="light"]) .busca button{border-radius:0 999px 999px 0}:root:not([data-theme="light"]) .busca .q{border-radius:999px 0 0 999px}}
 :root:not([data-theme="light"]) .busca button:hover{background:#2563EB}
 :root:not([data-theme="light"]) .tag.prazo.urg{color:#F59E0B;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
 :root:not([data-theme="light"]) .tag.portal.meu{color:#fff;background:#1D4ED8;border-color:#1D4ED8}
 :root:not([data-theme="light"]) .acoes a.pag{background:rgba(234,179,8,.15);color:#FBBF24;border-color:rgba(234,179,8,.35)}
+:root:not([data-theme="light"]) .top-t{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-left:1px solid rgba(255,255,255,.04);border-radius:12px;padding:12px 16px}
+:root:not([data-theme="light"]) .top h1{color:#fff}
+:root:not([data-theme="light"]) .cab>span>b:first-child{font-size:26px;font-weight:700;color:#60A5FA;line-height:1;margin-right:2px}
+:root:not([data-theme="light"]) .lado .ate b{color:#FB7185}:root:not([data-theme="light"]) .lado .ate b.ok{color:var(--ink)}
 @media (min-width:900px){:root:not([data-theme="light"]) .abas{background:#08152A;border-right:1px solid rgba(255,255,255,.05)}}
 /* barra lateral: só ícones; abre com o nome quando passa o mouse (só em tela grande) */
 @media (min-width:900px){
