@@ -3573,7 +3573,7 @@ async function paginaTutorial() {
       <p class="tut-uma">🧩 <b>Uma extensão só</b> para as <b>Mensagens do pregoeiro</b> e o <b>MiraRobô</b>. Instale uma vez e as duas já funcionam.</p>
       <p class="g-nota">${instalada ? "✅ A extensão já está instalada neste Chrome." : "A extensão ainda não está instalada neste Chrome."}</p></div>
       <a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v${ver}</a></section>
-    <div class="tut-vids">${video("instalar", "Como instalar", "Do download até a extensão fixada no Chrome.")}${video("mensagens", "Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "MiraRobô", "Como configurar o piso e deixar o robô dar os lances.")}</div>
+    <div class="tut-vids">${video("instalar", "Como instalar (uma vez só)", "Do download até a extensão fixada no Chrome. Serve para as Mensagens e para o MiraRobô.")}${video("mensagens", "Como usar as Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "Como usar o MiraRobô", "Como configurar o piso e deixar o robô dar os lances.")}</div>
     <div class="tut-grade">
       <section class="secao"><h3>Como instalar <small>6 passos</small></h3><ol class="tut-passos">
         ${passo(1, "Baixe e descompacte", "Clique em <b>Baixar extensão</b>, abra o arquivo .zip e extraia a pasta. Guarde a pasta num lugar fixo (por exemplo, em Documentos): o Chrome usa essa pasta, então não apague nem mude de lugar.")}
