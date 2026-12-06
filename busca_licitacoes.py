@@ -2144,11 +2144,12 @@ function etiquetaCusto(p) {
 function desenharPortais() {
   const c = DADOS ? contar(DADOS.itens, "portal") : {};
   const outros = Object.keys(c).filter((p) => !MEUS.includes(p)).sort((a, b) => c[b] - c[a]);
-  const linha = (p, meu) => `<label class="opc${meu ? " meu" : ""}"><input type="checkbox" data-portal="${esc(p)}"${PREF.portais.includes(p) ? " checked" : ""}><span>${esc(p)}</span><span class="n">${c[p] || 0}</span></label>`;
+  const todos = !PREF.portais.length;
+  const linha = (p, meu) => `<label class="opc${meu ? " meu" : ""}"><input type="checkbox" data-portal="${esc(p)}"${todos || PREF.portais.includes(p) ? " checked" : ""}><span>${esc(p)}</span><span class="n">${c[p] || 0}</span></label>`;
   $("#f-portal").innerHTML =
+    `<label class="opc" style="border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:3px"><input type="checkbox" data-todosportais="1"${todos ? " checked" : ""}><span><b>Todos</b></span></label>` +
     `<div class="sub">Portais gratuitos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago").map((p) => linha(p, true)).join("") +
     `<div class="sub sub-2">Portais pagos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] === "pago").map((p) => linha(p, true)).join("") +
-    `<div style="display:flex;gap:12px;margin:6px 0 2px"><button type="button" class="mini-bt" data-sel="meus">Só os meus</button><button type="button" class="mini-bt" data-sel="todos">Todos</button></div>` +
     (outros.length ? `<details><summary style="font-size:11px">Outros portais (${outros.length})</summary>${outros.map((p) => linha(p, false)).join("")}</details>` : "");
 }
 function desenharCats() {
@@ -2573,8 +2574,12 @@ $("#f-ufs").addEventListener("click", (e) => {
   $("#uf").value = bt.dataset.uf; buscar();
 });
 $("#f-portal").addEventListener("change", (e) => {
+  if (e.target.dataset.todosportais) { PREF.portais = e.target.checked ? [] : ["__nenhum__"]; salvar(); MOSTRAR = 40; desenhar(); return; }
   const p = e.target.dataset.portal; if (p == null) return;
-  PREF.portais = e.target.checked ? [...new Set(PREF.portais.concat(p))] : PREF.portais.filter((x) => x !== p);
+  const lista = [...document.querySelectorAll("#f-portal [data-portal]")].map((x) => x.dataset.portal);
+  let sel = PREF.portais.length ? PREF.portais.filter((x) => x !== "__nenhum__") : lista.slice();
+  sel = e.target.checked ? [...new Set(sel.concat(p))] : sel.filter((x) => x !== p);
+  PREF.portais = lista.every((x) => sel.includes(x)) ? [] : sel.length ? sel : ["__nenhum__"];
   salvar(); MOSTRAR = 40; desenhar();
 });
 $("#f-portal").addEventListener("click", (e) => {
