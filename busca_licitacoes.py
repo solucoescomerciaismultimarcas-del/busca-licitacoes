@@ -668,6 +668,40 @@ def edital_arquivo(id_pncp, n):
 EXT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extensao")
 
 
+VIDEOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
+
+
+def enviar_video(h, nome):
+    """Entrega um vídeo (ou a capa) da pasta videos/, com suporte a Range para o player poder avançar."""
+    caminho = os.path.join(VIDEOS_DIR, nome)
+    if not os.path.isfile(caminho):
+        return h._send(404, "não encontrado", "text/plain; charset=utf-8")
+    tam = os.path.getsize(caminho)
+    tipo = "video/mp4" if nome.endswith(".mp4") else "image/jpeg"
+    ini, fim = 0, tam - 1
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", (h.headers.get("Range") or "").strip())
+    parcial = bool(m and (m.group(1) or m.group(2)))
+    if parcial:
+        if m.group(1):
+            ini = int(m.group(1)); fim = min(int(m.group(2)), tam - 1) if m.group(2) else tam - 1
+        else:
+            ini = max(0, tam - int(m.group(2)))
+        if ini > fim or ini >= tam:
+            h.send_response(416); h.send_header("Content-Range", f"bytes */{tam}"); h.end_headers(); return
+    with open(caminho, "rb") as f:
+        f.seek(ini)
+        dados = f.read(fim - ini + 1)
+    h.send_response(206 if parcial else 200)
+    h.send_header("Content-Type", tipo)
+    h.send_header("Accept-Ranges", "bytes")
+    if parcial:
+        h.send_header("Content-Range", f"bytes {ini}-{fim}/{tam}")
+    h.send_header("Content-Length", str(len(dados)))
+    h.send_header("Cache-Control", "public, max-age=86400")
+    h.end_headers()
+    h.wfile.write(dados)
+
+
 def extensao_versao():
     try:
         with open(os.path.join(EXT_DIR, "manifest.json"), encoding="utf-8") as f:
@@ -1697,6 +1731,11 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .tut-passos{list-style:none;margin:0;padding:0;display:grid;gap:14px}.tut-passos li{display:flex;gap:14px;align-items:flex-start}
 .tut-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(59,130,246,.15);color:#60A5FA;font:700 13px var(--mono)}
 .tut-passos h4{margin:4px 0 3px;font-size:14.5px}.tut-passos p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}.tut-passos code{font:600 12.5px var(--mono);background:var(--surf2);border:1px solid var(--line2);padding:2px 7px;border-radius:6px;color:var(--ink)}
+.uso-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.uso-vid{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.uso-cab{display:flex;gap:12px;align-items:flex-start}.uso-cab h3{margin:4px 0 3px;font-size:16px}.uso-cab p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.uso-vid video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
+.uso-mais{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.uso-mais>div{flex:1 1 300px}.uso-mais h3{margin:0 0 4px}.uso-mais p{margin:0}
 .tut-passos.mini .tut-n{width:28px;height:28px;font-size:11.5px}
 .tut-copiar{font:600 11.5px var(--font);padding:3px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--accent);cursor:pointer;margin-left:4px}
 .tut-seg{background:linear-gradient(160deg,rgba(234,179,8,.14),rgba(234,179,8,.04));border-color:rgba(234,179,8,.35)}.tut-seg small{font:700 11px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}.tut-seg h3{font-size:19px;line-height:1.3}.tut-seg p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}html.std #aba-msg::after,html.std #aba-docs::after,html.std #aba-gasto::after,html.std #aba-robo::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#EAB308;box-shadow:0 0 0 2px var(--bg)}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
@@ -1933,6 +1972,7 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="MiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
     <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
     <a class="aba" id="aba-tut" href="/tutorial" title="Como instalar e atualizar a extensão do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3a2 2 0 1 0 4 0V3"/><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M10 11.5l4 2.5-4 2.5z"/></svg>Tutorial da extensão</a>
+    <a class="aba" id="aba-uso" href="/como-usar" title="Vídeos curtos ensinando a usar cada parte do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>Como usar</a>
     <span id="salva-slot"></span>
     <div class="lat-pe">
       <!--CONTA-LAT-->
@@ -3485,6 +3525,30 @@ async function paginaRobo() {
 }
 
 // ===== Tutorial da extensão: baixar, instalar e atualizar =====
+// ===== página Como usar: vídeos curtos com legenda, guardados no próprio site (pasta videos/) =====
+const VIDEOS_USO = [
+  ["busca", "Como buscar licitações", "Digite o que você vende, escolha o estado e abra os detalhes da licitação."],
+  ["alertas", "Como criar alertas", "Receba todo dia de manhã, no e-mail, só as licitações novas do seu ramo."],
+  ["documentos", "Meus Documentos", "Guarde certidões e documentos, veja o que está vencendo e baixe tudo de uma vez."],
+  ["gastos", "Quanto o governo comprou", "Descubra quem compra o seu produto e o preço que o governo pagou."],
+];
+function paginaComoUsar() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Como usar · NaMiraPregão";
+  const aba = $("#aba-uso"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Como usar</h2>
+    <p class="g-nota" style="margin:6px 0 0">Vídeos curtos, com legenda, mostrando passo a passo cada parte do NaMiraPregão. Não precisa de som.</p></div>
+    <div class="uso-grade">${VIDEOS_USO.map(([k, tit, txt], i) => `<section class="uso-vid"><div class="uso-cab"><b class="tut-n">${String(i + 1).padStart(2, "0")}</b><div><h3>${tit}</h3><p>${txt}</p></div></div>
+      <video controls playsinline preload="none" poster="/videos/${k}.jpg?v=2"><source src="/videos/${k}.mp4?v=1" type="video/mp4"></video></section>`).join("")}</div>
+    <section class="secao uso-mais"><div><h3>Extensão, Mensagens e MiraRobô</h3><p class="g-nota">Como instalar a extensão no Chrome e usar o MiraChat e o MiraRobô.</p></div><a class="tut-bt" href="/tutorial">Ver tutorial da extensão →</a></section>`;
+  alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
+}
 const VIDEOS_TUT = {instalar: "", mensagens: "", robo: ""};  // links do YouTube (quando gravados)
 async function paginaTutorial() {
   document.querySelector("#f").hidden = true;
@@ -3700,6 +3764,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaDocumentos();
 } else if (location.pathname === "/tutorial") {
   paginaTutorial();
+} else if (location.pathname === "/como-usar") {
+  paginaComoUsar();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -5610,6 +5676,9 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
+        m_vid = re.fullmatch(r"/videos/([a-z0-9-]+)\.(mp4|jpg)", u.path)
+        if m_vid:
+            return enviar_video(self, m_vid.group(1) + "." + m_vid.group(2))
         if u.path == "/extensao/baixar":
             dados, ver = extensao_zip()
             self.send_response(200)
@@ -5620,7 +5689,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
