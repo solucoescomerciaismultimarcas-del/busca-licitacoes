@@ -665,6 +665,32 @@ def edital_arquivo(id_pncp, n):
     return dados, re.sub(r'[\\/:*?"<>|]+', "_", nome).strip() or f"documento-{n + 1}.pdf"
 
 
+EXT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extensao")
+
+
+def extensao_versao():
+    try:
+        with open(os.path.join(EXT_DIR, "manifest.json"), encoding="utf-8") as f:
+            return str(json.load(f).get("version") or "")
+    except Exception:
+        return ""
+
+
+def extensao_zip():
+    """A pasta da extensão num .zip (com uma pasta dentro, pronta para Carregar sem compactação)."""
+    ver = extensao_versao()
+    pasta = f"NaMiraPregao-extensao-v{ver}"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for raiz, _, arqs in os.walk(EXT_DIR):
+            for a in sorted(arqs):
+                if a.startswith(".") or a.endswith(".zip"):
+                    continue
+                cam = os.path.join(raiz, a)
+                z.write(cam, pasta + "/" + os.path.relpath(cam, EXT_DIR).replace(os.sep, "/"))
+    return buf.getvalue(), ver
+
+
 def _tenta_baixar(url):
     try:
         return _baixar_arquivo(url)
@@ -1659,7 +1685,21 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .aviso-pncp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.aviso-pncp span{flex:1 1 240px}
 .aviso-pncp button{font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
-.sub-2{margin-top:12px}html.std #aba-msg::after,html.std #aba-docs::after,html.std #aba-gasto::after,html.std #aba-robo::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#EAB308;box-shadow:0 0 0 2px var(--bg)}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
+.sub-2{margin-top:12px}
+.tut-baixar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.tut-baixar h3{margin:0}.tut-ver{font:600 12px var(--mono);color:var(--dim);margin-left:6px}
+.tut-bt{font:700 15px var(--font);padding:12px 22px;border-radius:999px;background:#3B82F6;color:#fff;text-decoration:none;white-space:nowrap;box-shadow:0 6px 18px rgba(59,130,246,.3)}.tut-bt:hover{background:#2563EB}
+.tut-vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.tut-vid{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}.tut-vid h4{margin:0;font-size:15px}.tut-vid p{margin:0;font-size:13px;color:var(--muted)}
+.tut-yt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}.tut-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tut-breve{aspect-ratio:16/9;border-radius:10px;background:var(--surf2);border:1px dashed var(--line2);display:grid;place-content:center;justify-items:center;gap:6px;color:var(--dim);font-size:22px}.tut-breve span{font-size:13px}
+.tut-grade{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}@media (max-width:900px){.tut-grade{grid-template-columns:1fr}}
+.tut-lado{display:grid;gap:12px}.tut-grade h3{margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px}.tut-grade h3 small{font:600 11px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.tut-passos{list-style:none;margin:0;padding:0;display:grid;gap:14px}.tut-passos li{display:flex;gap:14px;align-items:flex-start}
+.tut-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(59,130,246,.15);color:#60A5FA;font:700 13px var(--mono)}
+.tut-passos h4{margin:4px 0 3px;font-size:14.5px}.tut-passos p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}.tut-passos code{font:600 12.5px var(--mono);background:var(--surf2);border:1px solid var(--line2);padding:2px 7px;border-radius:6px;color:var(--ink)}
+.tut-passos.mini .tut-n{width:28px;height:28px;font-size:11.5px}
+.tut-copiar{font:600 11.5px var(--font);padding:3px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--accent);cursor:pointer;margin-left:4px}
+.tut-seg{background:linear-gradient(160deg,rgba(234,179,8,.14),rgba(234,179,8,.04));border-color:rgba(234,179,8,.35)}.tut-seg small{font:700 11px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}.tut-seg h3{font-size:19px;line-height:1.3}.tut-seg p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}html.std #aba-msg::after,html.std #aba-docs::after,html.std #aba-gasto::after,html.std #aba-robo::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#EAB308;box-shadow:0 0 0 2px var(--bg)}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -1892,6 +1932,7 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="MiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
     <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
+    <a class="aba" id="aba-tut" href="/tutorial" title="Como instalar e atualizar a extensão do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3a2 2 0 1 0 4 0V3"/><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M10 11.5l4 2.5-4 2.5z"/></svg>Tutorial da extensão</a>
     <span id="salva-slot"></span>
     <div class="lat-pe">
       <!--CONTA-LAT-->
@@ -3443,6 +3484,50 @@ async function paginaRobo() {
   setInterval(() => { if (!alvo.contains(document.activeElement) || document.activeElement.type === "checkbox" || document.activeElement.tagName === "BUTTON") atualizar(); }, 2000);
 }
 
+// ===== Tutorial da extensão: baixar, instalar e atualizar =====
+const VIDEOS_TUT = {instalar: "", mensagens: "", robo: ""};  // links do YouTube (quando gravados)
+async function paginaTutorial() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Tutorial da extensão · NaMiraPregão";
+  const aba = $("#aba-tut"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  const ver = "__EXT_VER__";
+  const instalada = await pedirExtensao({pedido: "dados"}).catch(() => null);
+  const yt = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m ? m[1] : ""; };
+  const video = (k, tit, txt) => `<div class="tut-vid"><h4>${tit}</h4>${yt(VIDEOS_TUT[k]) ? `<div class="tut-yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt(VIDEOS_TUT[k])}" title="${tit}" allowfullscreen loading="lazy"></iframe></div>` : `<div class="tut-breve">▶<span>Vídeo em breve</span></div>`}<p>${txt}</p></div>`;
+  const passo = (n, tit, txt) => `<li><b class="tut-n">${String(n).padStart(2, "0")}</b><div><h4>${tit}</h4><p>${txt}</p></div></li>`;
+  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Tutorial da extensão</h2>
+    <p class="g-nota" style="margin:6px 0 0">A extensão do NaMiraPregão funciona no seu Chrome: lê as mensagens do pregoeiro e faz o MiraRobô dar os lances, na tela do Compras.gov.br que você já abriu.</p></div>
+    <section class="secao tut-baixar"><div><h3>Extensão NaMiraPregão <span class="tut-ver">versão ${ver}</span></h3>
+      <p class="g-nota">${instalada ? "✅ A extensão já está instalada neste Chrome." : "A extensão ainda não está instalada neste Chrome."}</p></div>
+      <a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v${ver}</a></section>
+    <div class="tut-vids">${video("instalar", "Como instalar", "Do download até a extensão fixada no Chrome.")}${video("mensagens", "Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "MiraRobô", "Como configurar o piso e deixar o robô dar os lances.")}</div>
+    <div class="tut-grade">
+      <section class="secao"><h3>Como instalar <small>6 passos</small></h3><ol class="tut-passos">
+        ${passo(1, "Baixe e descompacte", "Clique em <b>Baixar extensão</b>, abra o arquivo .zip e extraia a pasta. Guarde a pasta num lugar fixo (por exemplo, em Documentos): o Chrome usa essa pasta, então não apague nem mude de lugar.")}
+        ${passo(2, "Abra as extensões do Chrome", `Copie e cole na barra de endereço do Chrome: <code>chrome://extensions</code> <button type="button" class="tut-copiar" data-t="chrome://extensions">Copiar</button>`)}
+        ${passo(3, "Ligue o Modo do desenvolvedor", "No canto de cima, à direita, ative a chave <b>Modo do desenvolvedor</b>.")}
+        ${passo(4, "Carregue a pasta", "Clique em <b>Carregar sem compactação</b> e escolha a pasta que você extraiu no passo 1.")}
+        ${passo(5, "Fixe a extensão", "Clique no ícone de quebra-cabeça 🧩 ao lado da barra de endereço e no alfinete 📌 da <b>NaMiraPregão</b>. Assim o ícone fica sempre à vista.")}
+        ${passo(6, "Confira", "Abra a página <b>MiraRobô</b> aqui no NaMiraPregão: a bolinha verde <b>Extensão ativa</b> mostra que está tudo certo.")}
+      </ol></section>
+      <div class="tut-lado">
+        <section class="secao"><h3>Como atualizar</h3><ol class="tut-passos mini">
+          ${passo(1, "Baixe a versão nova", "Use o botão Baixar extensão desta página.")}
+          ${passo(2, "Substitua os arquivos", "Extraia e copie os arquivos novos por cima dos antigos, na mesma pasta de antes.")}
+          ${passo(3, "Recarregue", "Em <code>chrome://extensions</code>, clique em ↻ <b>Recarregar</b> na NaMiraPregão. Depois recarregue as abas do NaMiraPregão e do Compras.gov.br.")}
+        </ol></section>
+        <section class="secao tut-seg"><small>Segurança</small><h3>Sua senha do Gov.br nunca passa pelo NaMiraPregão.</h3>
+          <p>Você entra no Compras.gov.br como sempre, no seu Chrome. A extensão só lê a tela da disputa que você abriu e não guarda nem envia sua senha.</p></section>
+      </div>
+    </div>`;
+  alvo.querySelectorAll(".tut-copiar").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.t).then(() => { b.textContent = "Copiado ✓"; setTimeout(() => (b.textContent = "Copiar"), 2000); }); }));
+}
 async function paginaDocumentos() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
@@ -3613,6 +3698,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaRobo();
 } else if (location.pathname === "/documentos") {
   paginaDocumentos();
+} else if (location.pathname === "/tutorial") {
+  paginaTutorial();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -4332,7 +4419,7 @@ PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "899.00") or 899.0)      
 PRECO_STD = float(os.environ.get("PRECO_STD", "59.90") or 59.90)               # Standard mensal
 PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  # Standard anual
 # o que é só do Gold (páginas e APIs)
-SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok")
+SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
 SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/suporte")
 
 
@@ -5523,8 +5610,18 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos"):
-            pagina = PAGINA
+        if u.path == "/extensao/baixar":
+            dados, ver = extensao_zip()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="NaMiraPregao-extensao-v{ver}.zip"')
+            self.send_header("Content-Length", str(len(dados)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(dados)
+            return
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial"):
+            pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
                 c = _conta(self) or {}
