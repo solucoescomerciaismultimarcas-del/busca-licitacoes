@@ -4806,7 +4806,7 @@ def pagina_landing():
     icones = base[i:base.index("<style>")] if i != -1 else ""
     fundador = _sb_ligado() and _vaga_fundador()
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
-    h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_ENTRAR)
+    h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_LINHA)
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
          .replace("{{FITA}}", f'<div class="fita">🎁 Preço de fundador · só {VAGAS_FUNDADOR} vagas</div>' if fundador else "")
          .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço garantido enquanto for assinante" if fundador else "cancele quando quiser"))
