@@ -2143,14 +2143,12 @@ function etiquetaCusto(p) {
 }
 function desenharPortais() {
   const c = DADOS ? contar(DADOS.itens, "portal") : {};
-  const outros = Object.keys(c).filter((p) => !MEUS.includes(p)).sort((a, b) => c[b] - c[a]);
   const todos = !PREF.portais.length;
   const linha = (p, meu) => `<label class="opc${meu ? " meu" : ""}"><input type="checkbox" data-portal="${esc(p)}"${todos || PREF.portais.includes(p) ? " checked" : ""}><span>${esc(p)}</span><span class="n">${c[p] || 0}</span></label>`;
   $("#f-portal").innerHTML =
     `<label class="opc" style="border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:3px"><input type="checkbox" data-todosportais="1"${todos ? " checked" : ""}><span><b>Todos</b></span></label>` +
     `<div class="sub">Portais gratuitos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago").map((p) => linha(p, true)).join("") +
-    `<div class="sub sub-2">Portais pagos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] === "pago").map((p) => linha(p, true)).join("") +
-    (outros.length ? `<details><summary style="font-size:11px">Outros portais (${outros.length})</summary>${outros.map((p) => linha(p, false)).join("")}</details>` : "");
+    `<div class="sub sub-2">Portais pagos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] === "pago").map((p) => linha(p, true)).join("");
 }
 function desenharCats() {
   const c = {};
