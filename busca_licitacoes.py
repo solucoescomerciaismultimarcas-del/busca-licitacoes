@@ -1594,7 +1594,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .aviso-pncp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.aviso-pncp span{flex:1 1 240px}
 .aviso-pncp button{font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
-.sub .sub-g{color:#4ade80}.sub .sub-p{color:#fb923c}.sub-2{margin-top:12px}:root[data-theme="light"] .sub .sub-g{color:#15803d}:root[data-theme="light"] .sub .sub-p{color:#c2410c}
+.sub-2{margin-top:12px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -2145,8 +2145,8 @@ function desenharPortais() {
   const outros = Object.keys(c).filter((p) => !MEUS.includes(p)).sort((a, b) => c[b] - c[a]);
   const linha = (p, meu) => `<label class="opc${meu ? " meu" : ""}"><input type="checkbox" data-portal="${esc(p)}"${PREF.portais.includes(p) ? " checked" : ""}><span>${esc(p)}</span><span class="n">${c[p] || 0}</span></label>`;
   $("#f-portal").innerHTML =
-    `<div class="sub">Portais <span class="sub-g">gratuitos</span></div>` + MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago").map((p) => linha(p, true)).join("") +
-    `<div class="sub sub-2">Portais <span class="sub-p">pagos</span></div>` + MEUS.filter((p) => CUSTO_PORTAL[p] === "pago").map((p) => linha(p, true)).join("") +
+    `<div class="sub">Portais gratuitos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago").map((p) => linha(p, true)).join("") +
+    `<div class="sub sub-2">Portais pagos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] === "pago").map((p) => linha(p, true)).join("") +
     `<div style="display:flex;gap:12px;margin:6px 0 2px"><button type="button" class="mini-bt" data-sel="meus">Só os meus</button><button type="button" class="mini-bt" data-sel="todos">Todos</button></div>` +
     (outros.length ? `<details><summary style="font-size:11px">Outros portais (${outros.length})</summary>${outros.map((p) => linha(p, false)).join("")}</details>` : "");
 }
