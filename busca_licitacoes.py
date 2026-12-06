@@ -1595,7 +1595,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .aviso-pncp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.aviso-pncp span{flex:1 1 240px}
 .aviso-pncp button{font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
-.sub-2{margin-top:12px}
+.sub-2{margin-top:12px}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -2145,10 +2145,12 @@ function desenharPortais() {
   const c = DADOS ? contar(DADOS.itens, "portal") : {};
   const todos = !PREF.portais.length;
   const linha = (p, meu) => `<label class="opc${meu ? " meu" : ""}"><input type="checkbox" data-portal="${esc(p)}"${todos || PREF.portais.includes(p) ? " checked" : ""}><span>${esc(p)}</span><span class="n">${c[p] || 0}</span></label>`;
+  const gr = MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago"), pg = MEUS.filter((p) => CUSTO_PORTAL[p] === "pago");
+  const tudo = (g) => todos || g.every((p) => PREF.portais.includes(p));
+  const todosDe = (g, k) => `<label class="opc opc-todos"><input type="checkbox" data-todosgrupo="${k}"${tudo(g) ? " checked" : ""}><span><b>Todos</b></span></label>`;
   $("#f-portal").innerHTML =
-    `<label class="opc" style="border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:3px"><input type="checkbox" data-todosportais="1"${todos ? " checked" : ""}><span><b>Todos</b></span></label>` +
-    `<div class="sub">Portais gratuitos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago").map((p) => linha(p, true)).join("") +
-    `<div class="sub sub-2">Portais pagos</div>` + MEUS.filter((p) => CUSTO_PORTAL[p] === "pago").map((p) => linha(p, true)).join("");
+    `<div class="sub">Portais gratuitos</div>` + gr.map((p) => linha(p, true)).join("") + todosDe(gr, "gratis") +
+    `<div class="sub sub-2">Portais pagos</div>` + pg.map((p) => linha(p, true)).join("") + todosDe(pg, "pago");
 }
 function desenharCats() {
   const c = {};
@@ -2572,11 +2574,11 @@ $("#f-ufs").addEventListener("click", (e) => {
   $("#uf").value = bt.dataset.uf; buscar();
 });
 $("#f-portal").addEventListener("change", (e) => {
-  if (e.target.dataset.todosportais) { PREF.portais = e.target.checked ? [] : ["__nenhum__"]; salvar(); MOSTRAR = 40; desenhar(); return; }
-  const p = e.target.dataset.portal; if (p == null) return;
+  const k = e.target.dataset.todosgrupo, p = e.target.dataset.portal; if (k == null && p == null) return;
   const lista = [...document.querySelectorAll("#f-portal [data-portal]")].map((x) => x.dataset.portal);
+  const grupo = k != null ? MEUS.filter((x) => (CUSTO_PORTAL[x] === "pago") === (k === "pago")) : [p];
   let sel = PREF.portais.length ? PREF.portais.filter((x) => x !== "__nenhum__") : lista.slice();
-  sel = e.target.checked ? [...new Set(sel.concat(p))] : sel.filter((x) => x !== p);
+  sel = e.target.checked ? [...new Set(sel.concat(grupo))] : sel.filter((x) => !grupo.includes(x));
   PREF.portais = lista.every((x) => sel.includes(x)) ? [] : sel.length ? sel : ["__nenhum__"];
   salvar(); MOSTRAR = 40; desenhar();
 });
