@@ -1837,9 +1837,9 @@ footer{font-size:12px;color:var(--dim)}
       </details>
       <details open><summary>Tipo</summary>
         <div class="data-box"><div class="modo" id="f-tipo">
-          <button type="button" data-t="Produto" aria-pressed="true">Só produtos</button>
-          <button type="button" data-t="" aria-pressed="false">Tudo</button>
-          <button type="button" data-t="Serviço" aria-pressed="false">Só serviços</button>
+          <button type="button" data-t="Produto" aria-pressed="true">Produtos</button>
+          <button type="button" data-t="Serviço" aria-pressed="false">Serviços</button>
+          <button type="button" data-t="" aria-pressed="false">Todos</button>
         </div></div>
       </details>
       <details open><summary>Portal</summary>
