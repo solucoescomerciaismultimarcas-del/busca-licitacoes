@@ -1579,7 +1579,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 :root[data-theme="light"] .ufc[aria-pressed="true"],:root[data-theme="light"] .ufc.uf-ok{background:#2563EB;border-color:#2563EB;color:#fff}
 .data-box .modo button[aria-pressed="true"]{background:transparent;border-color:var(--gold);color:var(--gold);font-weight:700}
 :root[data-theme="light"] .data-box .modo button[aria-pressed="true"]{background:transparent;border-color:#CA8A04;color:#A16207}
-.lado>div:first-child b{font:700 26px var(--font);letter-spacing:-.01em;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lado>div:first-child b{font:700 22px var(--font);letter-spacing:-.01em;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 :root[data-theme="light"] .lado>div:first-child b{color:#0B1730}
 .corpo h3{font-size:19px;font-weight:700;line-height:1.25;margin:6px 0 4px}
 .loc{font-size:12px}
