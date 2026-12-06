@@ -2171,7 +2171,7 @@ function cartao(x, emSalvas) {
       <span class="tag mod">${esc(x.modalidadeNome)}</span>
       ${x.srp ? `<span class="tag srp">Registro de preços</span>` : ""}
       ${encerrada ? `<span class="tag encerrada">Encerrada</span>` : dias != null ? `<span class="tag prazo${urg ? " urg" : ""}">${textoPrazo(dias)}</span>` : ""}
-      
+      <span class="tag">📍 ${esc(x.uf)}</span>
       ${seloPortal(x.portal)}
       ${(x.categorias || []).filter((k) => k !== "Outros").map((k) => `<span class="tag cat">${esc(k)}</span>`).join("")}
       ${x.tipo === "Serviço" ? `<span class="tag">Serviço</span>` : ""}
