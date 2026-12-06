@@ -609,6 +609,54 @@ def detalhes(id_pncp):
     return res
 
 
+def _baixar_arquivo(url, limite=60 * 1024 * 1024):
+    """Baixa um documento do PNCP; devolve (bytes, nome do arquivo ou "")."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        cd = r.headers.get("Content-Disposition") or ""
+        m = re.search(r"filename\*=UTF-8''([^;]+)", cd, re.I) or re.search(r'filename="?([^";]+)"?', cd, re.I)
+        nome = urllib.parse.unquote(m.group(1)).strip() if m else ""
+        dados = r.read(limite + 1)
+    if len(dados) > limite:
+        raise ValueError("arquivo grande demais")
+    return dados, nome
+
+
+def edital_zip(id_pncp):
+    """Junta todos os documentos da licitação num .zip (só endereços do PNCP)."""
+    arqs = [a for a in detalhes(id_pncp)["arquivos"]
+            if urllib.parse.urlparse(a["url"]).scheme == "https" and (urllib.parse.urlparse(a["url"]).hostname or "").endswith("pncp.gov.br")]
+    if not arqs:
+        raise ValueError("Esta licitação não tem documentos no PNCP.")
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        res = list(ex.map(lambda a: (a, *_tenta_baixar(a["url"])), arqs))
+    buf, usados, faltou = io.BytesIO(), set(), []
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, (a, dados, nome) in enumerate(res, 1):
+            if dados is None:
+                faltou.append(a["titulo"]); continue
+            if not nome:
+                nome = a["titulo"] if "." in a["titulo"][-5:] else a["titulo"] + ".pdf"
+            nome = re.sub(r'[\\/:*?"<>|]+', "_", nome).strip() or f"documento-{i}.pdf"
+            n, k = nome, 2
+            while n.lower() in usados:
+                b, _, e = nome.rpartition(".")
+                n = f"{b or nome} ({k}).{e}" if b else f"{nome} ({k})"; k += 1
+            usados.add(n.lower())
+            z.writestr(n, dados)
+        if faltou:
+            z.writestr("LEIA - documentos que nao baixaram.txt",
+                       "O PNCP nao entregou estes documentos agora. Baixe pelo site do PNCP:\r\n\r\n" + "\r\n".join(faltou))
+    return buf.getvalue()
+
+
+def _tenta_baixar(url):
+    try:
+        return _baixar_arquivo(url)
+    except Exception:
+        return None, ""
+
+
 def licitacao(id_pncp):
     """Dados completos de uma licitação (para a página de detalhes)."""
     m = re.match(r"^(\d{14})-\d+-(\d+)/(\d{4})$", id_pncp or "")
@@ -1596,7 +1644,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .opc input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .aviso-pncp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.aviso-pncp span{flex:1 1 240px}
 .aviso-pncp button{font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
-.sub-2{margin-top:12px}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
+.sub-2{margin-top:12px}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-zip{margin-left:auto;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -2733,8 +2781,10 @@ async function paginaLicitacao(id) {
   const docs = d.arquivos.length
     ? `<div class="docs">${d.arquivos.map((a) => `<a class="doc" href="${esc(a.url)}" target="_blank" rel="noopener">${ICDOC}<span>${esc(a.titulo)}${a.tipo && a.tipo !== a.titulo ? " · " + esc(a.tipo) : ""}</span><small>${esc(dataSo(a.data))}</small></a>`).join("")}</div>`
     : `<p class="loc">Nenhum documento publicado no PNCP. Veja no portal da licitação.</p>`;
-  alvo.querySelector("#sec-docs").innerHTML = `<h3>Documentos do edital (${d.arquivos.length})</h3>` +
+  alvo.querySelector("#sec-docs").innerHTML = `<h3 class="docs-cab">Documentos do edital (${d.arquivos.length})${d.arquivos.length ? `<a class="docs-zip" href="/api/edital/zip?id=${encodeURIComponent(x.id)}" title="Baixar todos os documentos num arquivo .zip">⬇ Baixar todos (.zip)</a>` : ""}</h3>` +
     (d.erros && d.erros.length ? `<div class="aviso">O PNCP não respondeu para ${esc(d.erros.join("; "))}.</div>` : "") + docs;
+  const zb = alvo.querySelector(".docs-zip");
+  if (zb) zb.addEventListener("click", () => { const t = zb.textContent; zb.classList.add("baixando"); zb.textContent = "Preparando o .zip…"; setTimeout(() => { zb.classList.remove("baixando"); zb.textContent = t; }, 12000); });
   if (d.itens.length) {
     const sec = alvo.querySelector("#sec-itens");
     sec.hidden = false;
@@ -5324,6 +5374,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, json.dumps({"erro": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/api/edital/zip":
+            q = urllib.parse.parse_qs(u.query)
+            idp = q.get("id", [""])[0]
+            try:
+                dados = edital_zip(idp)
+            except ValueError as e:
+                return self._send(400, str(e), "text/plain; charset=utf-8")
+            except Exception as e:
+                return self._send(502, "O PNCP não respondeu: " + erro_txt(e), "text/plain; charset=utf-8")
+            nome = "edital-" + re.sub(r"[^\w-]", "-", idp) + ".zip"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(nome))
+            self.send_header("Content-Length", str(len(dados)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(dados)
+            return
         if u.path == "/api/detalhes":
             q = urllib.parse.parse_qs(u.query)
             try:
