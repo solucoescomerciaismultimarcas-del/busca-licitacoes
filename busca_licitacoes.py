@@ -3647,7 +3647,7 @@ const PAINEL_ICO = {
 const PAINEL_FERR = [
   {k: "leitor", nome: "Leitor de Edital", txt: "Lê o edital e o termo de referência e resume o que importa: objeto, itens, prazos, documentos exigidos e pontos de atenção.", ia: true},
   {k: "fornecedor", nome: "Buscador de Fornecedor", txt: "Monta as buscas do produto e guarda os fornecedores encontrados, com preço e se atendem ao edital."},
-  {k: "calculadora", nome: "Calculadora de Lances", txt: "Calcula custo, impostos e margem e mostra até onde dá para baixar o lance sem ter prejuízo."},
+  {k: "calculadora", nome: "Calculadora de Lances", txt: "Calcula custo, frete, DAS e margem e mostra até onde dá para baixar o lance sem ter prejuízo. Guarda as disputas na agenda.", href: "/calculadora"},
   {k: "proposta", nome: "Gerador de Proposta", txt: "Preenche a proposta comercial com os dados da empresa e dos itens, pronta para baixar."},
   {k: "manifestacao", nome: "Manifestação", txt: "Confere a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gera o texto para desclassificar ou inabilitar.", ia: true, href: "/manifestacao"},
 ];
@@ -3671,19 +3671,25 @@ function paginaPainel() {
     <div class="pl-grade">${PAINEL_FERR.map(cartao).join("")}</div>`;
 }
 
-function paginaManifestacao() {
+const PAINEL_PAG = {
+  manifestacao: {tit: "Manifestação para desclassificação e inabilitação", nota: "Confira a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gere o texto da manifestação pronto para enviar."},
+  calculadora: {tit: "Calculadora de Lances", nota: "Coloque seus custos e veja o preço mínimo, o lucro de cada lance e quanto ainda cabe no teto do MEI. As disputas ficam salvas neste computador."},
+  fornecedor: {tit: "Buscador de Fornecedor", nota: "Monte as buscas do produto e guarde os fornecedores encontrados, com preço e se atendem ao edital."},
+};
+function paginaFerramenta(k) {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
   const alvo = document.createElement("main");
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
-  document.title = "Manifestação · NaMiraPregão";
+  const info = PAINEL_PAG[k];
+  const nome = (PAINEL_FERR.find((f) => f.k === k) || {}).nome || info.tit;
+  document.title = nome + " · NaMiraPregão";
   const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
-  const icone = PAINEL_ICO.manifestacao;
   alvo.innerHTML = `<a class="voltar" href="/painel">← Voltar para o Painel do Licitante</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Manifestação para desclassificação e inabilitação</h2>
-    <p class="g-nota" style="margin:6px 0 0">Confira a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gere o texto da manifestação pronto para enviar. <b>Em teste: só você vê esta página.</b></p></div>
-    <iframe id="mf-quadro" src="/ferramentas/manifestacao" title="Manifestação" style="display:block;width:100%;border:0;min-height:70vh;background:transparent"></iframe>`;
+    <div><h2 class="g-tit"><span class="g-ico">${PAINEL_ICO[k]}</span>${info.tit}</h2>
+    <p class="g-nota" style="margin:6px 0 0">${info.nota} <b>Em teste: só você vê esta página.</b></p></div>
+    <iframe id="mf-quadro" src="/ferramentas/${k}" title="${nome}" style="display:block;width:100%;border:0;min-height:70vh;background:transparent"></iframe>`;
   const q = document.getElementById("mf-quadro");
   const ajusta = () => { try { const d = q.contentDocument; if (d && d.body) q.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + "px"; } catch (e) {} };
   q.addEventListener("load", () => { ajusta(); try { new ResizeObserver(ajusta).observe(q.contentDocument.body); } catch (e) {} setInterval(ajusta, 1500); });
@@ -3906,8 +3912,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaTutorial();
 } else if (location.pathname === "/como-usar") {
   paginaComoUsar();
-} else if (location.pathname === "/manifestacao") {
-  paginaManifestacao();
+} else if (["/manifestacao", "/calculadora", "/fornecedor"].includes(location.pathname)) {
+  paginaFerramenta(location.pathname.slice(1));
 } else if (location.pathname === "/painel") {
   paginaPainel();
 } else {
@@ -5662,9 +5668,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
         if u.path == "/api/ia/ok":
             return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
-        if u.path in ("/painel", "/manifestacao") and not pode_ferramentas_black(_conta(self)):
+        if u.path in ("/painel", "/manifestacao", "/calculadora", "/fornecedor") and not pode_ferramentas_black(_conta(self)):
             return _redirecionar(self, "/")
-        if u.path == "/ferramentas/manifestacao":
+        if u.path in ("/ferramentas/manifestacao", "/ferramentas/calculadora", "/ferramentas/fornecedor"):
             if not pode_ferramentas_black(_conta(self)):
                 return _redirecionar(self, "/")
             c = _conta(self) or {}
@@ -5674,7 +5680,7 @@ class Handler(BaseHTTPRequestHandler):
             elif len(doc) == 11:
                 doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
             quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") else str(c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
-            with open(os.path.join(FERRAMENTAS_DIR, "manifestacao.html"), "rb") as f:
+            with open(os.path.join(FERRAMENTAS_DIR, u.path.rsplit("/", 1)[1] + ".html"), "rb") as f:
                 dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + "</script>").encode("utf-8"), 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -5875,7 +5881,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/painel"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/painel"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
