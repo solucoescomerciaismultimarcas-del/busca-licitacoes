@@ -1752,7 +1752,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 @media (min-width:900px){
   body{padding-left:68px}
   .wrap{max-width:1360px;padding-left:44px;padding-right:44px}
-  .abas{position:fixed;left:0;top:0;bottom:0;width:68px;z-index:60;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:16px 10px;border-bottom:0;border-right:1px solid var(--line);background:var(--surf);overflow:hidden;transition:width .18s ease,box-shadow .18s ease}
+  .abas{position:fixed;left:0;top:0;bottom:0;width:68px;z-index:60;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:16px 10px 30px;border-bottom:0;border-right:1px solid var(--line);background:var(--surf);overflow:hidden;transition:width .18s ease,box-shadow .18s ease}
   .abas:hover{width:250px;box-shadow:8px 0 28px rgba(0,0,0,.35)}
   .aba{position:relative;justify-content:flex-start;gap:14px;margin:0;padding:11px 13px;border:0;border-radius:12px;font-size:0;white-space:nowrap}
   .abas:hover .aba{font-size:14px}
@@ -1786,6 +1786,15 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
   .cab .salva-cab{display:inline-flex;margin-left:auto}.cab .salva-cab+.at{margin-left:6px}
   .cab .salva-cab .salvar-todas{margin-left:0;border:0!important;background:transparent!important;padding:4px 8px;border-radius:8px}
   .cab .salva-cab .salvar-todas:hover{background:var(--gold-soft)!important;color:var(--gold)}
+}
+/* tela baixa (notebook): menu lateral mais compacto, para o botão Sair não ficar colado na barra do Windows */
+@media (min-width:900px) and (max-height:860px){
+  .abas{gap:2px;padding:12px 10px 26px;overflow-y:auto;scrollbar-width:none}.abas::-webkit-scrollbar{display:none}
+  .aba{padding:8px 13px}.lat-pe{gap:2px;padding-top:6px}.lat-conta{gap:2px}
+  .lat-logo{padding-bottom:10px;margin-bottom:4px}.lat-logo img{width:36px}
+}
+@media (min-width:900px) and (max-height:700px){
+  .aba{padding:6px 13px}.aba svg{width:20px;height:20px}.lat-conta .av{width:30px;height:30px}
 }
 @media (max-width:560px){.abas{gap:0}.aba{flex:1 1 auto;justify-content:center;padding:10px 4px;font-size:13px;gap:5px}.aba svg{width:16px;height:16px}#aba-op b{min-width:18px;height:18px;padding:0 4px}}
 .ok-bv{background:var(--good-bg);border:1px solid var(--good);color:var(--good);border-radius:12px;padding:12px 16px;font-weight:600;margin-top:10px}
