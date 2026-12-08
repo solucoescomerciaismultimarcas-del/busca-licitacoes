@@ -28,3 +28,14 @@ Dona: Soluções Comerciais (Brasília/DF). Fica nesta pasta `pro/` do repositó
 - [ ] Colocar no ar no Render (Root Directory `pro`, start `python3 app.py`, ignorar a pasta pro no deploy do SigaLicita).
 - [ ] Trazer as ferramentas, uma por vez (começar pelas sem IA: Calculadora, Caixa, Radar, Baixar editais...).
 - [ ] Minha conta, área do administrador, esqueci a senha, criar conta.
+
+## Decisão de 08/12/2026 — Painel do Licitante vira o plano Black (mais tarde)
+- O produto agora se chama **NaMiraPregão** (namirapregao.com.br). Planos hoje: **Standard** R$ 59,90/mês e **Gold** R$ 89,90/mês (fundador R$ 69,90 nos primeiros 12 meses).
+- **Ainda não fazer o Black.** Ordem combinada:
+  1. Agora: lançar só com Standard e Gold e terminar o teste real do MiraRobô.
+  2. Com os primeiros clientes (uns 20 a 30): ver o que eles pedem.
+  3. Depois: montar o **Black** com o Painel do Licitante **dentro do NaMiraPregão** (mesmo login, área própria no menu), por volta de **R$ 149,90/mês**, com limite de leituras de IA por mês.
+- A dona ainda vai amadurecer a ideia (site separado x dentro do NaMiraPregão). Recomendação: dentro do NaMiraPregão.
+- Ferramentas já prontas (artifacts do Claude da dona): Leitor de Edital (IA), Manifestação (IA), Buscador de Fornecedor, Gerador de Proposta, Calculadora de Lances, Controle de Caixa, Radar de Oportunidades, Baixar Editais, Documentos da Empresa, Consulta de CNPJ e Certidões, Meus Sites, Painel Soluções.
+- Começar pelas sem IA. Documentos da Empresa e Baixar Editais já existem no site: comparar antes de levar.
+- Ferramentas com IA precisam de uma chave da Anthropic com crédito: a dona cria e coloca no Render (nunca pelo chat).
