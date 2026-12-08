@@ -513,4 +513,28 @@ function nmTim(){try{return JSON.parse(localStorage.getItem("nm_timbrado")||"nul
 var t=document.getElementById("tim");if(t)t.addEventListener("change",function(){var f=t.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var w=Math.min(590,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth);try{localStorage.setItem("nm_timbrado",JSON.stringify({t:f.type==="image/png"?"png":"jpg",d:String(r.result).split(",")[1],w:w,h:h}));document.getElementById("utd").checked=true}catch(e){}mostra()};im.src=r.result};r.readAsDataURL(f)});
 var x=document.getElementById("utdx");if(x)x.onclick=function(ev){ev.preventDefault();try{localStorage.removeItem("nm_timbrado")}catch(e){}mostra()};mostra()})();
 </script>
+<style id="nm-site">
+/* NaMiraPregão: mesma cara do site (cores, letra, sem cabeçalho próprio) */
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+:root,:root[data-theme="dark"]{--bg:#0B1730!important;--surf:#122342!important;--field:#0e1d39!important;--ink:#e8eef8!important;--mut:#94a3bb!important;--line:rgba(59,130,246,.26)!important;--acc:#38bdf8!important;--accfg:#06243a!important;--btn:#38bdf8!important;--btnh:#7dd3fc!important;--gold:#e6b032!important;--ok:#3ecf8e!important;--okbg:#0f2e24!important;--warn:#f5b94a!important;--warnbg:#33270f!important;--bad:#f6766f!important;--badbg:#371a1c!important;--dot:transparent!important;--glow:transparent!important;--g1:#0B1730!important;--g2:#0B1730!important;--sh:none!important;color-scheme:dark}
+:root[data-theme="light"]{--bg:#f3f6fb!important;--surf:#ffffff!important;--field:#f6f8fc!important;--ink:#132033!important;--mut:#526179!important;--line:#d8e0eb!important;--acc:#0a7fc0!important;--accfg:#ffffff!important;--btn:#0a7fc0!important;--btnh:#086da5!important;--gold:#b8913f!important;--ok:#16803c!important;--okbg:#e4f5ea!important;--warn:#8a4b00!important;--warnbg:#fdf1dc!important;--bad:#c2302f!important;--badbg:#fde8e7!important;--g1:#f3f6fb!important;--g2:#f3f6fb!important;--sh:0 2px 10px rgba(20,40,80,.06)!important;color-scheme:light}
+html,html body{background:transparent!important;background-image:none!important}
+body,input,select,textarea,button{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif!important}
+header{display:none!important}
+main{padding:0 0 30px!important;max-width:none!important}
+.ptabs,#pgs{max-width:none!important;padding:0!important}
+.ptabs{margin:0 0 14px!important}
+section{background:var(--surf)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:var(--sh)!important}
+input,select,textarea{background:var(--field)!important;border-color:var(--line)!important;color:var(--ink)!important}
+button.pri,button:not(.sec):not(.lnk):not(.tab):not(.axb):not(.pc-del){color:var(--accfg)!important}
+.tab.on{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--accfg)!important}
+h2,.grp{color:var(--ink)}
+.grp{color:var(--acc)!important}
+#sbar,.nm-volta{display:none!important}
+</style>
+<script>
+/* acompanha o tema claro/escuro do site e avisa a altura para a página de fora */
+(function(){var r=document.documentElement;function tema(){try{var t=parent.document.documentElement.getAttribute("data-theme");r.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){r.setAttribute("data-theme","dark")}}
+tema();try{new MutationObserver(tema).observe(parent.document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}})();
+</script>
 </body></html>

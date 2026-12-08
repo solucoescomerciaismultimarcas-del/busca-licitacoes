@@ -3626,6 +3626,24 @@ function paginaComoUsar() {
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
 const VIDEOS_TUT = {instalar: "", mensagens: "", robo: ""};  // links do YouTube (quando gravados)
+function paginaManifestacao() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Manifestação · NaMiraPregão";
+  const aba = $("#aba-manif"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Manifestação para desclassificação e inabilitação</h2>
+    <p class="g-nota" style="margin:6px 0 0">Confira a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gere o texto da manifestação pronto para enviar. <b>Em teste: só você vê esta página.</b></p></div>
+    <iframe id="mf-quadro" src="/ferramentas/manifestacao" title="Manifestação" style="display:block;width:100%;border:0;min-height:70vh;background:transparent"></iframe>`;
+  const q = document.getElementById("mf-quadro");
+  const ajusta = () => { try { const d = q.contentDocument; if (d && d.body) q.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + "px"; } catch (e) {} };
+  q.addEventListener("load", () => { ajusta(); try { new ResizeObserver(ajusta).observe(q.contentDocument.body); } catch (e) {} setInterval(ajusta, 1500); });
+}
+
 async function paginaTutorial() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
@@ -3843,6 +3861,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaTutorial();
 } else if (location.pathname === "/como-usar") {
   paginaComoUsar();
+} else if (location.pathname === "/manifestacao") {
+  paginaManifestacao();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -5595,7 +5615,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
         if u.path == "/api/ia/ok":
             return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
-        if u.path == "/manifestacao":
+        if u.path == "/manifestacao" and not pode_ferramentas_black(_conta(self)):
+            return _redirecionar(self, "/")
+        if u.path == "/ferramentas/manifestacao":
             if not pode_ferramentas_black(_conta(self)):
                 return _redirecionar(self, "/")
             c = _conta(self) or {}
@@ -5806,7 +5828,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
@@ -5825,7 +5847,7 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
-                                        + ('<a class="aba" href="/manifestacao" title="Manifestação (em teste: só você vê)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Manifestação</a>' if pode_ferramentas_black(c) else '')
+                                        + ('<a class="aba" id="aba-manif" href="/manifestacao" title="Manifestação (em teste: só você vê)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Manifestação</a>' if pode_ferramentas_black(c) else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
