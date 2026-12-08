@@ -357,7 +357,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <section>
 <h2>Resultado</h2>
 <div id="res"></div>
-<div class="row"><button class="pri" id="lvp" type="button">Levar para a proposta</button></div>
+<div class="row"><button class="pri" id="lvp" type="button">Levar para a proposta</button><a class="lka" href="/proposta" target="_top">Abrir o gerador</a></div>
 <div class="note" id="lvm" style="margin-top:8px"></div>
 <textarea id="lvc" rows="3" readonly hidden style="width:100%;margin-top:6px"></textarea>
 </section>
@@ -664,6 +664,7 @@ main{margin-top:8px!important}
 .cal button:not(#z),.calh button:not(#z),.xb:not(#z){color:var(--ink)!important}
 .cal button.has:not(#z),.cal button.has small{color:#fff!important}
 .cal button.sel:not(#z),.cal button.sel small{color:var(--accfg)!important}
+@media(min-width:1060px){main{grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,300px)!important}#agd{grid-column:auto!important;position:static!important}#agd .cal button{min-height:38px}}
 main{padding:0 0 30px!important;max-width:none!important}
 .ptabs,#pgs{max-width:none!important;padding:0!important}
 .ptabs{margin:0 0 14px!important}
