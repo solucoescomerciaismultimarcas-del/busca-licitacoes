@@ -1756,7 +1756,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
   .abas:hover{width:250px;box-shadow:8px 0 28px rgba(0,0,0,.35)}
   .aba{position:relative;justify-content:flex-start;gap:14px;margin:0;padding:11px 13px;border:0;border-radius:12px;font-size:0;white-space:nowrap}
   .abas:hover .aba{font-size:14px}
-  .aba svg{width:22px;height:22px}
+  .aba svg{width:24px;height:24px}
   .aba .so-pc{margin-left:-10px}
   .aba:hover{background:var(--surf2)}
   .aba[aria-current="page"],.aba[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
@@ -1794,7 +1794,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
   .lat-logo{padding-bottom:10px;margin-bottom:4px}.lat-logo img{width:36px}
 }
 @media (min-width:900px) and (max-height:700px){
-  .aba{padding:6px 13px}.aba svg{width:20px;height:20px}.lat-conta .av{width:30px;height:30px}
+  .aba{padding:6px 12px}.lat-conta .av{width:30px;height:30px}
 }
 @media (max-width:560px){.abas{gap:0}.aba{flex:1 1 auto;justify-content:center;padding:10px 4px;font-size:13px;gap:5px}.aba svg{width:16px;height:16px}#aba-op b{min-width:18px;height:18px;padding:0 4px}}
 .ok-bv{background:var(--good-bg);border:1px solid var(--good);color:var(--good);border-radius:12px;padding:12px 16px;font-weight:600;margin-top:10px}
