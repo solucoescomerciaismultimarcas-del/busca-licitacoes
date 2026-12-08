@@ -1792,6 +1792,17 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .tut-passos{list-style:none;margin:0;padding:0;display:grid;gap:14px}.tut-passos li{display:flex;gap:14px;align-items:flex-start}
 .tut-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(59,130,246,.15);color:#60A5FA;font:700 13px var(--mono)}
 .tut-passos h4{margin:4px 0 3px;font-size:14.5px}.tut-passos p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}.tut-passos code{font:600 12.5px var(--mono);background:var(--surf2);border:1px solid var(--line2);padding:2px 7px;border-radius:6px;color:var(--ink)}
+.pl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.pl-card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;color:var(--ink);text-decoration:none;min-width:0;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.pl-card.off{opacity:.62;cursor:default}
+.pl-ico{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.pl-ico svg{width:24px;height:24px}
+.pl-txt{display:grid;gap:4px}.pl-txt b{font-size:16px;font-weight:800}.pl-txt small{color:var(--muted);font-size:13px;line-height:1.5}
+.pl-pe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pl-abrir{font-weight:700;color:var(--accent);font-size:14px}
+.pl-breve{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:2px 10px}
+.pl-ia{margin-left:auto;font-size:12px;font-weight:700;color:var(--gold);background:var(--gold-soft);border-radius:999px;padding:2px 10px}
 .uso-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 .uso-vid{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
 .uso-cab{display:flex;gap:12px;align-items:flex-start}.uso-cab h3{margin:4px 0 3px;font-size:16px}.uso-cab p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
@@ -2044,7 +2055,7 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="MiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
     <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
-    <a class="aba" id="aba-tut" href="/tutorial" title="Como instalar e atualizar a extensão do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3a2 2 0 1 0 4 0V3"/><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M10 11.5l4 2.5-4 2.5z"/></svg>Tutorial da extensão</a>
+    <!--PAINEL--><a class="aba" id="aba-tut" href="/tutorial" title="Como instalar e atualizar a extensão do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3a2 2 0 1 0 4 0V3"/><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M10 11.5l4 2.5-4 2.5z"/></svg>Tutorial da extensão</a>
     <a class="aba" id="aba-uso" href="/como-usar" title="Vídeos curtos ensinando a usar cada parte do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>Como usar</a>
     <span id="salva-slot"></span>
     <div class="lat-pe">
@@ -3626,6 +3637,40 @@ function paginaComoUsar() {
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
 const VIDEOS_TUT = {instalar: "", mensagens: "", robo: ""};  // links do YouTube (quando gravados)
+const PAINEL_ICO = {
+  leitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v3"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="M19 19l2.5 2.5"/></svg>',
+  fornecedor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg>',
+  calculadora: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
+  proposta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 15l2 2 4-4"/></svg>',
+  manifestacao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+};
+const PAINEL_FERR = [
+  {k: "leitor", nome: "Leitor de Edital", txt: "Lê o edital e o termo de referência e resume o que importa: objeto, itens, prazos, documentos exigidos e pontos de atenção.", ia: true},
+  {k: "fornecedor", nome: "Buscador de Fornecedor", txt: "Monta as buscas do produto e guarda os fornecedores encontrados, com preço e se atendem ao edital."},
+  {k: "calculadora", nome: "Calculadora de Lances", txt: "Calcula custo, impostos e margem e mostra até onde dá para baixar o lance sem ter prejuízo."},
+  {k: "proposta", nome: "Gerador de Proposta", txt: "Preenche a proposta comercial com os dados da empresa e dos itens, pronta para baixar."},
+  {k: "manifestacao", nome: "Manifestação", txt: "Confere a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gera o texto para desclassificar ou inabilitar.", ia: true, href: "/manifestacao"},
+];
+function paginaPainel() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Painel do Licitante · NaMiraPregão";
+  const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  const cartao = (f) => {
+    const dentro = `<span class="pl-ico">${PAINEL_ICO[f.k]}</span><span class="pl-txt"><b>${f.nome}</b><small>${f.txt}</small></span>
+      <span class="pl-pe">${f.href ? '<span class="pl-abrir">Abrir →</span>' : '<span class="pl-breve">Em breve</span>'}${f.ia ? '<span class="pl-ia" title="Usa inteligência artificial">✨ IA</span>' : ""}</span>`;
+    return f.href ? `<a class="pl-card" href="${f.href}">${dentro}</a>` : `<div class="pl-card off" aria-disabled="true">${dentro}</div>`;
+  };
+  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Painel do Licitante</h2>
+    <p class="g-nota" style="margin:6px 0 0">Ferramentas para preparar, precificar, disputar e contestar: do edital até a manifestação. <b>Em teste: só você vê esta página.</b></p></div>
+    <div class="pl-grade">${PAINEL_FERR.map(cartao).join("")}</div>`;
+}
+
 function paginaManifestacao() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
@@ -3633,9 +3678,9 @@ function paginaManifestacao() {
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
   document.title = "Manifestação · NaMiraPregão";
-  const aba = $("#aba-manif"); if (aba) aba.setAttribute("aria-current", "page");
-  const icone = aba ? aba.querySelector("svg").outerHTML : "";
-  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+  const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = PAINEL_ICO.manifestacao;
+  alvo.innerHTML = `<a class="voltar" href="/painel">← Voltar para o Painel do Licitante</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Manifestação para desclassificação e inabilitação</h2>
     <p class="g-nota" style="margin:6px 0 0">Confira a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gere o texto da manifestação pronto para enviar. <b>Em teste: só você vê esta página.</b></p></div>
     <iframe id="mf-quadro" src="/ferramentas/manifestacao" title="Manifestação" style="display:block;width:100%;border:0;min-height:70vh;background:transparent"></iframe>`;
@@ -3863,6 +3908,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaComoUsar();
 } else if (location.pathname === "/manifestacao") {
   paginaManifestacao();
+} else if (location.pathname === "/painel") {
+  paginaPainel();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -5615,7 +5662,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
         if u.path == "/api/ia/ok":
             return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
-        if u.path == "/manifestacao" and not pode_ferramentas_black(_conta(self)):
+        if u.path in ("/painel", "/manifestacao") and not pode_ferramentas_black(_conta(self)):
             return _redirecionar(self, "/")
         if u.path == "/ferramentas/manifestacao":
             if not pode_ferramentas_black(_conta(self)):
@@ -5828,7 +5875,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/painel"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
@@ -5844,10 +5891,10 @@ class Handler(BaseHTTPRequestHandler):
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
+                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (em teste: só você vê)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '', 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
-                                        + ('<a class="aba" id="aba-manif" href="/manifestacao" title="Manifestação (em teste: só você vê)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Manifestação</a>' if pode_ferramentas_black(c) else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
