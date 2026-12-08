@@ -1737,6 +1737,7 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 .uso-vid video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
 .uso-mais{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.uso-mais>div{flex:1 1 300px}.uso-mais h3{margin:0 0 4px}.uso-mais p{margin:0}
 .tut-uma{margin:8px 0 6px;font-size:14px;color:var(--ink)}.tut-uma b{color:#F5B70A}:root[data-theme="light"] .tut-uma b{color:#B45309}
+.rb-enc{display:grid;gap:12px}.rb-enc summary{cursor:pointer;font:700 14px var(--font);color:var(--muted);padding:10px 4px}.rb-enc summary small{font-weight:500;color:var(--dim);margin-left:6px}.rb-enc[open] summary{color:var(--ink)}
 .secao.tut-baixar,.secao.uso-mais{display:flex}.tut-bt{display:inline-block;justify-self:start;align-self:center;font-size:14px!important;padding:9px 18px!important;box-shadow:0 4px 12px rgba(59,130,246,.25)!important}
 .tut-passos.mini .tut-n{width:28px;height:28px;font-size:11.5px}
 .tut-copiar{font:600 11.5px var(--font);padding:3px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--accent);cursor:pointer;margin-left:4px}
@@ -3438,17 +3439,10 @@ async function paginaRobo() {
     c.ligado = lig.checked;
   }
   function montar() {
-    const chave = LIC.map((l) => l.id + ":" + l.itens.map((i) => i.n).join(",")).join("|");
+    const chave = LIC.map((l) => l.id + (l.acabou ? "!" : "") + ":" + l.itens.map((i) => i.n).join(",")).join("|");
     if (chave === montado && alvo.querySelector(".rb-tab, .rb-vazio")) return;
     montado = chave;
-    alvo.innerHTML = topo + `
-      <section class="secao"><div class="rb-ctl">
-        <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Ensaio</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
-        <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
-        <button type="button" class="rb-parar" id="rb-parar">⏸ Parar tudo</button>
-        <span class="rb-st" id="rb-st"></span></div>
-        <div class="rb-aviso" id="rb-aviso"></div></section>
-      ${LIC.length ? LIC.map((l) => `<section class="secao"><div class="rb-cab"><h3 style="margin:0">${esc(l.titulo)} <small style="color:var(--muted);font-weight:500">${esc(l.orgao || "")}</small></h3><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
+    const secao = (l) => `<section class="secao"><div class="rb-cab"><h3 style="margin:0">${esc(l.titulo)} <small style="color:var(--muted);font-weight:500">${esc(l.orgao || "")}</small></h3><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
         <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit"></td>
@@ -3456,7 +3450,17 @@ async function paginaRobo() {
           <td><input type="text" class="passo" inputmode="decimal" value="${vbr(c.passo || 0.01)}"></td>
           <td class="mx"><input type="text" class="max" inputmode="numeric" value="${c.max || 100}"></td>
           <td class="rb-prox"></td><td><label class="rb-sw"><input type="checkbox" class="lig"${c.ligado ? " checked" : ""}><span></span></label></td></tr>`; }).join("")}
-        </tbody></table></div></section>`).join("") : `<section class="secao rb-vazio"><p class="txt">Nenhuma disputa em andamento. Abra a <b>sala de disputa</b> no Compras.gov.br (com a extensão instalada): os itens em que você participa aparecem aqui.</p></section>`}
+        </tbody></table></div></section>`;
+    const ATIVAS = LIC.filter((l) => !l.acabou), ENCERRADAS = LIC.filter((l) => l.acabou);
+    alvo.innerHTML = topo + `
+      <section class="secao"><div class="rb-ctl">
+        <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Ensaio</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
+        <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
+        <button type="button" class="rb-parar" id="rb-parar">⏸ Parar tudo</button>
+        <span class="rb-st" id="rb-st"></span></div>
+        <div class="rb-aviso" id="rb-aviso"></div></section>
+      ${ATIVAS.length ? ATIVAS.map(secao).join("") : `<section class="secao rb-vazio"><p class="txt">Nenhuma disputa em andamento. Abra a <b>sala de disputa</b> no Compras.gov.br (com a extensão instalada): os itens em que você participa aparecem aqui.</p></section>`}
+      ${ENCERRADAS.length ? `<details class="rb-enc"><summary>Disputas encerradas (${ENCERRADAS.length}) <small>o robô não dá lances nelas · somem sozinhas em 2 dias</small></summary>${ENCERRADAS.map(secao).join("")}</details>` : ""}
       <section class="secao"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">O que o robô fez</h3><button type="button" id="rb-limpa" style="font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer">Limpar</button></div><div class="rb-log" id="rb-log"></div></section>`;
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.onclick = () => {
       if (b.dataset.modo === "auto" && ROBO.modo !== "auto" && !confirm("No AUTOMÁTICO o robô ENVIA os lances sozinho, sempre acima do piso de cada item.\n\nConfira os pisos antes. Ligar o automático?")) return;
@@ -3490,7 +3494,7 @@ async function paginaRobo() {
       .sort((a, b) => (b.visto || 0) - (a.visto || 0)).map((c) => {
         const i = c.info || {};
         const itens = Object.keys(c.disputa).sort((a, b) => a - b).map((n) => Object.assign({n}, (c.itens || []).find((x) => String(x.n) === n) || {}, {disp: c.disputa[n]}));
-        return {id: c.id, visto: c.visto || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id, orgao: i.nomeUasg || "", itens};
+        return {id: c.id, visto: c.visto || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : "Compra " + c.id, orgao: i.nomeUasg || "", itens, acabou: itens.every((x) => dispAcabou(x.disp))};
       });
     montar();
     // controles
