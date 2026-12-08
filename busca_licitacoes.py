@@ -3648,7 +3648,7 @@ const PAINEL_FERR = [
   {k: "leitor", nome: "Leitor de Edital", txt: "Lê o edital e o termo de referência e resume o que importa: objeto, itens, prazos, documentos exigidos e pontos de atenção.", ia: true},
   {k: "fornecedor", nome: "Buscador de Fornecedor", txt: "Monta as buscas do produto e guarda os fornecedores encontrados, com preço e se atendem ao edital.", ia: true, href: "/fornecedor"},
   {k: "calculadora", nome: "Calculadora de Lances", txt: "Calcula custo, frete, DAS e margem e mostra até onde dá para baixar o lance sem ter prejuízo. Guarda as disputas na agenda.", href: "/calculadora"},
-  {k: "proposta", nome: "Gerador de Proposta", txt: "Preenche a proposta comercial com os dados da empresa e dos itens, pronta para baixar."},
+  {k: "proposta", nome: "Gerador de Proposta", txt: "Preenche a proposta comercial com os dados da empresa e do item, pronta para baixar em PDF.", ia: true, href: "/proposta"},
   {k: "manifestacao", nome: "Manifestação", txt: "Confere a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gera o texto para desclassificar ou inabilitar.", ia: true, href: "/manifestacao"},
 ];
 function paginaPainel() {
@@ -3674,6 +3674,7 @@ function paginaPainel() {
 const PAINEL_PAG = {
   manifestacao: {tit: "Manifestação para desclassificação e inabilitação", nota: "Confira a proposta e a habilitação do concorrente pela Lei 14.133/2021 e gere o texto da manifestação pronto para enviar."},
   calculadora: {tit: "Calculadora de Lances", nota: "Coloque seus custos e veja o preço mínimo, o lucro de cada lance e quanto ainda cabe no teto do MEI. As disputas ficam salvas neste computador."},
+  proposta: {tit: "Gerador de Proposta", nota: "Preencha os dados da sua empresa uma vez, anexe o edital ou cole o código da Calculadora e baixe a proposta comercial em PDF."},
   fornecedor: {tit: "Buscador de Fornecedor", nota: "Monte as buscas do produto e guarde os fornecedores encontrados, com preço e se atendem ao edital."},
 };
 function paginaFerramenta(k) {
@@ -3912,7 +3913,7 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaTutorial();
 } else if (location.pathname === "/como-usar") {
   paginaComoUsar();
-} else if (["/manifestacao", "/calculadora", "/fornecedor"].includes(location.pathname)) {
+} else if (["/manifestacao", "/calculadora", "/fornecedor", "/proposta"].includes(location.pathname)) {
   paginaFerramenta(location.pathname.slice(1));
 } else if (location.pathname === "/painel") {
   paginaPainel();
@@ -5668,9 +5669,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
         if u.path == "/api/ia/ok":
             return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
-        if u.path in ("/painel", "/manifestacao", "/calculadora", "/fornecedor") and not pode_ferramentas_black(_conta(self)):
+        if u.path in ("/painel", "/manifestacao", "/calculadora", "/fornecedor", "/proposta") and not pode_ferramentas_black(_conta(self)):
             return _redirecionar(self, "/")
-        if u.path in ("/ferramentas/manifestacao", "/ferramentas/calculadora", "/ferramentas/fornecedor"):
+        if u.path in ("/ferramentas/manifestacao", "/ferramentas/calculadora", "/ferramentas/fornecedor", "/ferramentas/proposta"):
             if not pode_ferramentas_black(_conta(self)):
                 return _redirecionar(self, "/")
             c = _conta(self) or {}
@@ -5881,7 +5882,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/painel"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/painel"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
