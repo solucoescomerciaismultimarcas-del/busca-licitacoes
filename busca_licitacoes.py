@@ -669,6 +669,67 @@ EXT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extensao")
 
 
 VIDEOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
+FERRAMENTAS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ferramentas")
+
+# ---- Ferramentas do plano Black (em preparo: por enquanto só a dona vê) ----
+IA_MODELO = "claude-opus-5-5"
+
+
+def ia_ligada():
+    """A IA só funciona quando a chave da Anthropic está no Render (variável ANTHROPIC_API_KEY)."""
+    return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+
+
+def pode_ferramentas_black(c):
+    """Quem pode abrir as ferramentas novas. Hoje: só a dona. Na liberação: assinantes do plano Black."""
+    return bool(c and c.get("dona"))
+
+
+def ia_perguntar(texto, imagens, nivel):
+    """Pergunta à IA (texto + até 4 imagens). Devolve {"texto", "cortado"}. Erros saem em português."""
+    conteudo = []
+    for im in (imagens or [])[:4]:
+        tipo = str(im.get("t") or "image/jpeg").lower()
+        if tipo not in ("image/jpeg", "image/png", "image/gif", "image/webp"):
+            tipo = "image/jpeg"
+        conteudo.append({"type": "image", "source": {"type": "base64", "media_type": tipo, "data": str(im.get("d") or "")}})
+    conteudo.append({"type": "text", "text": str(texto or "")})
+    corpo = {
+        "model": IA_MODELO,
+        "max_tokens": 16000,
+        "output_config": {"effort": "low" if nivel == "rapido" else "medium"},
+        "fallbacks": "default",
+        "messages": [{"role": "user", "content": conteudo}],
+    }
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages",
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={
+            "content-type": "application/json",
+            "x-api-key": os.environ.get("ANTHROPIC_API_KEY", "").strip(),
+            "anthropic-version": "2026-10-21",
+            "anthropic-beta": "server-side-fallback-2026-07-01",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=290) as r:
+            resp = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as ex:
+        detalhe = ex.read().decode("utf-8", "replace")[:300]
+        if ex.code in (401, 403):
+            raise RuntimeError("a chave da IA não foi aceita; confira a ANTHROPIC_API_KEY no Render")
+        if ex.code in (429, 529):
+            raise RuntimeError("a IA está ocupada agora; tente de novo em 1 minuto")
+        if ex.code == 413:
+            raise RuntimeError("os arquivos ficaram grandes demais; envie menos páginas")
+        raise RuntimeError(f"a IA respondeu com erro {ex.code}: {detalhe}")
+    except (urllib.error.URLError, TimeoutError) as ex:
+        raise RuntimeError("não consegui falar com a IA (" + erro_txt(ex)[:120] + "); tente de novo")
+    if resp.get("stop_reason") == "refusal":
+        raise RuntimeError("a IA não aceitou analisar este conteúdo; revise os arquivos e tente de novo")
+    texto = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
+    return {"texto": texto, "cortado": resp.get("stop_reason") == "max_tokens"}
 
 
 def enviar_video(h, nome):
@@ -5484,6 +5545,25 @@ class Handler(BaseHTTPRequestHandler):
                 if (_conta(self) or {}).get("dona"):  # só a dona vê o motivo técnico (sem chaves)
                     msg += " Motivo: " + det[:220]
                 return self._send(500, json.dumps({"erro": msg}, ensure_ascii=False), "application/json; charset=utf-8")
+        if caminho == "/api/ia":
+            c = _conta(self)
+            if not pode_ferramentas_black(c):
+                return self._send(403, json.dumps({"erro": "Ferramenta ainda não liberada para a sua conta."}, ensure_ascii=False), "application/json; charset=utf-8")
+            if not ia_ligada():
+                return self._send(503, json.dumps({"erro": "A IA ainda não está ligada."}, ensure_ascii=False), "application/json; charset=utf-8")
+            try:
+                tam = int(self.headers.get("Content-Length") or 0)
+                if tam > 30_000_000:
+                    raise ValueError("Os arquivos ficaram grandes demais. Envie menos páginas.")
+                d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
+                res = ia_perguntar(d.get("texto"), d.get("imagens") or [], d.get("nivel"))
+                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} ok ({len(res['texto'])} letras)\n"); sys.stderr.flush()
+                return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
+            except ValueError as ex:
+                return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as ex:
+                sys.stderr.write("ia: " + erro_txt(ex) + "\n"); sys.stderr.flush()
+                return self._send(502, json.dumps({"erro": "A IA não respondeu: " + erro_txt(ex)[:300]}, ensure_ascii=False), "application/json; charset=utf-8")
         if caminho == "/api/suporte":
             if _barrar_sem_senha(self, caminho):
                 return
@@ -5513,6 +5593,27 @@ class Handler(BaseHTTPRequestHandler):
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or (not _situacao(c)["bloqueado"] and _nivel(c) == "gold"))
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
+        if u.path == "/api/ia/ok":
+            return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
+        if u.path == "/manifestacao":
+            if not pode_ferramentas_black(_conta(self)):
+                return _redirecionar(self, "/")
+            c = _conta(self) or {}
+            doc = re.sub(r"\D", "", str(c.get("cnpj") or ""))
+            if len(doc) == 14:
+                doc = f"{doc[:2]}.{doc[2:5]}.{doc[5:8]}/{doc[8:12]}-{doc[12:]}"
+            elif len(doc) == 11:
+                doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
+            quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") else str(c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
+            with open(os.path.join(FERRAMENTAS_DIR, "manifestacao.html"), "rb") as f:
+                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + "</script>").encode("utf-8"), 1)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(dados)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(dados)
+            return
         if u.path == "/lp-busca.jpg":
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lp_busca.jpg"), "rb") as f:
                 dados = f.read()
@@ -5724,6 +5825,7 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
+                                        + ('<a class="aba" href="/manifestacao" title="Manifestação (em teste: só você vê)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Manifestação</a>' if pode_ferramentas_black(c) else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
