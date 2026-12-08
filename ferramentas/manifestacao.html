@@ -15,7 +15,7 @@ function salvar(o){var d=o.data,bl=d instanceof Blob?d:new Blob([d]);var u=URL.c
 window.claude={use:async function(n){if(n==="sample")return (await iaLigada())?perguntar:null;if(n==="downloads")return {save:salvar};return null}};
 })();
 </script>
-<style>.nm-volta{display:inline-block;margin:0 0 14px;font:600 14px Inter,Arial,sans-serif;color:var(--acc);text-decoration:none}.nm-volta:hover{text-decoration:underline}</style>
+<style>[hidden]:not([hidden=until-found i]){display:none!important}.nm-volta{display:inline-block;margin:0 0 14px;font:600 14px Inter,Arial,sans-serif;color:var(--acc);text-decoration:none}.nm-volta:hover{text-decoration:underline}</style>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -172,10 +172,10 @@ header::after{border-radius:2px}
 </style>
 <style id="topo-menor">
 /* topo mais junto: logo e título menores (igual à Calculadora) */
-#logo,#logoL{height:90px!important;margin:0 0 26px!important}header{padding-top:20px!important}header::after{margin-top:12px!important}.tabs{margin-top:16px!important}
+#logo,#logoL{height:44px!important;margin:0 0 18px!important}header{padding-top:20px!important}header::after{margin-top:12px!important}.tabs{margin-top:16px!important}
 h1{font-size:clamp(19px,2.4vw,24px)!important}
 </style>
-<style id="logo-alinhado">/* logo alinhado com o título (tira a margem transparente da imagem) */#logoL{margin-left:-8.1px!important}#logo{margin-left:-8.1px!important}</style>
+<style id="logo-alinhado">/* logo alinhado com o título (tira a margem transparente da imagem) */#logoL{margin-left:-3px!important}#logo{margin-left:-3px!important}</style>
 <header>
 <a class="nm-volta" href="/">← Voltar para o NaMiraPregão</a>
 <button id="thm" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
