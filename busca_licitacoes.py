@@ -2435,8 +2435,8 @@ function cartao(x, emSalvas) {
       ${!emSalvas && achadaSoNosItens(x) ? `<span class="tag nos-itens" title="O produto que você procurou está na lista de itens desta licitação">🔎 nos itens</span>` : ""}
     </div>
     <div class="corpo">
-      <h3><a href="/licitacao?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(x.orgao)}</a></h3>
-      <p class="obj"><a href="/licitacao?id=${encodeURIComponent(x.id)}" target="_blank" rel="noopener" title="Abrir a página da licitação">${esc(x.objeto)}</a></p>
+      <h3><a href="/licitacao?id=${encodeURIComponent(x.id)}">${esc(x.orgao)}</a></h3>
+      <p class="obj"><a href="/licitacao?id=${encodeURIComponent(x.id)}" title="Abrir a página da licitação">${esc(x.objeto)}</a></p>
       <div class="loc">${esc([x.municipio, x.uf].filter(Boolean).join(" · "))}${x.unidade ? " · " + esc(x.unidade) : ""}</div>
     </div>
     <div class="lado">
@@ -2617,6 +2617,10 @@ async function abrirDet(id) {
   desenhar();
 }
 
+document.addEventListener("click", (e) => {  // guarda onde a lista estava antes de abrir uma licitação
+  const a = e.target.closest && e.target.closest('.card a[href^="/licitacao"]');
+  if (a) try { sessionStorage.setItem("nm_volta_y", String(scrollY)); } catch (er) {}
+});
 function desenhar() {
   desenharPortais(); desenharCats(); desenharMods(); desenharUfs();
   $("#aba-op").setAttribute("aria-pressed", VER_SALVAS);
@@ -2639,6 +2643,10 @@ function desenhar() {
   $("#res").innerHTML = h;
   if (document.documentElement.classList.contains("std")) $("#res").querySelectorAll("a.pag").forEach((a) => { a.href = "/score"; a.removeAttribute("target"); });
   const tn = $("#tentar"); if (tn) tn.onclick = () => { tn.disabled = true; tn.textContent = "Buscando…"; $("#f").requestSubmit(); };
+  try {  // voltou da página de uma licitação: põe a lista no mesmo ponto onde estava
+    const vy = sessionStorage.getItem("nm_volta_y");
+    if (vy && DADOS && !DADOS.progresso) { sessionStorage.removeItem("nm_volta_y"); requestAnimationFrame(() => scrollTo(0, +vy)); }
+  } catch (e) {}
   pedirNotas();
 }
 
