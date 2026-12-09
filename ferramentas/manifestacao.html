@@ -11,7 +11,7 @@ async function perguntar(texto,op){op=op||{};var imgs=[];for(var i=0;i<(op.image
  var j={};try{j=await r.json()}catch(e){}
  if(!r.ok||j.erro)throw new Error(j.erro||("falha "+r.status));
  return {text:j.texto||"",truncated:!!j.cortado}}
-function salvar(o){var d=o.data,bl=d instanceof Blob?d:new Blob([d]);var u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=o.filename||"arquivo";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve()}
+function salvar(o){var d=o.data,bl=d instanceof Blob?d:new Blob([d]);var u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=String(o.filename||"arquivo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w.\- ()]+/g,"_");document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve()}
 window.claude={use:async function(n){if(n==="sample")return (await iaLigada())?perguntar:null;if(n==="downloads")return {save:salvar};return null}};
 })();
 </script>

@@ -10,7 +10,7 @@ async function perguntar(texto,op){op=op||{};var imgs=[];for(var i=0;i<(op.image
  if(!r.ok||j.erro)throw new Error(j.erro||("falha "+r.status));
  return {text:j.texto||"",truncated:!!j.cortado}}
 perguntar.limits=function(){return Promise.resolve({images:true})};
-function salvar(o){var d=o.data,bl=d instanceof Blob?d:new Blob([d]);var u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=o.filename||"arquivo";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve()}
+function salvar(o){var d=o.data,bl=d instanceof Blob?d:new Blob([d]);var u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=String(o.filename||"arquivo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w.\- ()]+/g,"_");document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve()}
 window.claude={use:async function(n){if(n==="sample")return (await iaLigada())?perguntar:null;if(n==="downloads")return {save:salvar};return null}};
 })();
 </script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
