@@ -39,3 +39,20 @@ Dona: Soluções Comerciais (Brasília/DF). Fica nesta pasta `pro/` do repositó
 - Ferramentas já prontas (artifacts do Claude da dona): Leitor de Edital (IA), Manifestação (IA), Buscador de Fornecedor, Gerador de Proposta, Calculadora de Lances, Controle de Caixa, Radar de Oportunidades, Baixar Editais, Documentos da Empresa, Consulta de CNPJ e Certidões, Meus Sites, Painel Soluções.
 - Começar pelas sem IA. Documentos da Empresa e Baixar Editais já existem no site: comparar antes de levar.
 - Ferramentas com IA precisam de uma chave da Anthropic com crédito: a dona cria e coloca no Render (nunca pelo chat).
+
+## Decisão de 09/12/2026 — Preço e regras do Black
+- **Preço:** R$ 249,90/mês · R$ 2.499/ano (2 meses grátis) · fundador (opcional) R$ 199,90 nos primeiros 12 meses.
+- **Limite por assinante/mês:** 30 leituras de edital e 10 manifestações. Buscador de Fornecedor à vontade.
+- **Quem paga a IA:** a dona (crédito pré-pago no console da Anthropic). A assinante só paga o plano.
+- **Modelos (testar antes com editais reais):** Leitor e Manifestação no Sonnet 5.5; Buscador, Calculadora e Gerador no Haiku 5.5. Se a qualidade cair, Leitor e Manifestação voltam para o Opus 5.5.
+- **Custo estimado por assinante:** pior caso ~R$ 27 (mistura) ou ~R$ 56 (só Opus); uso normal ~R$ 12 a R$ 15.
+- **As 5 ferramentas do Painel usam IA.** A Calculadora só quando anexa o edital.
+- **Site × Claude:** a versão do site é para as assinantes (sem dados da dona, acesso pelo plano). As versões originais no Claude ficam só para a dona e não são compartilhadas, porque não dá para bloquear por falta de pagamento.
+- **No lançamento (versão simples):**
+  1. A dona cria o plano Black no Asaas.
+  2. Liberar o Painel para quem tem o Black pago (`pode_ferramentas_black`).
+  3. Contador e limite mensal com aviso na tela: 80% e "limite acabou, renova em DD/MM". Botão "Precisa de mais? Fale com a gente".
+  4. A dona põe a chave da API no Render e liga a recarga automática ou o alerta no console.
+- **Se o crédito da dona acabar:** a assinante vê "leitura automática indisponível no momento"; a dona recebe alerta.
+- **Depois:** avisos por e-mail, relatório de uso por assinante no painel da dona, pacote extra automático pelo Asaas (ex.: +10 leituras por R$ 19,90).
+- **Ordem:** lançar primeiro Standard e Gold; o Black vem com os primeiros pagantes.
