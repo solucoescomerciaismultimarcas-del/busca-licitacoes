@@ -821,4 +821,20 @@ h2,.grp{color:var(--ink)}
 (function(){var r=document.documentElement;function tema(){try{var t=parent.document.documentElement.getAttribute("data-theme");r.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){r.setAttribute("data-theme","dark")}}
 tema();try{new MutationObserver(tema).observe(parent.document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}})();
 </script>
+<style id="nm-compacto">
+/* layout mais junto e organizado (só aparência: mesmas funções, mesmos campos) */
+body{font-size:14px!important;line-height:1.45!important}
+main{gap:14px!important;margin-top:6px!important}.col{gap:14px!important}
+section{padding:14px 16px!important}
+h2{font-size:15.5px!important;margin:0 0 6px!important}
+label{margin:7px 0 3px!important;font-size:12.5px!important}
+input,select,textarea{padding:7px 10px!important}
+.hint{margin-top:3px!important}.g2{gap:8px 10px!important}
+.grp{margin-top:10px!important}
+@media(min-width:1180px){
+ main>.col:not(#rgt){display:block!important;column-count:2;column-gap:14px}
+ main>.col:not(#rgt)>section{break-inside:avoid;margin:0 0 14px;display:block}
+ main>.col:not(#rgt)>section.off{display:block}
+}
+</style>
 </body></html>

@@ -1646,6 +1646,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .top .aba-op+.conta{margin-left:14px}
 .conta+.aba-gasto{margin-left:12px}
 .g-tit{margin:0;display:flex;align-items:center;gap:12px}
+.fr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.fr-topo .g-tit{font-size:22px}.fr-nota{margin:2px 0 0;font-size:13px}
 .g-ico{flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.g-ico svg{width:24px!important;height:24px!important}
 .g-busca{display:flex;gap:10px;flex-wrap:wrap}.g-busca input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font:500 15px var(--font)}
 .g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
@@ -3696,9 +3697,9 @@ function paginaFerramenta(k) {
   const nome = (PAINEL_FERR.find((f) => f.k === k) || {}).nome || info.tit;
   document.title = nome + " · NaMiraPregão";
   const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
-  alvo.innerHTML = `<a class="voltar" href="/painel">← Voltar para o Painel do Licitante</a>
-    <div><h2 class="g-tit"><span class="g-ico">${PAINEL_ICO[k]}</span>${info.tit}</h2>
-    <p class="g-nota" style="margin:6px 0 0">${info.nota} <b>Em teste: só você vê esta página.</b></p></div>
+  alvo.innerHTML = `<div class="fr-topo"><h2 class="g-tit"><span class="g-ico">${PAINEL_ICO[k]}</span>${info.tit}</h2>
+    <a class="voltar" href="/painel">← Painel do Licitante</a></div>
+    <p class="g-nota fr-nota">${info.nota} <b>Em teste: só você vê esta página.</b></p>
     <iframe id="mf-quadro" src="/ferramentas/${k}" title="${nome}" style="display:block;width:100%;border:0;min-height:70vh;background:transparent"></iframe>`;
   const q = document.getElementById("mf-quadro");
   const ajusta = () => { try { const d = q.contentDocument; if (d && d.body) q.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + "px"; } catch (e) {} };
