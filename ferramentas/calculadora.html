@@ -716,7 +716,7 @@ body{padding-bottom:8px!important}main{padding-bottom:0!important}
 #inp .g2>div:has(#nro),#inp .g2>div:has(#uas){grid-column:span 3}
 #inp .g2>div:has(#dt){order:4}#inp .g2>div:has(#hr){order:5}#inp .g2>div:has(#hf){order:6}
 #inp .g2>div:has(#q){order:7}#inp .nm-nm{order:8}#inp .g2>div:has(#ve){order:9}
-#nm-s3{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nm-s3{grid-template-columns:repeat(3,minmax(0,1fr))}
 section.off{display:block!important}section.off>*:not(h2),#inp.off>*:not(h2),#nm-s3.off>*:not(h2),#nm-s1.off>*:not(h2){display:none!important}
 #nm-s1 .nm-f+.nm-f{margin-top:8px}
 #lcm{color:var(--ok)!important}
@@ -770,6 +770,10 @@ body.vsv #nm-grade{display:none!important}
 .nm-zero{opacity:.6}
 #res>.note:first-child+.nm-zero{margin-top:8px}
 @media(max-width:700px){#nm-barra .row{flex-wrap:wrap!important}}
+/* botão de anexar no estilo do site */
+input[type=file]{padding:5px 8px!important;font-size:13px!important;color:var(--mut)!important}
+input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--acc);background:transparent;border:1px solid var(--acc);border-radius:8px;padding:5px 12px;margin-right:10px;cursor:pointer}
+input[type=file]::file-selector-button:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 </style>
 <script>/* NaMiraPregão: monta o painel mexendo só na posição dos quadros (os campos e botões são os mesmos) */
 (function(){var $=function(i){return document.getElementById(i)};
@@ -815,6 +819,8 @@ var meio=$("cL").nextElementSibling,res=$("res").closest("section");res.id="nm-r
 var lado=document.createElement("div");lado.id="nm-lado";lado.appendChild($("lm").closest("section"));lado.appendChild($("tet"));
 grade.appendChild(esq);grade.appendChild(res);grade.appendChild(lado);
 main.appendChild(grade);
+/* nomes curtos para caberem inteiros (o nome completo aparece ao parar o mouse) */
+[["ve","Valor órgão/un."],["hf","Encerra às"],["nm","Item"],["ac","Já faturado (R$)"],["das","DAS do mês (R$)"],["ou","Outras desp. (R$)"],["frm","Tipo de frete"],["fr","Valor do frete"],["c","Compra (R$/un.)"],["nv","Vendas no mês"],["mg","Lucro mín. (%)"],["dt","Data"],["nro","Contratação"]].forEach(function(p){var l=document.querySelector('label[for="'+p[0]+'"]');if(l){l.title=l.textContent;l.textContent=p[1]}});
 /* o "fechar tudo" do quadro 2 continua valendo para os quadros no novo lugar */
 window.todas=function(f){document.querySelectorAll("main section").forEach(function(sc){sc.classList.toggle("off",f);var h=sc.querySelector("h2");if(h)h.setAttribute("aria-expanded",!f)})};if(meio&&!meio.children.length)meio.style.display="none";
 })();</script>
