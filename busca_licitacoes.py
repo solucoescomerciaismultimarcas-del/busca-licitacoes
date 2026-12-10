@@ -1835,7 +1835,9 @@ html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janel
 #jan-atu{position:fixed;top:10px;right:14px;z-index:50;font:600 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}#jan-atu:hover{border-color:var(--gold)}#jan-atu:disabled{opacity:.7;cursor:wait}html.janela body{padding-left:0!important}html.janela .wrap{padding-top:12px;max-width:none}
 
 /* visual Black (área do Painel do Licitante), só no tema escuro */
-html.nm-black:not([data-theme="light"]){background:#0B0E11;--surf:#12161B;--surf2:#181D24;--line:#262D37;--line2:#262D37;--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--good:#10B981;--good-bg:#0F2922;--bad:#EF4444;--accent-soft:#1a2430}
+html.nm-black:not([data-theme="light"]){background:#0B0E11;--surf:#12161B;--surf2:#181D24;--line:#262D37;--line2:#262D37;--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--good:#10B981;--good-bg:#0F2922;--bad:#EF4444;--accent:#B0B8C4;--accent-ink:#0B0E11;--accent-soft:#181D24}
+html.nm-black:not([data-theme="light"]) .aba:hover svg,html.nm-black:not([data-theme="light"]) .aba[aria-current="page"] svg{color:#F3F4F6}
+@media (min-width:900px){html.nm-black:not([data-theme="light"]) .aba[aria-current="page"]::before{background:#D4AF37}}
 html.nm-black:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.07),transparent 45%) no-repeat,#0B0E11!important;background-attachment:fixed}
 @media (min-width:900px){html.nm-black:not([data-theme="light"]) .abas{background:#080A0D!important;border-right-color:rgba(148,163,184,.14)!important}}
 html.nm-black:not([data-theme="light"]) .fr-topo .g-tit{color:#F3F4F6}
