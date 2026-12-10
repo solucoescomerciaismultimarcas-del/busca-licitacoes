@@ -757,6 +757,9 @@ body.vsv #nm-s1,body.vsv #nm-topo,body.vsv #nm-saida{display:none!important}
 #cdn:empty::before{content:"⏱ Sem disputa marcada";color:var(--mut);font-size:12px;border:1px dashed var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
 #agd{display:none!important}
 @media(max-width:700px){#nm-relogio{flex-basis:100%;order:3}#cdn{flex-wrap:wrap}}
+/* resultado zerado enquanto não há dados */
+.nm-zero{opacity:.6}
+#res>.note:first-child+.nm-zero{margin-top:8px}
 </style>
 <script>/* NaMiraPregão: monta o painel mexendo só na posição dos quadros (os campos e botões são os mesmos) */
 (function(){var $=function(i){return document.getElementById(i)};
@@ -775,6 +778,14 @@ function hoje(){var d=new Date();return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.
 function arruma(){cdn.querySelectorAll(".cdn>span:not([data-nm])").forEach(function(sp){var ls=sp.innerHTML.split(/<br\s*\/?>/i);if(ls.length<2)return;
  var dt=ls.pop(),c=/^Começou/.test(dt)?"📅 Hoje, "+hoje()+" · "+dt.toLowerCase():"📅 "+dt;
  sp.setAttribute("data-nm","1");sp.innerHTML=ls.map(function(l){return"<i>"+l+"</i>"}).join("")+'<i class="nm-dt">'+c+"</i>"})}
+/* resultado: quando vazio, mostra os quadros zerados */
+var R=$("res"),Z="R$ 0,00";
+function zr(l,c){return'<tr'+(c?' class="'+c+'"':'')+'><td>'+l+'</td><td>'+Z+'</td><td>'+Z+'</td></tr>'}
+function zero(){if(R.querySelector(".card")||R.querySelector(".nm-zero"))return;var n=R.querySelector(".note");if(!n)return;
+ n.insertAdjacentHTML("afterend",'<div class="nm-zero"><div class="cards"><div class="card main"><small>Preço mínimo por unidade</small><b>'+Z+'</b><span>Total: '+Z+'</span></div><div class="card"><small>Seu lucro no preço mínimo</small><b>'+Z+'</b><span>Por unidade: '+Z+'</span></div><div class="card"><small>Valor do órgão</small><b>'+Z+'</b><span>Total: '+Z+'</span></div><div class="card"><small>Seu mínimo frente ao órgão</small><b>0,0%</b><span>abaixo do valor do órgão</span></div></div>'
+ +'<div class="tw"><table><thead><tr><th>Cálculo</th><th>Por unidade</th><th>Total (0 un.)</th></tr></thead><tbody>'
+ +zr("Compra com o fornecedor")+zr("Frete")+zr("Outras despesas")+zr("DAS rateado nesta venda")+zr("Custo total","lim")+zr("Lucro sobre o custo")+zr("Preço de venda mínimo","lim")+'</tbody></table></div></div>')}
+new MutationObserver(zero).observe(R,{childList:true});zero();
 new MutationObserver(arruma).observe(cdn,{childList:true,subtree:true});arruma();
 var bts=inp.querySelector(".row");if(bts)bar.appendChild(bts);if($("svm"))bar.appendChild($("svm"));
 /* 1: faixa do edital */
