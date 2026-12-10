@@ -4127,7 +4127,7 @@ def _usuario_site():
 
 
 CSS_BLACK_PUB = '''<style id="nm-blk-pub">
-body{background:linear-gradient(rgba(255,255,255,.032) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,255,255,.032) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(circle at top,rgba(212,175,55,.08),transparent 40%),#0B0E11;color:#F3F4F6}
+body{background:linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(circle at top,rgba(212,175,55,.08),transparent 40%),#0B0E11;color:#F3F4F6}
 .box{background:linear-gradient(180deg,#161B21 0%,#12161B 100%);border-color:#262D37;box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 18px 50px rgba(0,0,0,.6)}
 p,label,.pe,.ck2,.grp-pl,.lin span,.kp small{color:#B0B8C4}
 input,select{border-color:#323A46!important;background:#0B0E11!important;color:#F3F4F6}
