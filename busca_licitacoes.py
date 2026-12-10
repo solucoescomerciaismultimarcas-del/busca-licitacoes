@@ -672,7 +672,16 @@ VIDEOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
 FERRAMENTAS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ferramentas")
 
 # ---- Ferramentas do plano Black (em preparo: por enquanto só a dona vê) ----
-IA_MODELO = "claude-opus-5-5"
+IA_MODELO = "claude-opus-5-5"  # padrão (o mais caro); usado se a ferramenta não estiver na lista abaixo
+# Modelo de cada ferramenta (para baratear): Sonnet onde a leitura precisa ser boa; Haiku onde só tira dados.
+# Para voltar uma ferramenta ao Opus, troque o nome dela aqui por IA_MODELO.
+IA_MODELOS = {
+    "leitor": "claude-sonnet-5-5",
+    "manifestacao": "claude-sonnet-5-5",
+    "calculadora": "claude-haiku-5-5",
+    "proposta": "claude-haiku-5-5",
+    "fornecedor": "claude-haiku-5-5",
+}
 
 
 def ia_ligada():
@@ -685,7 +694,7 @@ def pode_ferramentas_black(c):
     return bool(c and c.get("dona"))
 
 
-def ia_perguntar(texto, imagens, nivel):
+def ia_perguntar(texto, imagens, nivel, ferramenta=None):
     """Pergunta à IA (texto + até 4 imagens). Devolve {"texto", "cortado"}. Erros saem em português."""
     conteudo = []
     for im in (imagens or [])[:4]:
@@ -694,13 +703,15 @@ def ia_perguntar(texto, imagens, nivel):
             tipo = "image/jpeg"
         conteudo.append({"type": "image", "source": {"type": "base64", "media_type": tipo, "data": str(im.get("d") or "")}})
     conteudo.append({"type": "text", "text": str(texto or "")})
+    modelo = IA_MODELOS.get(str(ferramenta or ""), IA_MODELO)
     corpo = {
-        "model": IA_MODELO,
+        "model": modelo,
         "max_tokens": 16000,
         "output_config": {"effort": "low" if nivel == "rapido" else "medium"},
-        "fallbacks": "default",
         "messages": [{"role": "user", "content": conteudo}],
     }
+    if "haiku" not in modelo:  # o Haiku não tem modelo reserva no servidor
+        corpo["fallbacks"] = "default"
     req = urllib.request.Request(
         "https://api.anthropic.com/v1/messages",
         data=json.dumps(corpo).encode("utf-8"),
@@ -729,7 +740,7 @@ def ia_perguntar(texto, imagens, nivel):
     if resp.get("stop_reason") == "refusal":
         raise RuntimeError("a IA não aceitou analisar este conteúdo; revise os arquivos e tente de novo")
     texto = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
-    return {"texto": texto, "cortado": resp.get("stop_reason") == "max_tokens"}
+    return {"texto": texto, "cortado": resp.get("stop_reason") == "max_tokens", "modelo": resp.get("model") or modelo}
 
 
 def enviar_video(h, nome):
@@ -5640,8 +5651,8 @@ class Handler(BaseHTTPRequestHandler):
                 if tam > 30_000_000:
                     raise ValueError("Os arquivos ficaram grandes demais. Envie menos páginas.")
                 d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
-                res = ia_perguntar(d.get("texto"), d.get("imagens") or [], d.get("nivel"))
-                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} ok ({len(res['texto'])} letras)\n"); sys.stderr.flush()
+                res = ia_perguntar(d.get("texto"), d.get("imagens") or [], d.get("nivel"), d.get("ferramenta"))
+                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} ok ({res.get('modelo')}, {len(res['texto'])} letras)\n"); sys.stderr.flush()
                 return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             except ValueError as ex:
                 return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")

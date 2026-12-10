@@ -56,3 +56,9 @@ Dona: Soluções Comerciais (Brasília/DF). Fica nesta pasta `pro/` do repositó
 - **Se o crédito da dona acabar:** a assinante vê "leitura automática indisponível no momento"; a dona recebe alerta.
 - **Depois:** avisos por e-mail, relatório de uso por assinante no painel da dona, pacote extra automático pelo Asaas (ex.: +10 leituras por R$ 19,90).
 - **Ordem:** lançar primeiro Standard e Gold; o Black vem com os primeiros pagantes.
+
+## IA: modelo de cada ferramenta (10/12/2026)
+- Para baratear: Leitor de Edital e Manifestação usam **Sonnet 5.5**; Calculadora, Gerador de Proposta e Buscador de Fornecedor usam **Haiku 5.5**. O Opus 5.5 fica como padrão de reserva.
+- Se a qualidade cair em alguma ferramenta, ela volta para o Opus (lista `IA_MODELOS` no `busca_licitacoes.py`).
+- Testar com os mesmos editais de antes e comparar com o resultado do Opus.
+- A chave da IA (namirapregao-render) **vence em 09/01/2027**: criar uma nova com validade maior antes disso e trocar no Render.
