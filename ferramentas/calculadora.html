@@ -743,7 +743,7 @@ body.vsv #nm-s1,body.vsv #nm-topo,body.vsv #nm-saida{display:none!important}
  #res .cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 @media(max-width:999px){#nm-s1>h2{margin-top:0!important}#nm-barra .row{flex-wrap:wrap}#nm-lado{display:grid;gap:12px}#inp{grid-template-columns:repeat(2,minmax(0,1fr))}#nm-s3{grid-template-columns:repeat(2,minmax(0,1fr))}#nm-s1{grid-template-columns:minmax(0,1fr)}}
-/* relógio compacto na barra; calendário só quando pedir */
+/* relógio compacto na barra (data, hora e tempo que falta); sem calendário */
 .wrap{position:relative}
 #nm-relogio{flex:1 1 300px;min-width:0;display:flex;justify-content:center}
 #cdn{display:flex;gap:8px;min-width:0;max-width:100%;overflow:hidden}
@@ -752,11 +752,8 @@ body.vsv #nm-s1,body.vsv #nm-topo,body.vsv #nm-saida{display:none!important}
 #cdn .cdn b{grid-column:1;font-size:17px!important;line-height:1.15!important;white-space:nowrap}
 #cdn .cdn span{grid-column:2;grid-row:1/span 2;font-size:11.5px!important;line-height:1.3;max-width:240px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #cdn:empty::before{content:"⏱ Sem disputa marcada";color:var(--mut);font-size:12px;border:1px dashed var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
-#nm-vercal{flex:none;padding:7px 12px!important;font-size:13px!important;min-height:0!important}
 #agd{display:none!important}
-#agd.nm-cal{display:block!important;position:absolute!important;right:14px;top:62px;margin:0!important;width:310px;z-index:30;box-shadow:0 12px 30px rgba(0,0,0,.35)!important;border:1px solid var(--acc)!important}
-body.vsv #agd.nm-cal{display:block!important}
-@media(max-width:700px){#agd.nm-cal{left:10px;right:10px;width:auto!important}#nm-relogio{flex-basis:100%;order:3}#cdn{flex-wrap:wrap}}
+@media(max-width:700px){#nm-relogio{flex-basis:100%;order:3}#cdn{flex-wrap:wrap}}
 </style>
 <script>/* NaMiraPregão: monta o painel mexendo só na posição dos quadros (os campos e botões são os mesmos) */
 (function(){var $=function(i){return document.getElementById(i)};
@@ -769,10 +766,6 @@ function cx(cls,els){var d=document.createElement("div");d.className="nm-f "+(cl
 /* barra do topo */
 var agd=$("agd"),cdn=$("cdn"),bar=document.createElement("div");bar.id="nm-barra";nav.parentNode.insertBefore(bar,nav);bar.appendChild(nav);
 var rl=document.createElement("div");rl.id="nm-relogio";rl.appendChild(cdn);bar.appendChild(rl);
-var vc=document.createElement("button");vc.type="button";vc.id="nm-vercal";vc.className="sec";vc.textContent="📅 Calendário";vc.title="Ver o calendário das disputas";bar.appendChild(vc);
-vc.onclick=function(e){e.stopPropagation();agd.classList.toggle("nm-cal")};
-document.addEventListener("click",function(e){if(agd.classList.contains("nm-cal")&&!agd.contains(e.target)&&e.target!==vc)agd.classList.remove("nm-cal")});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")agd.classList.remove("nm-cal")});
 bar.parentNode.insertBefore(agd,bar.nextSibling);
 var bts=inp.querySelector(".row");if(bts)bar.appendChild(bts);if($("svm"))bar.appendChild($("svm"));
 /* 1: faixa do edital */
