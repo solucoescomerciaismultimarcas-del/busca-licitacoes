@@ -681,4 +681,30 @@ h2,.grp{color:var(--ink)}
 (function(){var r=document.documentElement;function tema(){try{var t=parent.document.documentElement.getAttribute("data-theme");r.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){r.setAttribute("data-theme","dark")}}
 tema();try{new MutationObserver(tema).observe(parent.document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}})();
 </script>
+<style id="nm-compacto">
+/* layout mais compacto e organizado (só aparência; funções iguais) */
+body{font-size:14px!important;line-height:1.45!important}
+main{gap:14px!important;margin-top:6px!important}#cL{gap:14px!important}
+section{padding:14px 16px!important}
+h2{font-size:15.5px!important;margin:0 0 6px!important}
+label{margin:7px 0 3px!important;font-size:12.5px!important}
+input,select,textarea{padding:7px 10px!important}
+.hint{margin-top:3px!important}.g2{gap:8px 10px!important}
+.grp{margin-top:10px!important}
+#inp>.row:first-of-type{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#inp>.row:first-of-type>*{width:auto!important;margin:0!important;padding:8px 6px!important;font-size:13px!important;min-height:0!important;text-align:center;justify-content:center}
+#org{height:54px;min-height:0!important}
+.tabs{margin:0 0 2px!important}
+.cal{gap:3px!important}.cal button{min-height:32px!important;padding:2px 0!important}
+@media(min-width:1180px){
+ body:not(.vsv) main{grid-template-columns:minmax(0,370px) minmax(0,1fr) minmax(0,270px)!important}
+ body:not(.vsv) #cL{grid-column:1;grid-row:1/span 3}
+ body:not(.vsv) #cL+div{display:contents!important}
+ body:not(.vsv) #cL+div>section:first-child{grid-column:2;grid-row:1/span 2}
+ body:not(.vsv) #tet{grid-column:3;grid-row:2}
+ body:not(.vsv) #cL+div>section:last-child{grid-column:2;grid-row:3}
+ body:not(.vsv) #agd{grid-column:3;grid-row:1}
+ #res .cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+</style>
 </body></html>
