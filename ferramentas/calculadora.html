@@ -698,13 +698,17 @@ input,select,textarea{padding:7px 10px!important}
 .cal{gap:3px!important}.cal button{min-height:32px!important;padding:2px 0!important}
 @media(min-width:1180px){
  body:not(.vsv) main{grid-template-columns:minmax(0,370px) minmax(0,1fr) minmax(0,270px)!important}
- body:not(.vsv) #cL{grid-column:1;grid-row:1/span 3}
- body:not(.vsv) #cL+div{display:contents!important}
- body:not(.vsv) #cL+div>section:first-child{grid-column:2;grid-row:1/span 2}
- body:not(.vsv) #tet{grid-column:3;grid-row:2}
- body:not(.vsv) #cL+div>section:last-child{grid-column:2;grid-row:3}
- body:not(.vsv) #agd{grid-column:3;grid-row:1}
+ #cL+div{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;align-content:start}
  #res .cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
+/* tudo dentro de um retângulo só */
+.wrap{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;box-shadow:var(--sh)}
+section{background:var(--field)!important;box-shadow:none!important;border-radius:12px!important}
+body{padding-bottom:8px!important}main{padding-bottom:0!important}
+#nm-dir{display:grid;gap:14px;align-content:start;min-width:0}
+body.vsv #nm-dir{display:none!important}
 </style>
+<script>/* põe o Teto do MEI embaixo da Agenda (só muda o lugar na tela) */
+(function(){var a=document.getElementById("agd"),t=document.getElementById("tet");if(!a||!t)return;
+var d=document.createElement("div");d.id="nm-dir";a.parentNode.insertBefore(d,a);d.appendChild(a);d.appendChild(t);})();</script>
 </body></html>
