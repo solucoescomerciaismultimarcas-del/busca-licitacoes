@@ -4,10 +4,13 @@
 (function(){
 function b64(bl){return new Promise(function(ok,ruim){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"")};r.onerror=ruim;r.readAsDataURL(bl)})}
 async function iaLigada(){try{var r=await fetch("/api/ia/ok",{credentials:"same-origin"});if(!r.ok)return false;var j=await r.json();return !!j.ok}catch(e){return false}}
+function nmUso(t,forte){try{var D=document;try{if(parent!==window&&parent.document.body)D=parent.document}catch(e){}var a=D.getElementById("nm-uso");if(!a){a=D.createElement("div");a.id="nm-uso";a.setAttribute("role","status");a.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;margin:0 auto;width:fit-content;z-index:99999;max-width:560px;box-sizing:border-box;padding:12px 40px 12px 16px;border-radius:12px;font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";var x=D.createElement("button");x.type="button";x.textContent="×";x.title="Fechar";x.style.cssText="position:absolute;right:8px;top:6px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer;line-height:1";x.onclick=function(){a.remove()};a.appendChild(D.createElement("span"));a.appendChild(x);D.body.appendChild(a)}a.style.background=forte?"#7f1d1d":"#1e3a5f";a.style.color="#fff";a.firstChild.textContent=t}catch(e){}}
 async function perguntar(texto,op){op=op||{};var imgs=[];for(var i=0;i<(op.images||[]).length;i++){var im=op.images[i];var t=(im.type||"image/jpeg").toLowerCase();if(!/^image\/(jpeg|png|gif|webp)$/.test(t))t="image/jpeg";imgs.push({t:t,d:await b64(im)})}
- var r=await fetch("/api/ia",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:String(texto||""),nivel:op.modelTier==="quick"?"rapido":"completo",imagens:imgs,ferramenta:"leitor"})});
+ var r=await fetch("/api/ia",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:String(texto||""),nivel:op.modelTier==="quick"?"rapido":"completo",imagens:imgs,ferramenta:"leitor",acao:op.acao||"",lote:op.lote||""})});
  var j={};try{j=await r.json()}catch(e){}
+ if(r.status===429&&j.limite)nmUso(j.erro,1);
  if(!r.ok||j.erro)throw new Error(j.erro||("falha "+r.status));
+ if(j.uso&&j.uso.limite&&j.uso.usado>=Math.ceil(j.uso.limite*0.8))nmUso("Você já usou "+j.uso.usado+" de "+j.uso.limite+" "+j.uso.nome+" deste mês.",j.uso.usado>=j.uso.limite);
  return {text:j.texto||"",truncated:!!j.cortado}}
 perguntar.limits=function(){return Promise.resolve({images:true})};
 function salvar(o){var d=o.data,bl=d instanceof Blob?d:new Blob([d]);var u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=String(o.filename||"arquivo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w.\- ()]+/g,"_");document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);return Promise.resolve()}
@@ -413,7 +416,7 @@ async function resumir(){if(!DOCS.length){msg("Anexe pelo menos um PDF.",1);retu
  if(!sm){msg("A leitura automática não está disponível aqui.",1);return}
  var bt=$("go");bt.disabled=true;msg("Lendo os documentos…");$("bt").hidden=true;
  try{var chars=0;DOCS.forEach(function(d){d.pages.forEach(function(t){chars+=t.length})});
-  var pick=escolher(70000),txt=pick.map(function(x){return "[doc "+x.d+" · pág "+x.p+"] "+x.t}).join("\n\n"),opts={},aviso="";
+  var pick=escolher(70000),txt=pick.map(function(x){return "[doc "+x.d+" · pág "+x.p+"] "+x.t}).join("\n\n"),opts={acao:"leitura"},aviso="";
   if(chars<400*DOCS.length){aviso="Os PDFs parecem ser imagem (sem texto). O resumo pode vir incompleto: confira tudo no documento.";try{var lim=await sm.limits();if(lim&&lim.images){var im=[];await loadPdf();for(var di=0;di<DOCS.length&&im.length<4;di++){var dd=await pdfjsLib.getDocument({data:await DOCS[di].file.arrayBuffer()}).promise;for(var pi=1;pi<=Math.min(2,dd.numPages)&&im.length<4;pi++){var pg=await dd.getPage(pi),vp=pg.getViewport({scale:1.4}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;im.push(await new Promise(function(r){cv.toBlob(r,"image/jpeg",.8)}))}}opts.images=im}}catch(e){}}
   msg("Resumindo… pode levar um minutinho.");
   var r=await sm(prompt(txt),opts),L=lerLinhas(r.text);montar(L,pick.length,aviso);msg("")}
@@ -705,7 +708,7 @@ async function perguntar(q){q=(q||"").trim();var o=$("pqo");
  $("pqb").disabled=true;pm("Procurando no edital…");
  try{var txt=pk.map(function(x){return "[doc "+x.d+" · pág "+x.p+"] "+x.t}).join("\n\n");
   var pt="Você ajuda uma pequena empresa que vende produtos ao governo a entender um aviso/edital/termo de referência de contratação direta. Use os trechos abaixo (cada um começa com [doc N · pág M]) para dizer o que o edital estabelece. Pode e deve também explicar termos, siglas e conceitos de licitações (Lei 14.133/2021) com seu conhecimento geral, em português simples. Responda em até 8 linhas, cada uma em um destes formatos: RESP|o que o edital diz, copiando valores, prazos e e-mails exatamente como estão|N|M (N e M = documento e página; vazio se não souber) ou GERAL|explicação geral, que NÃO vem do edital. Se o edital não tratar do assunto, não invente: diga numa linha RESP|o edital não trata disso nos trechos lidos|| e explique o assunto em linhas GERAL. Nunca atribua ao edital algo que não esteja nos trechos. Sem nada além dessas linhas.\n\nPERGUNTA: "+q+"\n\nTRECHOS:\n"+txt;
-  var r=await sm(pt,{cache:false}),ls=String(r.text||"").split(/\n+/),a="",g="";
+  var r=await sm(pt,{cache:false,acao:"pergunta"}),ls=String(r.text||"").split(/\n+/),a="",g="";
   ls.forEach(function(l){var m=l.match(/^\s*[-*•]?\s*(RESP|NAO|GERAL)\s*\|\s*([^|]*?)\s*(?:\|\s*(\d*)\s*\|\s*(\d*)\s*)?$/i);if(m)m[1]=m[1].toUpperCase();if(!m)return;if(m[1]==="NAO"){a+='<p>Não encontrei isso no texto do edital.</p>';return}
    if(m[1]==="GERAL"){g+='<p>'+esc(m[2].trim())+'</p>';return}
    var ref=m[3]&&m[4]&&DOCS[+m[3]-1]&&+m[4]>=1&&+m[4]<=DOCS[+m[3]-1].pages.length?{d:+m[3],p:+m[4]}:null;a+='<p>'+esc(m[2].trim())+(ref?' '+rb(ref):"")+'</p>'});

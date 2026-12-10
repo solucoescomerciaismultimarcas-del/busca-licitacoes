@@ -684,6 +684,86 @@ IA_MODELOS = {
 }
 
 
+# ---- Limite mensal de uso da IA (plano Black) ----
+# Números do pacote: troque aqui. Zeram todo dia 1º (horário de Brasília). A dona não tem limite.
+#   leitura      = cada "Ler o edital" no Leitor (o preenchimento automático vem junto e não conta)
+#   pergunta     = cada "Pergunte ao edital" no Leitor
+#   manifestacao = cada "Verificar conformidade" na Manifestação (as várias partes contam como 1)
+#   total        = trava de segurança: todos os pedidos de IA do mês somados (Calculadora, Gerador, Buscador…)
+LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 400}
+NOMES_USO = {"leitura": ("leitura de edital", "leituras de edital"), "pergunta": ("pergunta ao edital", "perguntas ao edital"),
+             "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA")}
+MESES_BR = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+_uso_trava = threading.Lock()
+
+
+def _mes_br(t=None):
+    return time.strftime("%Y-%m", time.gmtime((t or time.time()) - 3 * 3600))
+
+
+def uso_ia_ler(c):
+    """Uso da IA do mês atual: {"mes", "leitura", "pergunta", "manifestacao", "total", "lotes"}."""
+    u = (c or {}).get("uso_ia") or {}
+    if isinstance(u, str):
+        try:
+            u = json.loads(u)
+        except Exception:
+            u = {}
+    if not isinstance(u, dict) or u.get("mes") != _mes_br():
+        u = {"mes": _mes_br()}
+    return u
+
+
+def _uso_msg_fim(acao):
+    ano, mes = map(int, _mes_br().split("-"))
+    prox = MESES_BR[mes % 12]
+    lim = LIMITES_IA[acao]
+    art = ("o" if acao == "total" else "a") + ("" if lim == 1 else "s")
+    return (f"Você já usou {art} {lim} {NOMES_USO[acao][lim != 1]} de {MESES_BR[mes - 1]}. "
+            f"Renova em 1º de {prox}. Precisa de mais? Fale com a gente pelo MiraChat.")
+
+
+def uso_ia_conferir(c, acao, lote):
+    """Antes de chamar a IA: devolve a mensagem de limite atingido, ou "" se pode seguir."""
+    if not c or c.get("dona"):
+        return ""
+    u = uso_ia_ler(c)
+    if int(u.get("total") or 0) >= LIMITES_IA["total"]:
+        return _uso_msg_fim("total")
+    if acao in ("leitura", "pergunta", "manifestacao"):
+        if acao == "manifestacao" and lote and lote in (u.get("lotes") or []):
+            return ""  # outra parte da mesma manifestação: já contada
+        if int(u.get(acao) or 0) >= LIMITES_IA[acao]:
+            return _uso_msg_fim(acao)
+    return ""
+
+
+def uso_ia_somar(c, acao, lote):
+    """Depois que a IA respondeu: soma 1 no mês. Devolve {"acao", "usado", "limite"} para a ferramenta avisar."""
+    if not c or c.get("dona") or not c.get("email"):
+        return None
+    with _uso_trava:
+        try:
+            u = uso_ia_ler(conta_buscar(c["email"], fresco=True) or c)
+            u["total"] = int(u.get("total") or 0) + 1
+            if acao in ("leitura", "pergunta", "manifestacao"):
+                lotes = u.get("lotes") or []
+                if acao == "manifestacao" and lote:
+                    if lote in lotes:
+                        acao = ""
+                    else:
+                        u["lotes"] = (lotes + [lote])[-20:]
+                if acao:
+                    u[acao] = int(u.get(acao) or 0) + 1
+            conta_mudar(c["email"], {"uso_ia": u})
+        except Exception as ex:
+            sys.stderr.write("uso_ia: não consegui somar (" + erro_txt(ex)[:200] + ")\n"); sys.stderr.flush()
+            return None
+    if acao in ("leitura", "pergunta", "manifestacao"):
+        return {"acao": acao, "usado": u[acao], "limite": LIMITES_IA[acao], "nome": NOMES_USO[acao][1]}
+    return None
+
+
 def ia_ligada():
     """A IA só funciona quando a chave da Anthropic está no Render (variável ANTHROPIC_API_KEY)."""
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
@@ -3698,7 +3778,7 @@ function paginaPainel() {
   };
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Painel do Licitante</h2>
-    <p class="g-nota" style="margin:6px 0 0">Ferramentas para preparar, precificar, disputar e contestar: do edital até a manifestação. <b>Em teste: só você vê esta página.</b></p></div>
+    <p class="g-nota" style="margin:6px 0 0">Ferramentas para preparar, precificar, disputar e contestar: do edital até a manifestação.</p></div>
     <div class="pl-grade">${PAINEL_FERR.map(cartao).join("")}</div>`;
 }
 
@@ -3721,7 +3801,7 @@ function paginaFerramenta(k) {
   const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
   alvo.innerHTML = `<div class="fr-topo"><h2 class="g-tit"><span class="g-ico">${PAINEL_ICO[k]}</span>${info.tit}</h2>
     <a class="voltar" href="/painel">← Painel do Licitante</a></div>
-    <p class="g-nota fr-nota">${info.nota} <b>Em teste: só você vê esta página.</b></p>
+    <p class="g-nota fr-nota">${info.nota}</p>
     <iframe id="mf-quadro" src="/ferramentas/${k}" title="${nome}" style="display:block;width:100%;border:0;min-height:70vh;background:transparent"></iframe>`;
   const q = document.getElementById("mf-quadro");
   const ajusta = () => { try { const d = q.contentDocument; if (d && d.body) q.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + "px"; } catch (e) {} };
@@ -5662,8 +5742,13 @@ class Handler(BaseHTTPRequestHandler):
                 if tam > 30_000_000:
                     raise ValueError("Os arquivos ficaram grandes demais. Envie menos páginas.")
                 d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
+                acao, lote = str(d.get("acao") or "")[:20], str(d.get("lote") or "")[:40]
+                barra = uso_ia_conferir(c, acao, lote)
+                if barra:
+                    return self._send(429, json.dumps({"erro": barra, "limite": True}, ensure_ascii=False), "application/json; charset=utf-8")
                 res = ia_perguntar(d.get("texto"), d.get("imagens") or [], d.get("nivel"), d.get("ferramenta"))
-                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} ok ({res.get('modelo')}, {len(res['texto'])} letras)\n"); sys.stderr.flush()
+                res["uso"] = uso_ia_somar(c, acao, lote)
+                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} {acao or ''} ok ({res.get('modelo')}, {len(res['texto'])} letras)\n"); sys.stderr.flush()
                 return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             except ValueError as ex:
                 return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
