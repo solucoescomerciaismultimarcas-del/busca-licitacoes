@@ -851,4 +851,11 @@ $("nw").addEventListener("click",function(){$("lcd").value="";$("lcm").textConte
 /* o "fechar tudo" do quadro 2 continua valendo para os quadros no novo lugar */
 window.todas=function(f){document.querySelectorAll("main section").forEach(function(sc){sc.classList.toggle("off",f);var h=sc.querySelector("h2");if(h)h.setAttribute("aria-expanded",!f)})};if(meio&&!meio.children.length)meio.style.display="none";
 })();</script>
+<style id="nm-black">
+/* visual Black: preto suave, bordas grafite, títulos prateados (só no tema escuro) */
+:root:not([data-theme="light"]){--bg:#07090d!important;--surf:#11141a!important;--field:#0a0c11!important;--line:rgba(148,163,184,.2)!important;--mut:#9aa3af!important;--okbg:#0e1f18!important}
+:root:not([data-theme="light"]) body{background:#07090d!important}
+:root:not([data-theme="light"]) main section,:root:not([data-theme="light"]) #nm-barra,:root:not([data-theme="light"]) #nm-res,:root:not([data-theme="light"]) #tet{box-shadow:0 8px 28px rgba(0,0,0,.55)!important}
+:root:not([data-theme="light"]) main section h2,:root:not([data-theme="light"]) .grp{background:linear-gradient(90deg,#f8fafc,#a3acb9);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+</style>
 </body></html>

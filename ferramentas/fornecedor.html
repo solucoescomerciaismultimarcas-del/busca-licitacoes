@@ -344,4 +344,11 @@ h2,.grp{color:var(--ink)}
 (function(){var r=document.documentElement;function tema(){try{var t=parent.document.documentElement.getAttribute("data-theme");r.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){r.setAttribute("data-theme","dark")}}
 tema();try{new MutationObserver(tema).observe(parent.document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}})();
 </script>
+<style id="nm-black">
+/* visual Black: preto suave, bordas grafite, títulos prateados (só no tema escuro) */
+:root:not([data-theme="light"]){--bg:#07090d!important;--surf:#11141a!important;--field:#0a0c11!important;--line:rgba(148,163,184,.2)!important;--mut:#9aa3af!important;--okbg:#0e1f18!important}
+:root:not([data-theme="light"]) body{background:#07090d!important}
+:root:not([data-theme="light"]) main section,:root:not([data-theme="light"]) #nm-barra,:root:not([data-theme="light"]) #nm-res,:root:not([data-theme="light"]) #tet{box-shadow:0 8px 28px rgba(0,0,0,.55)!important}
+:root:not([data-theme="light"]) main section h2,:root:not([data-theme="light"]) .grp{background:linear-gradient(90deg,#f8fafc,#a3acb9);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+</style>
 </body></html>

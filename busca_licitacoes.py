@@ -1834,6 +1834,12 @@ tr.escolhido td{background:var(--gold-soft)}
 html.janela .abas,html.janela .top,html.janela #f,html.janela .voltar,html.janela #sup-bt,html.janela #sup-cx{display:none!important}
 #jan-atu{position:fixed;top:10px;right:14px;z-index:50;font:600 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}#jan-atu:hover{border-color:var(--gold)}#jan-atu:disabled{opacity:.7;cursor:wait}html.janela body{padding-left:0!important}html.janela .wrap{padding-top:12px;max-width:none}
 
+/* visual Black (área do Painel do Licitante), só no tema escuro */
+html.nm-black:not([data-theme="light"]){background:#07090d;--surf:#11141a;--surf2:#161a21;--line:rgba(148,163,184,.14);--line2:rgba(148,163,184,.24);--accent-soft:#1a2430}
+html.nm-black:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.07),transparent 45%) no-repeat,#07090d!important;background-attachment:fixed}
+@media (min-width:900px){html.nm-black:not([data-theme="light"]) .abas{background:#050608!important;border-right-color:rgba(148,163,184,.14)!important}}
+html.nm-black:not([data-theme="light"]) .fr-topo .g-tit{background:linear-gradient(90deg,#f8fafc,#94a3b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.nm-black:not([data-theme="light"]) .fr-topo .g-ico{filter:grayscale(1) brightness(1.6)}
 /* tema escuro: camadas de profundidade (fundo #0B1730 · lateral #08152A · cartões #122342 · campos #16294D) */
 :root:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(59,130,246,.08),transparent 45%) no-repeat,#0B1730;background-attachment:fixed}
 :root:not([data-theme="light"]) .card{background:#152A4D;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
@@ -3773,6 +3779,7 @@ function paginaPainel() {
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
   document.title = "Painel do Licitante · NaMiraPregão";
+  document.documentElement.classList.add("nm-black");  // visual Black na área do Painel do Licitante
   const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const cartao = (f) => {
@@ -3803,6 +3810,7 @@ function paginaFerramenta(k) {
   const nome = (PAINEL_FERR.find((f) => f.k === k) || {}).nome || info.tit;
   document.title = nome + " · NaMiraPregão";
   const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
+  document.documentElement.classList.add("nm-black");  // visual Black na área do Painel do Licitante
   alvo.innerHTML = `<div class="fr-topo"><h2 class="g-tit"><span class="g-ico">${PAINEL_ICO[k]}</span>${info.tit}</h2>
     <a class="voltar" href="/painel">← Painel do Licitante</a></div>
     <p class="g-nota fr-nota">${info.nota}</p>
