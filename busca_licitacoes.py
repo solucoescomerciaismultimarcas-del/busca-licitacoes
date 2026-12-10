@@ -671,7 +671,7 @@ EXT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extensao")
 VIDEOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
 FERRAMENTAS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ferramentas")
 
-# ---- Ferramentas do plano Black (em preparo: por enquanto só a dona vê) ----
+# ---- Ferramentas do plano Black (Painel do Licitante: a dona e os assinantes do Black) ----
 IA_MODELO = "claude-opus-5-5"  # padrão (o mais caro); usado se a ferramenta não estiver na lista abaixo
 # Modelo de cada ferramenta (para baratear): Sonnet onde a leitura precisa ser boa; Haiku onde só tira dados.
 # Para voltar uma ferramenta ao Opus, troque o nome dela aqui por IA_MODELO.
@@ -689,9 +689,20 @@ def ia_ligada():
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
 
 
+def _e_black(c):
+    """Plano Black: código do plano começa com 'blk' (blk-mensal / blk-anual)."""
+    return str((c or {}).get("plano") or "").startswith("blk")
+
+
 def pode_ferramentas_black(c):
-    """Quem pode abrir as ferramentas novas. Hoje: só a dona. Na liberação: assinantes do plano Black."""
-    return bool(c and c.get("dona"))
+    """Quem pode abrir o Painel do Licitante: a dona e quem assina o Black
+    (em dia, com pagamento pendente dentro da tolerância, ou cancelado ainda no período pago).
+    O teste grátis não inclui o Black (a IA tem custo)."""
+    if not c:
+        return False
+    if c.get("dona"):
+        return True
+    return _e_black(c) and _situacao(c)["cod"] in ("ativo", "atrasado", "cancelado")
 
 
 def ia_perguntar(texto, imagens, nivel, ferramenta=None):
@@ -4560,7 +4571,7 @@ def pagina_minha_conta(u, aviso=""):
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
     if st["cod"] in ("ativo", "atrasado", "cancelado"):
         pl = str(u.get("plano") or "")
-        linhas.append(("Plano", ("Standard" if pl.startswith("std") else "Gold") + (" anual" if pl.endswith("anual") else " mensal")))
+        linhas.append(("Plano", ("Standard" if pl.startswith("std") else "Black" if pl.startswith("blk") else "Gold") + (" anual" if pl.endswith("anual") else " mensal")))
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", _data_br(st["fim"])))
     foto = _bloco_foto(u)
@@ -5919,7 +5930,7 @@ class Handler(BaseHTTPRequestHandler):
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
-                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba; em teste: só você vê)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '', 1)
+                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '', 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
