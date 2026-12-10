@@ -4953,6 +4953,8 @@ def vencedores_pncp(chave, itens, compra=""):
     return res
 
 
+PRECO_BLACK = float(os.environ.get("PRECO_BLACK", "249.90") or 249.90)               # Black mensal (Gold + Painel do Licitante com IA)
+PRECO_BLACK_ANUAL = float(os.environ.get("PRECO_BLACK_ANUAL", "2499.00") or 2499.0)  # Black anual
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
 SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/suporte", "/api/vencedores")
@@ -5008,7 +5010,7 @@ def _asaas(metodo, caminho, corpo=None):
 
 
 def _brl(v):
-    return ("R$ %.2f" % v).replace(".", ",")
+    return "R$ " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def _vaga_fundador():
@@ -5050,15 +5052,16 @@ def asaas_assinar(u, plano, doc):
     doc = _so_numeros(doc)
     if len(doc) not in (11, 14):
         raise ValueError("Informe um CPF (11 números) ou CNPJ (14 números) para a cobrança.")
-    if plano not in ("mensal", "anual", "std-mensal", "std-anual"):
+    if plano not in ("mensal", "anual", "std-mensal", "std-anual", "blk-mensal", "blk-anual"):
         plano = "mensal"
-    std, anual = plano.startswith("std"), plano.endswith("anual")
-    nome = ("Standard " if std else "Premium ") + ("anual" if anual else "mensal")
+    std, blk, anual = plano.startswith("std"), plano.startswith("blk"), plano.endswith("anual")
+    nome = ("Standard " if std else "Black " if blk else "Premium ") + ("anual" if anual else "mensal")
     cid = _asaas_cliente(u, doc)
     sub = _asaas_assinatura_ativa(cid)
-    if sub and (("Standard" in (sub.get("description") or "")) != std or (sub.get("cycle") == "YEARLY") != anual):
+    if sub and (_asaas_tipo(sub) != ("std" if std else "blk" if blk else "gold") or (sub.get("cycle") == "YEARLY") != anual):
         # trocou de plano: muda o valor da assinatura (a fatura em aberto também) e libera o novo plano já
-        valor = (PRECO_STD_ANUAL if anual else PRECO_STD) if std else (PRECO_ANUAL if anual else PRECO_MENSAL)
+        valor = ((PRECO_STD_ANUAL if anual else PRECO_STD) if std else (PRECO_BLACK_ANUAL if anual else PRECO_BLACK) if blk
+                 else (PRECO_ANUAL if anual else PRECO_MENSAL))
         _asaas("POST", "/subscriptions/" + sub["id"], {"value": valor, "cycle": "YEARLY" if anual else "MONTHLY",
                                                      "description": "NaMiraPregão - " + nome, "updatePendingPayments": True})
         if u.get("status") in ("ativo", "cancelado"):
@@ -5067,6 +5070,8 @@ def asaas_assinar(u, plano, doc):
     if not sub:
         if std:
             valor = PRECO_STD_ANUAL if anual else PRECO_STD
+        elif blk:
+            valor = PRECO_BLACK_ANUAL if anual else PRECO_BLACK
         else:
             valor = PRECO_ANUAL if anual else (PRECO_FUNDADOR if _vaga_fundador() else PRECO_MENSAL)
         hoje = _hoje_br()
@@ -5080,6 +5085,12 @@ def asaas_assinar(u, plano, doc):
     if not fat or not fat.get("invoiceUrl"):
         raise ValueError("A assinatura foi criada, mas a fatura ainda não apareceu. Tente de novo em 1 minuto.")
     return fat["invoiceUrl"]
+
+
+def _asaas_tipo(sub):
+    """Plano de uma assinatura do Asaas pela descrição: 'std', 'blk' ou 'gold'."""
+    d = (sub or {}).get("description") or ""
+    return "std" if "Standard" in d else "blk" if "Black" in d else "gold"
 
 
 def asaas_cancelar(u):
@@ -5112,10 +5123,10 @@ def asaas_aviso(evento, corpo):
         u = conta_buscar(email, fresco=True)
         if not u:
             return _asaas_registrar(f"pagamento de {email} sem conta no site")
-        anual = std = False
+        anual, tipo = False, "gold"
         if p.get("subscription"):
             sb = _asaas("GET", "/subscriptions/" + p["subscription"])
-            anual, std = sb.get("cycle") == "YEARLY", "Standard" in (sb.get("description") or "")
+            anual, tipo = sb.get("cycle") == "YEARLY", _asaas_tipo(sb)
         # pago até: vencimento desta fatura + 1 ciclo (repetir o aviso não soma de novo)
         # até o fim do dia (horário de Brasília) do vencimento + 1 ciclo
         fim = _quando(str(p.get("dueDate") or "")[:10]) + (366 if anual else 31) * 86400 + 27 * 3600 - 60
@@ -5123,7 +5134,7 @@ def asaas_aviso(evento, corpo):
         fim = max(fim, antes)
         if fim > antes + 3600:  # pagamento novo (o mesmo aviso repetido não manda o e-mail de novo)
             _em_fundo(email_pagamento, u, fim, float(p.get("value") or 0))
-        conta_mudar(email, {"status": "ativo", "plano": ("std-" if std else "") + ("anual" if anual else "mensal"),
+        conta_mudar(email, {"status": "ativo", "plano": {"std": "std-", "blk": "blk-"}.get(tipo, "") + ("anual" if anual else "mensal"),
                             "pago_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(fim))})
         _asaas_registrar(f"pagou: {email} ({_brl(float(p.get('value') or 0))}) · liberado até {_data_br(fim)}")
     elif evento in ("SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"):
@@ -5177,6 +5188,9 @@ def pagina_assinar(u, erro=""):
 <label class="plano"><input type="radio" name="plano" value="mensal"{' checked' if atual in ('mensal', '') else ''}><span><b>Premium mensal · {_brl(mensal)}/mês</b>
 {f'<small>🎁 Preço de fundador: {_brl(mensal)} nos primeiros 12 meses (depois {_brl(PRECO_MENSAL)}) · restam poucas vagas</small>' if fundador else '<small>Cancele quando quiser</small>'}</span></label>
 <label class="plano"><input type="radio" name="plano" value="anual"{' checked' if atual == 'anual' else ''}><span><b>Premium anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital ({LIMITES_IA["leitura"]} leituras/mês), Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação ({LIMITES_IA["manifestacao"]}/mês)</p>
+<label class="plano"><input type="radio" name="plano" value="blk-mensal"{' checked' if atual == 'blk-mensal' else ''}><span><b>Black mensal · {_brl(PRECO_BLACK)}/mês</b><small>Cancele quando quiser</small></span></label>
+<label class="plano"><input type="radio" name="plano" value="blk-anual"{' checked' if atual == 'blk-anual' else ''}><span><b>Black anual · {_brl(PRECO_BLACK_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_BLACK_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
 <p class="grp-pl"><b>Standard</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
 <label class="plano"><input type="radio" name="plano" value="std-mensal"{' checked' if atual == 'std-mensal' else ''}><span><b>Standard mensal · {_brl(PRECO_STD)}/mês</b><small>Cancele quando quiser</small></span></label>
 <label class="plano"><input type="radio" name="plano" value="std-anual"{' checked' if atual == 'std-anual' else ''}><span><b>Standard anual · {_brl(PRECO_STD_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_STD_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
@@ -5642,6 +5656,8 @@ def pagina_landing():
     h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_TOPO)
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
          .replace("{{STD}}", _brl(PRECO_STD)).replace("{{STD_ANUAL}}", _brl(PRECO_STD_ANUAL))
+         .replace("{{BLACK}}", _brl(PRECO_BLACK)).replace("{{BLACK_ANUAL}}", _brl(PRECO_BLACK_ANUAL))
+         .replace("{{LEITURAS}}", str(LIMITES_IA["leitura"])).replace("{{MANIFS}}", str(LIMITES_IA["manifestacao"]))
          .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else '<div class="fita">⭐ Mais completo</div>')
          .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · nos primeiros 12 meses · ou {_brl(PRECO_ANUAL)}/ano" if fundador else f"ou {_brl(PRECO_ANUAL)}/ano · cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
