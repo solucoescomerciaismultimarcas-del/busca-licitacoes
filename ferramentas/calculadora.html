@@ -682,33 +682,94 @@ h2,.grp{color:var(--ink)}
 tema();try{new MutationObserver(tema).observe(parent.document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}})();
 </script>
 <style id="nm-compacto">
-/* layout mais compacto e organizado (só aparência; funções iguais) */
-body{font-size:14px!important;line-height:1.45!important}
-main{gap:14px!important;margin-top:6px!important}#cL{gap:14px!important}
-section{padding:14px 16px!important}
-h2{font-size:15.5px!important;margin:0 0 6px!important}
-label{margin:7px 0 3px!important;font-size:12.5px!important}
-input,select,textarea{padding:7px 10px!important}
-.hint{margin-top:3px!important}.g2{gap:8px 10px!important}
-.grp{margin-top:10px!important}
-#inp>.row:first-of-type{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:6px}
-#inp>.row:first-of-type>*{width:auto!important;margin:0!important;padding:8px 6px!important;font-size:13px!important;min-height:0!important;text-align:center;justify-content:center}
-#org{height:54px;min-height:0!important}
-.tabs{margin:0 0 2px!important}
-.cal{gap:3px!important}.cal button{min-height:32px!important;padding:2px 0!important}
-@media(min-width:1180px){
- body:not(.vsv) main{grid-template-columns:minmax(0,370px) minmax(0,1fr) minmax(0,270px)!important}
- #cL+div{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;align-content:start}
+/* NaMiraPregão: layout próprio, compacto, em painel (só aparência; funções iguais) */
+body{font-size:13.5px!important;line-height:1.4!important}
+section{padding:12px 14px!important;border-radius:12px!important;box-shadow:none!important;background:var(--field)!important}
+h2{font-size:14.5px!important;margin:0 0 6px!important;justify-content:flex-start!important;gap:8px}
+h2::after{margin-left:auto!important}
+label{margin:0 0 3px!important;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input,select,textarea{padding:6px 9px!important;font-size:13.5px!important}
+.hint{margin-top:2px!important}
+.wrap{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:10px 14px 14px;box-shadow:var(--sh)}
+body{padding-bottom:8px!important}main{padding-bottom:0!important}
+/* barra do topo */
+#nm-barra{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 10px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+#nm-barra .tabs{margin:0!important;flex:1 1 auto}
+#nm-barra .tab{padding:7px 16px!important;font-size:13.5px}
+#nm-barra .row{display:flex!important;gap:8px;margin:0!important;flex-wrap:nowrap}
+#nm-barra .row>*{flex:none!important;grid-column:auto!important}
+#nm-barra .row>*{width:auto!important;margin:0!important;padding:7px 14px!important;font-size:13px!important;min-height:0!important}
+#nm-barra #svm{flex-basis:100%;margin:0!important}#nm-barra #svm:empty{display:none}
+.nm-n{flex:none;width:21px;height:21px;border-radius:50%;display:inline-grid;place-items:center;font-size:11.5px;font-weight:800;background:var(--acc);color:var(--accfg)}
+/* campos em grade */
+.nm-f{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+#inp .g2,#nm-s3 .g2{display:contents!important}
+#inp .g2>div:has(#hf){grid-column:auto!important;flex-direction:column!important;align-items:stretch!important;gap:0!important}
+#inp .g2>div:has(#hf) input{width:auto!important}
+#nm-s3 .g2>div:empty,#nm-s3 .grp{display:none!important}
+#org{height:auto!important;min-height:0!important;resize:none}
+#inp,#nm-s3{display:grid!important;gap:8px 10px;align-content:start}
+#inp>h2,#nm-s3>h2,#inp>.nm-x,#nm-s3>.nm-x{grid-column:1/-1}
+#inp{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense}
+#inp .nm-org,#inp .nm-nm{grid-column:span 2}
+#nm-s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+section.off{display:block!important}section.off>*:not(h2),#inp.off>*:not(h2),#nm-s3.off>*:not(h2),#nm-s1.off>*:not(h2){display:none!important}
+/* faixa do edital */
+#nm-s1{display:grid!important;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px 14px;align-items:start}
+#nm-s1>h2{margin-top:22px!important}
+#nm-s1>h2{margin:0 0 7px!important;white-space:nowrap}#nm-s1>h2::after{display:none}
+#nm-s1>#eit,#nm-s1>.nm-x{grid-column:1/-1}
+/* resultado e laterais */
+#nm-res{border-top:3px solid var(--acc)!important}
+.card{padding:8px 10px!important}.card b{font-size:17px!important}.card small{min-height:0!important}
+th,td{padding:4px 8px!important;font-size:12.5px!important}
+.note-box,.msg{padding:7px 10px!important}
+#tsum .card{padding:8px 10px!important}#tsum .card b{font-size:17px!important}
+#tsum .cards,#lmr .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#lmr .cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#lmr .card b{font-size:14.5px!important}#lmr .card small{font-size:10px!important}#lmr .card span{font-size:11px!important}
+#tet .g2{gap:8px!important}
+.cal{gap:2px!important;margin-top:6px!important}.cal button{min-height:27px!important;padding:1px 0!important;font-size:12.5px!important}
+.calh button{padding:3px 9px!important}
+main{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin-top:0!important}
+body:not(.vsv) #cL{display:none!important}
+body.vsv #nm-s1,body.vsv #nm-topo,body.vsv #nm-saida{display:none!important}
+#nm-topo,#nm-saida{display:grid;gap:12px;align-items:start;min-width:0}
+@media(min-width:1000px){
+ #nm-topo{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,270px)}
+ #nm-topo>section{align-self:stretch}
+ #nm-saida{grid-template-columns:minmax(0,1fr) minmax(0,340px)}
+ #nm-lado{display:grid;gap:12px;align-content:start;min-width:0}
  #res .cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
-/* tudo dentro de um retângulo só */
-.wrap{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;box-shadow:var(--sh)}
-section{background:var(--field)!important;box-shadow:none!important;border-radius:12px!important}
-body{padding-bottom:8px!important}main{padding-bottom:0!important}
-#nm-dir{display:grid;gap:14px;align-content:start;min-width:0}
-body.vsv #nm-dir{display:none!important}
+@media(max-width:999px){#nm-s1>h2{margin-top:0!important}#nm-barra .row{flex-wrap:wrap}#nm-lado{display:grid;gap:12px}#inp{grid-template-columns:repeat(2,minmax(0,1fr))}#nm-s3{grid-template-columns:repeat(2,minmax(0,1fr))}#nm-s1{grid-template-columns:minmax(0,1fr)}}
 </style>
-<script>/* põe o Teto do MEI embaixo da Agenda (só muda o lugar na tela) */
-(function(){var a=document.getElementById("agd"),t=document.getElementById("tet");if(!a||!t)return;
-var d=document.createElement("div");d.id="nm-dir";a.parentNode.insertBefore(d,a);d.appendChild(a);d.appendChild(t);})();</script>
+<script>/* NaMiraPregão: monta o painel mexendo só na posição dos quadros (os campos e botões são os mesmos) */
+(function(){var $=function(i){return document.getElementById(i)};
+var inp=$("inp"),main=document.querySelector("main"),nav=document.querySelector("nav.tabs");if(!inp||!main||!nav)return;
+function num(h,n,t){var b=document.createElement("span");b.className="nm-n";b.textContent=n;h.textContent=t;h.insertBefore(b,h.firstChild)}
+function sec(id,n,t){var s=document.createElement("section");s.id=id;var h=document.createElement("h2");num(h,n,t);s.appendChild(h);
+ h.setAttribute("role","button");h.setAttribute("tabindex","0");var tg=function(){s.classList.toggle("off");h.setAttribute("aria-expanded",!s.classList.contains("off"))};
+ h.addEventListener("click",tg);h.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tg()}});return s}
+function cx(cls,els){var d=document.createElement("div");d.className="nm-f "+(cls||"");els[0].parentNode.insertBefore(d,els[0]);els.forEach(function(e){if(e)d.appendChild(e)});return d}
+/* barra do topo */
+var bar=document.createElement("div");bar.id="nm-barra";nav.parentNode.insertBefore(bar,nav);bar.appendChild(nav);
+var bts=inp.querySelector(".row");if(bts)bar.appendChild(bts);if($("svm"))bar.appendChild($("svm"));
+/* 1: faixa do edital */
+var s1=sec("nm-s1","1","Edital"),lr=$("lcd").closest(".row");
+s1.appendChild(cx("",[lr.previousElementSibling,lr,$("lcm")]));
+s1.appendChild(cx("",[$("edf").previousElementSibling,$("edf"),$("efl"),$("edm")]));s1.appendChild($("eit"));
+/* 3: custos */
+var s3=sec("nm-s3","3","Seus custos"),n=inp.querySelector(".grp");while(n){var nx=n.nextElementSibling;s3.appendChild(n);n=nx}
+/* 2: dados (campos soltos viram blocos) */
+num(inp.querySelector("h2"),"2","Dados da disputa");
+cx("nm-org",[$("org").previousElementSibling,$("org")]);$("org").rows=1;
+cx("nm-nm",[$("nm").previousElementSibling,$("nm"),$("itn"),$("iun")]);
+/* topo e saída */
+var topo=document.createElement("div");topo.id="nm-topo";topo.appendChild(inp);topo.appendChild(s3);topo.appendChild($("agd"));
+var meio=$("cL").nextElementSibling,res=$("res").closest("section");res.id="nm-res";
+var sa=document.createElement("div");sa.id="nm-saida";var lado=document.createElement("div");lado.id="nm-lado";
+lado.appendChild($("lm").closest("section"));lado.appendChild($("tet"));sa.appendChild(res);sa.appendChild(lado);
+main.appendChild(s1);main.appendChild(topo);main.appendChild(sa);if(meio&&!meio.children.length)meio.style.display="none";
+})();</script>
 </body></html>
