@@ -546,7 +546,7 @@ async function pdfRun(prev,btn){if(!R)return;var dl=null,t0=btn.textContent;if(!
  btn.textContent=t0;btn.disabled=false}
 $("pvb0").onclick=function(){pdfRun(true,$("pvb0"))};$("pdf").onclick=function(){pdfRun(false,$("pdf"))};$("pvd").onclick=function(){pdfRun(false,$("pvd"))};$("pvx").onclick=function(){$("pvm").hidden=true;$("pvb").innerHTML="";VW=null};
 $("go").onclick=resumir;
-$("nw").onclick=function(){DOCS=[];R=null;flist();if(window.svMark)svMark();$("res").innerHTML='<p class="vz">O resumo aparece aqui depois que você clicar em <b>Ler Edital</b>.</p>';$("bt").hidden=true;$("msg2").textContent="";msg("Pronto para um novo edital. Anexe os PDFs.")};
+$("nw").onclick=function(){DOCS=[];R=null;flist();if(window.svMark)svMark();$("res").innerHTML='<p class="vz">O resumo aparece aqui depois que você clicar em <b>Ler Edital</b>.</p>';$("bt").hidden=true;$("msg2").textContent="";msg("Pronto para um novo edital. Anexe os PDFs.");try{$("pqx").click()}catch(e){}};
 $("res").addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-rd]");if(!b)return;verPag(+b.getAttribute("data-rd"),+b.getAttribute("data-rp"))});
 /* visualizador de página do documento original */
 var VW=null;
