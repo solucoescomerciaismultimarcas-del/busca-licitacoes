@@ -1800,9 +1800,9 @@ tr.escolhido td{background:var(--gold-soft)}
 #salva-slot .salvar-todas:hover{background:var(--gold-soft)!important;color:var(--gold)}
 @media (max-width:560px){#salva-slot{padding:0}#salva-slot .salvar-todas{padding:8px 2px;gap:3px}#salva-slot .salvar-todas b{font-size:12px}}
 /* atendimento (chat) */
-#sup-bt{position:fixed;right:22px;bottom:22px;z-index:70;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-#sup-bt svg{width:27px;height:27px}#sup-bt b{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:11.5px;display:grid;place-items:center;border:2px solid var(--bg)}
-#sup-cx{position:fixed;right:22px;bottom:92px;z-index:71;width:370px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--surf);border:1px solid var(--line2);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
+#sup-bt{position:fixed;right:18px;bottom:18px;z-index:70;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#sup-bt svg{width:20px;height:20px}#sup-bt b{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--bad);color:#fff;font-size:10.5px;display:grid;place-items:center;border:2px solid var(--bg)}
+#sup-cx{position:fixed;right:18px;bottom:74px;z-index:71;width:370px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--surf);border:1px solid var(--line2);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
 #sup-cx[hidden]{display:none}
 .sup-top{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surf2);border-bottom:1px solid var(--line)}
 .sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}
@@ -1819,7 +1819,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .sup-env button{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer}
 .sup-env button:disabled{opacity:.5}
 .sup-erro{color:var(--bad);font-size:12.5px;padding:0 12px 8px}
-@media (max-width:560px){#sup-bt{right:16px;bottom:16px}#sup-cx{right:16px;left:16px;width:auto;bottom:86px;height:calc(100vh - 110px)}}
+@media (max-width:560px){#sup-bt{right:16px;bottom:16px}#sup-cx{right:16px;left:16px;width:auto;bottom:72px;height:calc(100vh - 110px)}}
 /* página de atendimento (dona) */
 .at-grade{display:grid;grid-template-columns:320px 1fr;gap:16px;min-height:560px}
 .at-lista{background:var(--surf);border:1px solid var(--line);border-radius:16px;overflow-y:auto;max-height:70vh}
