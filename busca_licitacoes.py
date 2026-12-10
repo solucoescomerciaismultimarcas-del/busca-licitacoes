@@ -1839,6 +1839,8 @@ html.nm-black:not([data-theme="light"]){background:#0B0E11;--surf:#12161B;--surf
 html.nm-black:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.07),transparent 45%) no-repeat,#0B0E11!important;background-attachment:fixed}
 @media (min-width:900px){html.nm-black:not([data-theme="light"]) .abas{background:#080A0D!important;border-right-color:rgba(148,163,184,.14)!important}}
 html.nm-black:not([data-theme="light"]) .fr-topo .g-tit{color:#F3F4F6}
+html.nm-black:not([data-theme="light"]) .fr-topo .voltar{color:#B0B8C4}
+html.nm-black:not([data-theme="light"]) .fr-topo .voltar:hover{color:#F3F4F6}
 /* Painel do Licitante: identidade dourada do Black (paleta oficial) */
 .pl-selo{display:none}
 html.nm-black:not([data-theme="light"]) {--nm-gold:#D4AF37;--nm-gold-borda:rgba(212,175,55,.35);--nm-gold-ico:#262112;--nm-gold-ico-borda:#594919;--nm-gold-ia:#2A2312}
