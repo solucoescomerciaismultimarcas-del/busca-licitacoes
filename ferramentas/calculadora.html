@@ -778,6 +778,7 @@ body.vsv #nm-grade{display:none!important}
 input[type=file]{padding:5px 8px!important;font-size:13px!important;color:var(--mut)!important}
 input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--acc);background:transparent;border:1px solid var(--acc);border-radius:8px;padding:5px 12px;margin-right:10px;cursor:pointer}
 input[type=file]::file-selector-button:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#tsum .msg{display:none!important}
 </style>
 <script>/* NaMiraPregão: monta o painel mexendo só na posição dos quadros (os campos e botões são os mesmos) */
 (function(){var $=function(i){return document.getElementById(i)};
@@ -816,8 +817,7 @@ function teto(){var fa=TSU.querySelector(".card:not(.main)"),mn=TSU.querySelecto
  mn.querySelector("b").textContent=brl(tt-u);
  var p=tt>0?Math.min(100,u/tt*100):0,an=mn.querySelector(".nm-anel");
  if(!an){an=document.createElement("i");an.className="nm-anel";mn.insertBefore(an,mn.firstChild)}
- an.style.setProperty("--a",p.toFixed(2));an.style.setProperty("--b",p.toFixed(2));an.classList.toggle("cheio",tt>0&&u>=tt);
- var mg=TSU.querySelector(".msg.bad");if(tt>0&&u>tt){if(!mg){mg=document.createElement("div");mg.className="msg bad";TSU.appendChild(mg)}mg.textContent="Passa do teto em "+brl(u-tt)+". Fale com o seu contador."}else if(mg)mg.remove()}
+ an.style.setProperty("--a",p.toFixed(2));an.style.setProperty("--b",p.toFixed(2));an.classList.toggle("cheio",tt>0&&u>=tt);}
 new MutationObserver(teto).observe(TSU,{childList:true});new MutationObserver(teto).observe(R,{childList:true});teto();
 new MutationObserver(arruma).observe(cdn,{childList:true,subtree:true});arruma();
 var bts=inp.querySelector(".row");if(bts)bar.appendChild(bts);if($("svm"))bar.appendChild($("svm"));
