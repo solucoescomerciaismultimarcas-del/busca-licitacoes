@@ -1839,10 +1839,18 @@ html.nm-black:not([data-theme="light"]){background:#0B0E11;--surf:#12161B;--surf
 html.nm-black:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.07),transparent 45%) no-repeat,#0B0E11!important;background-attachment:fixed}
 @media (min-width:900px){html.nm-black:not([data-theme="light"]) .abas{background:#080A0D!important;border-right-color:rgba(148,163,184,.14)!important}}
 html.nm-black:not([data-theme="light"]) .fr-topo .g-tit{color:#F3F4F6}
-html.nm-black:not([data-theme="light"]) .pl-card{background:linear-gradient(180deg,#161B21 0%,#12161B 100%);border-color:#262D37;border-top-color:#323A46;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.7),0 14px 34px rgba(0,0,0,.6);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-html.nm-black:not([data-theme="light"]) .pl-card:not(.off):hover{transform:translateY(-3px);border-color:rgba(56,189,248,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.7),0 0 24px rgba(56,189,248,.12)}
-html.nm-black:not([data-theme="light"]) .pl-ico{background:linear-gradient(180deg,#1f2833,#141a22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px rgba(0,0,0,.5)}
-html.nm-black:not([data-theme="light"]) .fr-topo .g-ico{filter:grayscale(1) brightness(1.6)}
+/* Painel do Licitante: identidade dourada do Black (paleta oficial) */
+.pl-selo{display:none}
+html.nm-black:not([data-theme="light"]) {--nm-gold:#D4AF37;--nm-gold-borda:rgba(212,175,55,.35);--nm-gold-ico:#262112;--nm-gold-ico-borda:#594919;--nm-gold-ia:#2A2312}
+html.nm-black:not([data-theme="light"]) .pl-selo{display:inline-block;margin-left:4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--nm-gold);background:var(--nm-gold-ia);border:1px solid var(--nm-gold-ico-borda);border-radius:999px;padding:3px 10px;vertical-align:middle}
+html.nm-black:not([data-theme="light"]) .pl-card{background:linear-gradient(180deg,#161B21 0%,#12161B 100%);border:1px solid var(--nm-gold-borda);border-radius:12px;padding:20px;box-shadow:inset 0 1px 0 rgba(212,175,55,.10),0 1px 2px rgba(0,0,0,.7),0 14px 34px rgba(0,0,0,.6);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+html.nm-black:not([data-theme="light"]) .pl-card:not(.off):hover{transform:translateY(-3px);border-color:rgba(212,175,55,.6);box-shadow:inset 0 1px 0 rgba(212,175,55,.16),0 18px 40px rgba(0,0,0,.7),0 0 26px rgba(212,175,55,.10)}
+html.nm-black:not([data-theme="light"]) .pl-ico,html.nm-black:not([data-theme="light"]) .g-ico{background:var(--nm-gold-ico)!important;border:1px solid var(--nm-gold-ico-borda);color:var(--nm-gold)!important;border-radius:8px;box-shadow:inset 0 1px 0 rgba(212,175,55,.12),0 4px 10px rgba(0,0,0,.5);filter:none!important}
+html.nm-black:not([data-theme="light"]) .pl-txt b{color:#F3F4F6}
+html.nm-black:not([data-theme="light"]) .pl-txt small{color:#B0B8C4}
+html.nm-black:not([data-theme="light"]) .pl-abrir{color:#38BDF8}
+html.nm-black:not([data-theme="light"]) .pl-ia{background:var(--nm-gold-ia);color:var(--nm-gold);border:1px solid var(--nm-gold-ico-borda)}
+@media (min-width:1200px){html.nm-black:not([data-theme="light"]) .pl-grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* tema escuro: camadas de profundidade (fundo #0B1730 · lateral #08152A · cartões #122342 · campos #16294D) */
 :root:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(59,130,246,.08),transparent 45%) no-repeat,#0B1730;background-attachment:fixed}
 :root:not([data-theme="light"]) .card{background:#152A4D;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
@@ -3791,7 +3799,7 @@ function paginaPainel() {
     return f.href ? `<a class="pl-card" href="${f.href}" target="_blank" rel="noopener">${dentro}</a>` : `<div class="pl-card off" aria-disabled="true">${dentro}</div>`;
   };
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Painel do Licitante</h2>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Painel do Licitante<span class="pl-selo">Plano Black</span></h2>
     <p class="g-nota" style="margin:6px 0 0">Ferramentas para preparar, precificar, disputar e contestar: do edital até a manifestação.</p></div>
     <div class="pl-grade">${PAINEL_FERR.map(cartao).join("")}</div>`;
 }
