@@ -272,36 +272,6 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <nav class="tabs" role="tablist"><button type="button" id="tbg" role="tab" aria-selected="true" class="tab on">Gerador</button><button type="button" id="tbs" role="tab" aria-selected="false" class="tab">Propostas salvas <span id="tbn"></span></button></nav>
 <main>
 <div class="col">
-<section id="emp">
-<h2>Dados da sua empresa</h2>
-<p class="hint" style="margin-top:0">Preencha uma vez. Ficam salvos neste computador e saem em todas as propostas.</p>
-<label for="e_rz">Razão social</label><input id="e_rz" autocomplete="organization">
-<div class="g2">
-<div><label for="e_cnpj">CNPJ</label><input id="e_cnpj" inputmode="numeric"></div>
-<div><label for="e_fan">Nome fantasia (opcional)</label><input id="e_fan"></div>
-</div>
-<label for="e_end">Endereço completo (com CEP)</label><input id="e_end" placeholder="Rua, número, bairro – CEP">
-<div class="g2">
-<div><label for="e_cid">Cidade/UF (vai antes da data)</label><input id="e_cid" placeholder="Ex.: Goiânia/GO"></div>
-<div><label for="e_tel">Telefone</label><input id="e_tel" inputmode="tel"></div>
-</div>
-<label for="e_em">E-mail</label><input id="e_em" type="email">
-<div class="g2">
-<div><label for="e_rep">Representante legal</label><input id="e_rep"></div>
-<div><label for="e_cpf">CPF do representante</label><input id="e_cpf" inputmode="numeric"></div>
-</div>
-<div class="g2">
-<div><label for="e_bco">Banco</label><input id="e_bco"></div>
-<div><label for="e_ag">Agência</label><input id="e_ag"></div>
-</div>
-<div class="g2">
-<div><label for="e_cc">Conta corrente</label><input id="e_cc"></div>
-<div><label for="e_sn">Optante pelo Simples Nacional?</label><select id="e_sn"><option value="SIM">Sim</option><option value="NÃO">Não</option></select></div>
-</div>
-<label for="elg">Logotipo da empresa (PNG ou JPG, opcional)</label><input id="elg" type="file" accept="image/png,image/jpeg,image/webp">
-<div class="hint" id="elgi"></div>
-<div class="note" id="emm" style="margin:8px 0 0"></div>
-</section>
 <section>
 <h2>Edital e TR</h2>
 <label for="edf">Anexar edital / TR</label>
@@ -380,6 +350,36 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <div><label for="pga">Garantia</label><input id="pga"></div>
 <div><label for="pva">Validade da proposta</label><input id="pva"></div>
 </div>
+</section>
+<section id="emp">
+<h2>Dados da sua empresa</h2>
+<p class="hint" style="margin-top:0">Preencha uma vez. Ficam salvos neste computador e saem em todas as propostas.</p>
+<label for="e_rz">Razão social</label><input id="e_rz" autocomplete="organization">
+<div class="g2">
+<div><label for="e_cnpj">CNPJ</label><input id="e_cnpj" inputmode="numeric"></div>
+<div><label for="e_fan">Nome fantasia (opcional)</label><input id="e_fan"></div>
+</div>
+<label for="e_end">Endereço completo (com CEP)</label><input id="e_end" placeholder="Rua, número, bairro – CEP">
+<div class="g2">
+<div><label for="e_cid">Cidade/UF (vai antes da data)</label><input id="e_cid" placeholder="Ex.: Goiânia/GO"></div>
+<div><label for="e_tel">Telefone</label><input id="e_tel" inputmode="tel"></div>
+</div>
+<label for="e_em">E-mail</label><input id="e_em" type="email">
+<div class="g2">
+<div><label for="e_rep">Representante legal</label><input id="e_rep"></div>
+<div><label for="e_cpf">CPF do representante</label><input id="e_cpf" inputmode="numeric"></div>
+</div>
+<div class="g2">
+<div><label for="e_bco">Banco</label><input id="e_bco"></div>
+<div><label for="e_ag">Agência</label><input id="e_ag"></div>
+</div>
+<div class="g2">
+<div><label for="e_cc">Conta corrente</label><input id="e_cc"></div>
+<div><label for="e_sn">Optante pelo Simples Nacional?</label><select id="e_sn"><option value="SIM">Sim</option><option value="NÃO">Não</option></select></div>
+</div>
+<label for="elg">Logotipo da empresa (PNG ou JPG, opcional)</label><input id="elg" type="file" accept="image/png,image/jpeg,image/webp">
+<div class="hint" id="elgi"></div>
+<div class="note" id="emm" style="margin:8px 0 0"></div>
 </section>
 </div>
 <div class="col" id="rgt">
