@@ -745,12 +745,14 @@ body.vsv #nm-s1,body.vsv #nm-topo,body.vsv #nm-saida{display:none!important}
 @media(max-width:999px){#nm-s1>h2{margin-top:0!important}#nm-barra .row{flex-wrap:wrap}#nm-lado{display:grid;gap:12px}#inp{grid-template-columns:repeat(2,minmax(0,1fr))}#nm-s3{grid-template-columns:repeat(2,minmax(0,1fr))}#nm-s1{grid-template-columns:minmax(0,1fr)}}
 /* relógio compacto na barra (data, hora e tempo que falta); sem calendário */
 .wrap{position:relative}
-#nm-relogio{flex:1 1 300px;min-width:0;display:flex;justify-content:center}
-#cdn{display:flex;gap:8px;min-width:0;max-width:100%;overflow:hidden}
-#cdn .cdn{margin:0!important;padding:4px 12px!important;display:grid;grid-template-columns:auto minmax(0,auto);column-gap:12px;align-items:center;min-width:0;border-radius:12px!important}
-#cdn .cdn small{grid-column:1;font-size:10px!important;white-space:nowrap}
+#nm-relogio{flex:0 1 520px;margin-left:auto;min-width:0;display:flex;justify-content:center}
+#cdn{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
+#cdn .cdn{margin:0!important;padding:4px 12px!important;display:grid;grid-template-columns:auto minmax(0,auto);column-gap:12px;align-items:center;min-width:0;border-radius:12px!important;width:100%;box-sizing:border-box}
+#cdn .cdn small{grid-column:1;font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 #cdn .cdn b{grid-column:1;font-size:17px!important;line-height:1.15!important;white-space:nowrap}
-#cdn .cdn span{grid-column:2;grid-row:1/span 2;font-size:11.5px!important;line-height:1.3;max-width:240px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#cdn .cdn span{grid-column:2;grid-row:1/span 2;font-size:11.5px!important;line-height:1.3;min-width:0;overflow:hidden}
+#cdn .cdn span i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cdn .cdn span i.nm-dt{color:var(--ink);font-weight:700;font-size:12.5px}
 #cdn:empty::before{content:"⏱ Sem disputa marcada";color:var(--mut);font-size:12px;border:1px dashed var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
 #agd{display:none!important}
 @media(max-width:700px){#nm-relogio{flex-basis:100%;order:3}#cdn{flex-wrap:wrap}}
@@ -767,6 +769,12 @@ function cx(cls,els){var d=document.createElement("div");d.className="nm-f "+(cl
 var agd=$("agd"),cdn=$("cdn"),bar=document.createElement("div");bar.id="nm-barra";nav.parentNode.insertBefore(bar,nav);bar.appendChild(nav);
 var rl=document.createElement("div");rl.id="nm-relogio";rl.appendChild(cdn);bar.appendChild(rl);
 bar.parentNode.insertBefore(agd,bar.nextSibling);
+/* relógio: nome em uma linha e a data sempre à mostra */
+function hoje(){var d=new Date();return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear()}
+function arruma(){cdn.querySelectorAll(".cdn>span:not([data-nm])").forEach(function(sp){var ls=sp.innerHTML.split(/<br\s*\/?>/i);if(ls.length<2)return;
+ var dt=ls.pop(),c=/^Começou/.test(dt)?"📅 Hoje, "+hoje()+" · "+dt.toLowerCase():"📅 "+dt;
+ sp.setAttribute("data-nm","1");sp.innerHTML=ls.map(function(l){return"<i>"+l+"</i>"}).join("")+'<i class="nm-dt">'+c+"</i>"})}
+new MutationObserver(arruma).observe(cdn,{childList:true,subtree:true});arruma();
 var bts=inp.querySelector(".row");if(bts)bar.appendChild(bts);if($("svm"))bar.appendChild($("svm"));
 /* 1: faixa do edital */
 var s1=sec("nm-s1","1","Edital"),lr=$("lcd").closest(".row");
