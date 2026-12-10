@@ -737,7 +737,14 @@ th,td{padding:6px 10px!important;font-size:12.5px!important}
 #tsum .card{padding:10px 12px 10px 52px!important;position:relative}
 #tsum .card b{font-size:18px!important}
 #tsum .card::before{content:"";position:absolute;left:12px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--mut) 25%,transparent)}
-#tsum .card.main::before{border-radius:50%;background:none;border:4px solid var(--acc);width:24px;height:24px}
+#tsum .card.main::before{display:none}
+.nm-anel{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;
+ background:conic-gradient(var(--acc) 0 calc(var(--a)*1%),color-mix(in srgb,var(--acc) 45%,transparent) 0 calc(var(--b)*1%),color-mix(in srgb,var(--mut) 28%,transparent) 0);
+ -webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+.nm-anel.cheio{background:var(--bad)}
+#tsum .card.nm-esta{border-style:dashed!important}
+#tsum .card.nm-esta::before{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.nm-dica{font-size:11.5px;color:var(--mut);margin:8px 0 0}
 #lmr .cards{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
 #lmr .card{display:grid!important;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:7px 10px!important}
 #lmr .card small{grid-column:1;grid-row:1/span 2;font-size:10px!important}
@@ -800,6 +807,24 @@ function zero(){if(R.querySelector(".card")||R.querySelector(".nm-zero"))return;
  +'<div class="tw"><table><thead><tr><th>Cálculo</th><th>Por unidade</th><th>Total (0 un.)</th></tr></thead><tbody>'
  +zr("Compra com o fornecedor")+zr("Frete")+zr("Outras despesas")+zr("DAS rateado nesta venda")+zr("Custo total","lim")+zr("Lucro sobre o custo")+zr("Preço de venda mínimo","lim")+'</tbody></table></div></div>')}
 new MutationObserver(zero).observe(R,{childList:true});zero();
+/* teto do MEI: entra sozinho o valor desta disputa e a bolinha enche até o limite */
+function rs(t){t=String(t||"").replace(/[^\d,.-]/g,"");if(!t)return 0;t=t.replace(/\./g,"").replace(",",".");var n=parseFloat(t);return isFinite(n)?n:0}
+function brl(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+var TSU=$("tsum");
+function teto(){var cs=TSU.querySelectorAll(".card");if(cs.length<2)return;var fa=cs[0],mn=TSU.querySelector(".card.main");if(!mn)return;
+ var tt=rs($("tt").value),fat=rs(fa.querySelector("b").textContent),v=0;
+ var rc=R.querySelector(".card.main:not(.nm-zero .card)");if(rc&&!R.querySelector(".nm-zero")){var sp=rc.querySelector("span");v=rs(sp&&sp.textContent)}
+ var es=TSU.querySelector(".nm-esta");
+ if(v>0){if(!es){es=document.createElement("div");es.className="card nm-esta";fa.parentNode.insertBefore(es,mn)}
+  es.innerHTML="<small>Esta disputa (se ganhar)</small><b>"+brl(v)+"</b><span>"+(tt>0?((v/tt*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"% do teto"):"")+"</span>"}
+ else if(es)es.remove();
+ var a=tt>0?Math.min(100,fat/tt*100):0,b=tt>0?Math.min(100,(fat+v)/tt*100):0,an=mn.querySelector(".nm-anel");
+ if(!an){an=document.createElement("i");an.className="nm-anel";mn.insertBefore(an,mn.firstChild)}
+ an.style.setProperty("--a",a.toFixed(2));an.style.setProperty("--b",b.toFixed(2));an.classList.toggle("cheio",tt>0&&fat>=tt);
+ an.title=tt>0?"Usado: "+a.toLocaleString("pt-BR",{maximumFractionDigits:1})+"% do teto"+(v>0?" (com esta disputa: "+b.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%)":""):"";
+ var ms=mn.querySelector(".nm-depois");if(v>0&&tt>0){if(!ms){ms=document.createElement("span");ms.className="nm-depois";mn.appendChild(ms)}ms.textContent="Depois desta: "+brl(tt-fat-v)}else if(ms)ms.remove()}
+new MutationObserver(teto).observe(TSU,{childList:true});new MutationObserver(teto).observe(R,{childList:true});teto();
+var tet=$("tet");if(tet&&!tet.querySelector(".nm-dica")){var dc=document.createElement("p");dc.className="nm-dica";dc.textContent="Marque ✓ nas disputas ganhas (aba Disputas salvas) que o valor entra sozinho em Já faturado.";tet.appendChild(dc)}
 new MutationObserver(arruma).observe(cdn,{childList:true,subtree:true});arruma();
 var bts=inp.querySelector(".row");if(bts)bar.appendChild(bts);if($("svm"))bar.appendChild($("svm"));
 /* 1: faixa do edital */
@@ -820,7 +845,7 @@ var lado=document.createElement("div");lado.id="nm-lado";lado.appendChild($("lm"
 grade.appendChild(esq);grade.appendChild(res);grade.appendChild(lado);
 main.appendChild(grade);
 /* nomes curtos para caberem inteiros (o nome completo aparece ao parar o mouse) */
-[["ve","Valor órgão/un."],["hf","Encerra às"],["nm","Item"],["ac","Já faturado (R$)"],["das","DAS do mês (R$)"],["ou","Outras desp. (R$)"],["frm","Tipo de frete"],["fr","Valor do frete"],["c","Compra (R$/un.)"],["nv","Vendas no mês"],["mg","Lucro mín. (%)"],["dt","Data"],["nro","Contratação"]].forEach(function(p){var l=document.querySelector('label[for="'+p[0]+'"]');if(l){l.title=l.textContent;l.textContent=p[1]}});
+[["ve","Valor órgão/un."],["hf","Encerra às"],["nm","Item"],["ac","Vendas fora do site"],["das","DAS do mês (R$)"],["ou","Outras desp. (R$)"],["frm","Tipo de frete"],["fr","Valor do frete"],["c","Compra (R$/un.)"],["nv","Vendas no mês"],["mg","Lucro mín. (%)"],["dt","Data"],["nro","Contratação"]].forEach(function(p){var l=document.querySelector('label[for="'+p[0]+'"]');if(l){l.title=l.textContent;l.textContent=p[1]}});
 /* o "fechar tudo" do quadro 2 continua valendo para os quadros no novo lugar */
 window.todas=function(f){document.querySelectorAll("main section").forEach(function(sc){sc.classList.toggle("off",f);var h=sc.querySelector("h2");if(h)h.setAttribute("aria-expanded",!f)})};if(meio&&!meio.children.length)meio.style.display="none";
 })();</script>
