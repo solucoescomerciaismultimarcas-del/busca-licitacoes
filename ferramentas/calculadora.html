@@ -841,6 +841,8 @@ var meio=$("cL").nextElementSibling,res=$("res").closest("section");res.id="nm-r
 var lado=document.createElement("div");lado.id="nm-lado";lado.appendChild($("lm").closest("section"));lado.appendChild($("tet"));
 grade.appendChild(esq);grade.appendChild(res);grade.appendChild(lado);
 main.appendChild(grade);
+/* "+ Nova disputa" também limpa o código colado do Leitor e a mensagem dele */
+$("nw").addEventListener("click",function(){$("lcd").value="";$("lcm").textContent=""});
 /* nomes curtos para caberem inteiros (o nome completo aparece ao parar o mouse) */
 [["ve","Valor órgão/un."],["hf","Encerra às"],["nm","Item"],["ac","Já faturado (R$)"],["das","DAS do mês (R$)"],["ou","Outras desp. (R$)"],["frm","Tipo de frete"],["fr","Valor do frete"],["c","Compra (R$/un.)"],["nv","Vendas no mês"],["mg","Lucro mín. (%)"],["dt","Data"],["nro","Contratação"]].forEach(function(p){var l=document.querySelector('label[for="'+p[0]+'"]');if(l){l.title=l.textContent;l.textContent=p[1]}});
 /* o "fechar tudo" do quadro 2 continua valendo para os quadros no novo lugar */
