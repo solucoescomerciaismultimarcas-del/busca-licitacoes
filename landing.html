@@ -98,7 +98,11 @@ section.alt+section.alt{border-top:0}
 .passo:before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;margin-bottom:14px}
 .passo h3{margin:0 0 6px;font-size:18px}.passo p{margin:0;color:var(--muted);font-size:15px}
 /* preços */
-.precos{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:20px;justify-content:center}
+.precos{display:grid;grid-template-columns:repeat(3,minmax(0,360px));gap:20px;justify-content:center;align-items:start}
+.plano.blk{background:linear-gradient(180deg,#0b0f17,#111827);border:1px solid #475569}
+.plano.blk h3{color:#e2e8f0}
+.plano.blk .fita{background:#e2e8f0;color:#0b0f17}
+@media (max-width:1100px){.precos{grid-template-columns:repeat(2,minmax(0,380px))}}
 .plano{background:var(--surf);border:1px solid var(--line2);border-radius:20px;padding:30px 28px;position:relative}
 .plano.top{border:2px solid var(--accent);box-shadow:0 20px 60px rgba(56,189,248,.14)}
 .plano .fita{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--gold);color:#241a00;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 14px;white-space:nowrap}
@@ -218,7 +222,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
 </div></section>
 
 <section id="precos"><div class="c">
-  <div class="tit"><small>Preços</small><h2>Simples e sem surpresa</h2><p>Teste 7 dias grátis com tudo liberado. Depois, escolha o plano.</p></div>
+  <div class="tit"><small>Preços</small><h2>Simples e sem surpresa</h2><p>Teste o Gold 7 dias grátis. Depois, escolha o plano.</p></div>
   <div class="precos">
     <div class="plano"><h3>Standard</h3><div class="val">{{STD}}<small>/mês</small></div><div class="de">ou {{STD_ANUAL}}/ano · cancele quando quiser</div>
       <ul><li>Busca em todo o Brasil</li><li>Alertas diários no e-mail</li><li>Oportunidades salvas</li><li>Documentos do edital em um clique</li></ul>
@@ -226,6 +230,9 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
     <div class="plano top">{{FITA}}<h3>Gold</h3><div class="val">{{MENSAL}}<small>/mês</small></div><div class="de">{{DE}}</div>
       <ul><li><b>Tudo do Standard</b></li><li>Mensagens do pregoeiro</li><li>MiraRobô de lances</li><li>MiraScore e Gastos do governo</li><li>Meus Documentos com aviso de vencimento</li><li>Atendimento pelo MiraChat</li></ul>
       <a class="bt" href="/criar-conta">Testar 7 dias grátis</a></div>
+    <div class="plano blk"><div class="fita">🤖 Com IA</div><h3>Black</h3><div class="val">{{BLACK}}<small>/mês</small></div><div class="de">ou {{BLACK_ANUAL}}/ano · cancele quando quiser</div>
+      <ul><li><b>Tudo do Gold</b></li><li>Leitor de Edital com IA ({{LEITURAS}}/mês)</li><li>Pergunte ao edital</li><li>Calculadora de Lances</li><li>Gerador de Proposta</li><li>Buscador de Fornecedor</li><li>Manifestação contra concorrente ({{MANIFS}}/mês)</li></ul>
+      <a class="bt sec" href="/criar-conta">Criar conta e assinar</a></div>
   </div>
   <p class="valor">💡 Menos que o custo de uma hora por dia procurando licitações manualmente.</p>
   <p class="obs">Pix, boleto ou cartão · Renovação automática · Cancele quando quiser em Minha conta</p>
