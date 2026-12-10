@@ -693,6 +693,8 @@ IA_MODELOS = {
 LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 400}
 NOMES_USO = {"leitura": ("leitura de edital", "leituras de edital"), "pergunta": ("pergunta ao edital", "perguntas ao edital"),
              "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA")}
+# Custo medido por uso (US$), para a estimativa no Admin. Manifestação: provisório até medir.
+CUSTO_IA_US = {"leitura": 0.08, "pergunta": 0.05, "manifestacao": 0.10, "outros": 0.015}
 MESES_BR = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
 _uso_trava = threading.Lock()
 
@@ -746,6 +748,8 @@ def uso_ia_somar(c, acao, lote):
         try:
             u = uso_ia_ler(conta_buscar(c["email"], fresco=True) or c)
             u["total"] = int(u.get("total") or 0) + 1
+            if acao == "manifestacao":
+                u["manif_partes"] = int(u.get("manif_partes") or 0) + 1  # para a estimativa de custo no Admin
             if acao in ("leitura", "pergunta", "manifestacao"):
                 lotes = u.get("lotes") or []
                 if acao == "manifestacao" and lote:
@@ -4698,6 +4702,34 @@ def _doc_valido(d):
     return True
 
 
+def _admin_uso_ia(us):
+    """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
+    from html import escape as e
+    linhas, soma = [], 0.0
+    for u in us:
+        uso = uso_ia_ler(u)
+        if not (_e_black(u) or int(uso.get("total") or 0)):
+            continue
+        n = {k: int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total")}
+        outros = max(0, n["total"] - n["leitura"] - n["pergunta"] - int(uso.get("manif_partes") or 0))
+        custo = sum(n[k] * CUSTO_IA_US[k] for k in ("leitura", "pergunta")) + n["manifestacao"] * CUSTO_IA_US["manifestacao"] + outros * CUSTO_IA_US["outros"]
+        soma += custo
+        custo_txt = f"{custo:.2f}".replace(".", ",")
+        def cel(k):
+            lim = LIMITES_IA[k]
+            cor = "#f87171" if n[k] >= lim else ("#fbbf24" if n[k] >= lim * 0.8 else "")
+            return f'<td style="text-align:center{";color:" + cor + ";font-weight:700" if cor else ""}">{n[k]}<small style="color:#94a3bb">/{lim}</small></td>'
+        linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>{cel('leitura')}{cel('pergunta')}{cel('manifestacao')}
+<td style="text-align:center">{n['total']}</td><td style="text-align:right">US$ {custo_txt}</td></tr>""")
+    ano, mes = _mes_br().split("-")
+    tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
+    if not linhas:
+        return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
+    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Leituras</th><th>Perguntas</th><th>Manifestações</th><th>Total IA</th><th>Custo estimado</th></tr>'
+            + "".join(linhas) + f'<tr><td colspan="5" style="text-align:right"><b>Total do mês</b></td><td style="text-align:right"><b>US$ {f"{soma:.2f}".replace(".", ",")}</b></td></tr></table></div>'
+            + '<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Custo estimado. O valor real fica no console da Anthropic.</p>')
+
+
 def pagina_admin(aviso=""):
     from html import escape as e
     try:
@@ -4717,6 +4749,7 @@ def pagina_admin(aviso=""):
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
 <div class="kp"><div><small>Assinantes</small><b>{len(us)}</b></div><div><small>Ativos</small><b>{conta('ativo')}</b></div><div><small>Em teste</small><b>{conta('teste')}</b></div><div><small>Atrasados</small><b>{conta('atrasado')}</b></div><div><small>Bloqueados</small><b>{conta('bloqueado')}</b></div></div>
 <div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Empresa</th><th>Situação</th><th>Desde</th><th>Ações</th></tr>{lin or '<tr><td colspan="5">Nenhum assinante ainda.</td></tr>'}</table></div>
+{_admin_uso_ia(us)}
 {('<h3 style="margin:20px 0 6px;font-size:15px">Avisos do Asaas</h3><div style="font-size:12.5px;color:#94a3bb">' + '<br>'.join(e(x) for x in _asaas_log) + '</div>') if _asaas_log else ''}
 <p class="pe"><a href="/">Voltar para o NaMiraPregão</a></p>"""
     return _pagina_simples("Administração", corpo, 980)
