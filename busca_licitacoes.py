@@ -1921,6 +1921,13 @@ html.nm-black:not([data-theme="light"]) .busca:hover,html.nm-black:not([data-the
 html.nm-black:not([data-theme="light"]) .busca button{background:#D4AF37;color:#0B0E11;box-shadow:0 6px 20px rgba(212,175,55,.18),inset 0 1px 0 rgba(255,255,255,.25)}
 html.nm-black:not([data-theme="light"]) .busca button:hover{background:#E2C25A}
 html.nm-black:not([data-theme="light"]) .busca select{background:#181D24}
+/* Standard e Premium: fundo cinza grafite (o preto profundo fica só para o Black) */
+html.nm-black.nm-grafite:not([data-theme="light"]){background:#1B1E23;--bg:#1B1E23;--surf:#23272D;--surf2:#2A2F36;--line:#363C45;--line2:#363C45}
+html.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.08),transparent 45%) no-repeat,#1B1E23!important;background-attachment:fixed}
+@media (min-width:900px){html.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:#15181C!important}}
+html.nm-black.nm-grafite:not([data-theme="light"]) .card{background:linear-gradient(180deg,#272B32 0%,#23272D 100%);border-color:#363C45}
+html.nm-black.nm-grafite:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(212,175,55,.10),rgba(212,175,55,.02) 20%,transparent 45%),#23272D}
+html.nm-black.nm-grafite:not([data-theme="light"]) .busca,html.nm-black.nm-grafite:not([data-theme="light"]) .busca select{background:#2A2F36;border-color:#363C45}
 html.nm-black:not([data-theme="light"]) .tag.portal.meu{color:#D4AF37;background:#2A2312;border-color:#594919}
 html.nm-black:not([data-theme="light"]) .cab>span>b:first-child{color:#D4AF37}
 html.nm-black:not([data-theme="light"]) .ufc[aria-pressed="true"],html.nm-black:not([data-theme="light"]) .ufc.uf-ok,html.nm-black:not([data-theme="light"]) .ordem button[aria-pressed="true"]{background:#D4AF37;border-color:#D4AF37;color:#0B0E11}
@@ -6276,7 +6283,9 @@ class Handler(BaseHTTPRequestHandler):
                                         + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
                 # todos os planos usam o visual preto e dourado da logo; a diferença entre eles fica nas ferramentas
-                pagina = pagina.replace("<html", '<html class="std nm-black"' if _nivel(c) == "standard" else '<html class="nm-black"', 1)
+                # Standard e Premium: grafite; Black: preto profundo
+                cls = ("std " if _nivel(c) == "standard" else "") + "nm-black" + ("" if pode_ferramentas_black(c) else " nm-grafite")
+                pagina = pagina.replace("<html", f'<html class="{cls}"', 1)
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
