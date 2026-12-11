@@ -1922,12 +1922,12 @@ html.nm-black:not([data-theme="light"]) .busca button{background:#D4AF37;color:#
 html.nm-black:not([data-theme="light"]) .busca button:hover{background:#E2C25A}
 html.nm-black:not([data-theme="light"]) .busca select{background:#181D24}
 /* Standard e Premium: fundo cinza grafite (o preto profundo fica só para o Black) */
-html.nm-black.nm-grafite:not([data-theme="light"]){background:#1B1E23;--bg:#1B1E23;--surf:#23272D;--surf2:#2A2F36;--line:#363C45;--line2:#363C45}
-html.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.08),transparent 45%) no-repeat,#1B1E23!important;background-attachment:fixed}
-@media (min-width:900px){html.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:#15181C!important}}
-html.nm-black.nm-grafite:not([data-theme="light"]) .card{background:linear-gradient(180deg,#272B32 0%,#23272D 100%);border-color:#363C45}
-html.nm-black.nm-grafite:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(212,175,55,.10),rgba(212,175,55,.02) 20%,transparent 45%),#23272D}
-html.nm-black.nm-grafite:not([data-theme="light"]) .busca,html.nm-black.nm-grafite:not([data-theme="light"]) .busca select{background:#2A2F36;border-color:#363C45}
+html.nm-black.nm-grafite:not([data-theme="light"]){background:#30353C;--bg:#30353C;--surf:#3B4048;--surf2:#454B54;--line:#565D68;--line2:#565D68;--muted:#C9CFD8;--dim:#A9B1BD}
+html.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(226,232,240,.14),transparent 50%) no-repeat,#30353C!important;background-attachment:fixed}
+@media (min-width:900px){html.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:#262A30!important}}
+html.nm-black.nm-grafite:not([data-theme="light"]) .card{background:linear-gradient(180deg,#464C55 0%,#3B4048 100%);border-color:#59606B;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 20px rgba(0,0,0,.30)}
+html.nm-black.nm-grafite:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(212,175,55,.10),rgba(212,175,55,.02) 20%,transparent 45%),#3B4048}
+html.nm-black.nm-grafite:not([data-theme="light"]) .busca,html.nm-black.nm-grafite:not([data-theme="light"]) .busca select{background:#454B54;border-color:#59606B}
 html.nm-black:not([data-theme="light"]) .tag.portal.meu{color:#D4AF37;background:#2A2312;border-color:#594919}
 html.nm-black:not([data-theme="light"]) .cab>span>b:first-child{color:#D4AF37}
 html.nm-black:not([data-theme="light"]) .ufc[aria-pressed="true"],html.nm-black:not([data-theme="light"]) .ufc.uf-ok,html.nm-black:not([data-theme="light"]) .ordem button[aria-pressed="true"]{background:#D4AF37;border-color:#D4AF37;color:#0B0E11}
