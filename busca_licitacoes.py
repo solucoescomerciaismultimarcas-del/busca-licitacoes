@@ -1551,7 +1551,7 @@ PAGINA = r"""<!doctype html>
 .tema:hover{color:var(--ink);border-color:var(--accent)}
 .tema svg{width:20px;height:20px}
 .marca-clara{display:none!important}
-/* Standard e Gold: mira prateada no logo (o dourado fica só para o Black) */
+/* Standard e Premium: mira prateada no logo (o dourado fica só para o Black) */
 html:not(.nm-black) .marca,html:not(.nm-black) .lat-logo img{filter:grayscale(1) brightness(.97)}
 :root[data-theme="light"]:not(.nm-black) .marca,:root[data-theme="light"]:not(.nm-black) .lat-logo img{filter:grayscale(1) brightness(.9)}
 :root[data-theme="light"] .marca:not(.marca-clara){display:none!important}
@@ -4751,7 +4751,7 @@ def pagina_minha_conta(u, aviso=""):
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
     if st["cod"] in ("ativo", "atrasado", "cancelado"):
         pl = str(u.get("plano") or "")
-        linhas.append(("Plano", ("Standard" if pl.startswith("std") else "Black" if pl.startswith("blk") else "Gold") + (" anual" if pl.endswith("anual") else " mensal")))
+        linhas.append(("Plano", ("Standard" if pl.startswith("std") else "Black" if pl.startswith("blk") else "Premium") + (" anual" if pl.endswith("anual") else " mensal")))
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", _data_br(st["fim"])))
     foto = _bloco_foto(u)
@@ -4975,11 +4975,11 @@ def _so_gold(caminho):
 def pagina_gold():
     itens = "".join(f"<li>{x}</li>" for x in ("Mensagens do pregoeiro na hora", "MiraRobô de lances automáticos", "MiraScore: a nota de pagamento de cada órgão",
                                               "Gastos do governo por produto", "Meus Documentos com aviso de vencimento", "Atendimento pelo MiraChat"))
-    return _pagina_simples("Plano Gold", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
-<h2>Esta função é do plano Gold</h2><p class="sub">Seu plano é o Standard (busca e alertas). Mude para o Gold e libere tudo:</p>
+    return _pagina_simples("Plano Premium", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
+<h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Standard (busca e alertas). Mude para o Premium e libere tudo:</p>
 <ul class="gl">{itens}</ul>
-<p class="sub">Gold: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>
-<a class="bt2" href="/assinar?trocar=1">Mudar para o Gold</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
+<p class="sub">Premium: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>
+<a class="bt2" href="/assinar?trocar=1">Mudar para o Premium</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
 VAGAS_FUNDADOR = int(os.environ.get("VAGAS_FUNDADOR", "20") or 20)
 _asaas_log = []
 
@@ -5053,7 +5053,7 @@ def asaas_assinar(u, plano, doc):
     if plano not in ("mensal", "anual", "std-mensal", "std-anual"):
         plano = "mensal"
     std, anual = plano.startswith("std"), plano.endswith("anual")
-    nome = ("Standard " if std else "Gold ") + ("anual" if anual else "mensal")
+    nome = ("Standard " if std else "Premium ") + ("anual" if anual else "mensal")
     cid = _asaas_cliente(u, doc)
     sub = _asaas_assinatura_ativa(cid)
     if sub and (("Standard" in (sub.get("description") or "")) != std or (sub.get("cycle") == "YEARLY") != anual):
@@ -5173,10 +5173,10 @@ def pagina_assinar(u, erro=""):
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<p class="grp-pl"><b>Gold</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
-<label class="plano"><input type="radio" name="plano" value="mensal"{' checked' if atual in ('mensal', '') else ''}><span><b>Gold mensal · {_brl(mensal)}/mês</b>
+<p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
+<label class="plano"><input type="radio" name="plano" value="mensal"{' checked' if atual in ('mensal', '') else ''}><span><b>Premium mensal · {_brl(mensal)}/mês</b>
 {f'<small>🎁 Preço de fundador: {_brl(mensal)} nos primeiros 12 meses (depois {_brl(PRECO_MENSAL)}) · restam poucas vagas</small>' if fundador else '<small>Cancele quando quiser</small>'}</span></label>
-<label class="plano"><input type="radio" name="plano" value="anual"{' checked' if atual == 'anual' else ''}><span><b>Gold anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+<label class="plano"><input type="radio" name="plano" value="anual"{' checked' if atual == 'anual' else ''}><span><b>Premium anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
 <p class="grp-pl"><b>Standard</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
 <label class="plano"><input type="radio" name="plano" value="std-mensal"{' checked' if atual == 'std-mensal' else ''}><span><b>Standard mensal · {_brl(PRECO_STD)}/mês</b><small>Cancele quando quiser</small></span></label>
 <label class="plano"><input type="radio" name="plano" value="std-anual"{' checked' if atual == 'std-anual' else ''}><span><b>Standard anual · {_brl(PRECO_STD_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_STD_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
@@ -5333,7 +5333,7 @@ def email_teste_acabando(u):
              f'<br>Esse valor vale <b style="color:{O}">nos primeiros 12 meses</b> (depois, o preço normal é {_brl(PRECO_MENSAL)}). Restam poucas vagas.') if fundador else \
             (f'{_em_selo("ASSINATURA")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
              f'<br>Ou {_brl(PRECO_ANUAL)} no plano anual. Cancele quando quiser.')
-    preco = preco.replace("/mês</span></b>", "/mês</span> <span style=\"font-size:14px;color:#dbe4f3;font-weight:normal\">no Gold</span></b>", 1) + \
+    preco = preco.replace("/mês</span></b>", "/mês</span> <span style=\"font-size:14px;color:#dbe4f3;font-weight:normal\">no Premium</span></b>", 1) + \
         f'<br><span style="font-size:13px;color:#dbe4f3">Ou plano Standard (busca e alertas) por {_brl(PRECO_STD)}/mês.</span>'
     item = lambda ico, txt: f'<tr><td valign="top" style="padding:0 10px 9px 0;font-size:17px;width:26px">{ico}</td><td style="padding:0 0 9px;font:15px/1.45 Arial,sans-serif;color:{_EM["txt"]}">{txt}</td></tr>'
     html = _em_casca("Seu teste grátis acaba em 2 dias", [
@@ -5764,7 +5764,7 @@ def _barrar_sem_senha(handler, caminho):
         if not _situacao(c)["bloqueado"]:
             if _so_gold(caminho) and _nivel(c) == "standard":
                 if caminho.startswith("/api/"):
-                    corpo = '{"erro": "Esta função é do plano Gold."}'.encode()
+                    corpo = '{"erro": "Esta função é do plano Premium."}'.encode()
                     handler.send_response(403)
                     handler.send_header("Content-Type", "application/json; charset=utf-8")
                     handler.send_header("Content-Length", str(len(corpo)))
@@ -6245,7 +6245,7 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
-                                        + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{"Ver como Black" if ver_gold else "Ver como Gold"}</a>') if c.get("dona") else '')
+                                        + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{"Ver como Black" if ver_gold else "Ver como Premium"}</a>') if c.get("dona") else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
