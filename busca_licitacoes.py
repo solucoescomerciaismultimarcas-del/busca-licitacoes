@@ -1935,6 +1935,8 @@ html.nm-black:not([data-theme="light"]) .g-lin .b i{background:#D4AF37}
 html.nm-black:not([data-theme="light"]) .acoes a.pri{border-color:rgba(212,175,55,.55);color:#D4AF37}html.nm-black:not([data-theme="light"]) .acoes a.pri:hover{background:#2A2312}
 .lado>div:first-child b{font:700 18px var(--font);letter-spacing:-.01em;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 :root[data-theme="light"] .lado>div:first-child b{color:#0B1730}
+html.nm-black:not([data-theme="light"]) .lado>div:first-child b{color:#D4AF37}
+.lado .ate b{font:700 15px var(--font);letter-spacing:0}
 .corpo h3{font-size:19px;font-weight:700;line-height:1.25;margin:6px 0 4px}
 .loc{font-size:12px}
 .top-t{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
