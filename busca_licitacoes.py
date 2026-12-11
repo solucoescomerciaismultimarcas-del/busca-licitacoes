@@ -1946,11 +1946,11 @@ html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas,html.std.nm-black.n
 @media (min-width:900px){html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:#262B31!important}}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .card,html.std.nm-black.nm-grafite:not([data-theme="light"]) aside,html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-c,html.std.nm-black.nm-grafite:not([data-theme="light"]) .bal{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);border-color:#3A414B;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 22px rgba(20,24,30,.28)}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .card.meu{background:linear-gradient(90deg,rgba(212,175,55,.14),rgba(212,175,55,.03) 20%,transparent 45%),#252A31}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .busca,html.std.nm-black.nm-grafite:not([data-theme="light"]) .busca select{background:#F4F5F7;border-color:#98A0AB;color:#111418}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .busca,html.std.nm-black.nm-grafite:not([data-theme="light"]) .busca select{background:#DCE0E5;border-color:#98A0AB;color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .busca input{color:#111418}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t{background:#EEF0F3!important;border-color:#A3AAB4!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t{background:#DCE0E5!important;border-color:#A3AAB4!important}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t h1,html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t h1 svg{color:#111418!important}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t p{color:#3B424C!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t p{color:#1E2228!important}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .secao,html.std.nm-black.nm-grafite:not([data-theme="light"]) .vazio,html.std.nm-black.nm-grafite:not([data-theme="light"]) .tut-vid,html.std.nm-black.nm-grafite:not([data-theme="light"]) .uso-vid{--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6;background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);border-color:#3A414B;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 22px rgba(20,24,30,.28)}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .vazio b{color:#F3F4F6}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .aviso{background:#F3E7C2;border-color:#C9A23A;color:#3A2C05}
