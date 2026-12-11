@@ -4645,7 +4645,7 @@ def _pagina_publica(titulo, corpo, largura=440):
     return _pagina_simples(titulo, corpo, largura, black=True)
 
 
-def _pagina_simples(titulo, corpo, largura=440, black=False):
+def _pagina_simples(titulo, corpo, largura=440, black=True):  # todas no preto e dourado da logo
     from html import escape as e
     base = _pagina_entrar("/")
     estilo = base[base.index("<style>"):base.index("</style>") + 8]
@@ -4720,10 +4720,10 @@ def _bloco_foto(u):
 <span class="ft-bts"><label class="ft-bt">{'Trocar imagem' if tem_foto else 'Colocar foto ou logo'}<input type="file" id="ft-arq" accept="image/*" hidden></label>
 <button type="button" class="ft-bt sec" id="ft-tira"{'' if tem_foto else ' hidden'}>Remover</button></span><small id="ft-msg" class="ft-msg"></small></div></div>
 <style>.ft{{display:flex;gap:14px;align-items:center;margin:4px 0 16px;padding:12px 14px;border:1px solid var(--borda,#24324a);border-radius:12px}}
-.ft .av{{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(56,189,248,.15);color:#38bdf8;font:800 20px Inter,system-ui,sans-serif}}
+.ft .av{{width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(212,175,55,.14);color:#D4AF37;font:800 20px Inter,system-ui,sans-serif}}
 .ft .av.foto{{background:transparent}}.ft .av img{{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}}
 .ft b{{display:block;font-size:14.5px}}.ft small{{display:block;font-size:12.5px;opacity:.75;margin-top:2px}}
-.ft-bts{{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}}.ft-bt{{display:inline-block;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:8px;background:#38bdf8;color:#0b1220;border:0;margin:0;width:auto}}
+.ft-bts{{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}}.ft-bt{{display:inline-block;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;padding:7px 12px;border-radius:8px;background:#D4AF37;color:#0B0E11;border:0;margin:0;width:auto}}
 .ft-bt[hidden]{{display:none}}.ft-bt.sec{{background:transparent;color:inherit;border:1px solid rgba(148,163,184,.4)}}.ft-msg{{min-height:1em}}</style>
 <script>(function(){{
 const arq=document.getElementById("ft-arq"),msg=document.getElementById("ft-msg"),tira=document.getElementById("ft-tira");
@@ -5825,24 +5825,11 @@ def _redirecionar(handler, destino, cookie=None):
     handler.end_headers()
 
 
-def _ver_como_gold(handler):
-    """A dona escolheu ver o site como o assinante Gold vê (botão no menu, só para testes)."""
-    return any(p.strip() == "nm_ver=gold" for p in (handler.headers.get("Cookie") or "").split(";"))
-
-
 def _tratar_entrar_sair(handler):
     """POST /entrar (confere a senha) e GET /sair. Devolve True se tratou."""
     caminho = urllib.parse.urlparse(handler.path).path
     if handler.command == "GET" and caminho == "/sair":
         _redirecionar(handler, "/", [_cookie_acesso(handler, "", 0), _cookie_conta(handler, "")])
-        return True
-    if handler.command == "GET" and caminho == "/ver-como":  # só a dona: alterna entre ver o site como Black ou como Gold (para testes)
-        c = _conta(handler) or {}
-        if not c.get("dona"):
-            _redirecionar(handler, "/")
-            return True
-        gold = not _ver_como_gold(handler)
-        _redirecionar(handler, "/", f"nm_ver={'gold' if gold else ''}; Path=/; Max-Age={30 * 86400 if gold else 0}; SameSite=Lax")
         return True
     if handler.command == "GET" and caminho == "/entrar/google":
         _entrar_google(handler)
@@ -6249,11 +6236,8 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
-                if _nivel(c) == "standard":
-                    pagina = pagina.replace("<html", '<html class="std"', 1)
-                ver_gold = c.get("dona") and _ver_como_gold(self)
-                if pode_ferramentas_black(c) and not ver_gold:  # assinante Black: o site inteiro no visual Black
-                    pagina = pagina.replace("<html", '<html class="nm-black"', 1)
+                # todos os planos usam o visual preto e dourado da logo; a diferença entre eles fica nas ferramentas
+                pagina = pagina.replace("<html", '<html class="std nm-black"' if _nivel(c) == "standard" else '<html class="nm-black"', 1)
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
@@ -6261,7 +6245,6 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
-                                        + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{"Ver como Black" if ver_gold else "Ver como Premium"}</a>') if c.get("dona") else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
