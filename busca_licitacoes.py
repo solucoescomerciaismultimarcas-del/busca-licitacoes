@@ -3472,9 +3472,9 @@ async function paginaMensagens() {
   }
   function vencedores(l, itens) {  // vencedor de cada item, quando o órgão já publicou o resultado no PNCP
     const v = VENC[l.id];
-    if (!l.chave || l.chave.length !== 25 || !itens.length || (v && Date.now() - v.t < 15 * 60000)) return;
+    if ((l.chave.length !== 25 && !/^\d{17}$/.test(String(l.id))) || !itens.length || (v && Date.now() - v.t < 15 * 60000)) return;
     VENC[l.id] = {t: Date.now(), dados: (v || {}).dados || {}};
-    fetch("/api/vencedores?k=" + encodeURIComponent(l.chave) + "&itens=" + itens.map((i) => i.n).join(","), {credentials: "same-origin"})
+    fetch("/api/vencedores?k=" + encodeURIComponent(l.chave) + "&c=" + encodeURIComponent(l.id) + "&itens=" + itens.map((i) => i.n).join(","), {credentials: "same-origin"})
       .then((r) => r.ok ? r.json() : null).then((d) => { if (d) { VENC[l.id].dados = d; if (sel === l.id) desenhar(); } }).catch(() => {});
   }
   function linhaVenc(l, i) {
@@ -4880,10 +4880,48 @@ PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  #
 _venc_cache, _venc_lock = {}, threading.Lock()
 
 
-def vencedores_pncp(chave, itens):
+_chave_por_compra = {}
+
+
+def chave_pncp_da_compra(compra):
+    """Quando a extensão não trouxe a chave do PNCP: acha pela UASG, número e ano da compra do Compras.gov.br
+    (id de 17 dígitos = UASG 6 + modalidade 2 + número 5 + ano 4) na busca do PNCP."""
+    compra = re.sub(r"\D", "", str(compra or ""))
+    if len(compra) != 17:
+        return ""
+    if compra in _chave_por_compra:
+        return _chave_por_compra[compra]
+    uasg, mod, num, ano = compra[:6], int(compra[6:8]), int(compra[8:13]), compra[13:]
+    mods = {5: ("6", "7"), 6: ("8", "9")}.get(mod)  # Compras.gov.br 05 = pregão, 06 = dispensa
+    for pg in (1, 2, 3, 4, 5, 6):
+        d = None
+        for tentativa in (1, 2, 3):  # a busca do PNCP às vezes derruba a conexão: tenta de novo
+            try:
+                d = http_get(SEARCH + "?" + urllib.parse.urlencode({"q": uasg, "tipos_documento": "edital", "ordenacao": "-data",
+                                                                    "status": "todos", "pagina": pg, "tam_pagina": 50}), timeout=30) or {}
+                break
+            except Exception:
+                time.sleep(1.5 * tentativa)
+        if d is None:
+            return ""
+        for x in d.get("items") or []:
+            if (str(x.get("unidade_codigo")) == uasg and str(x.get("ano")) == ano and str(x.get("numero") or "").lstrip("0") == str(num)
+                    and (not mods or str(x.get("modalidade_licitacao_id")) in mods)):
+                m = re.match(r"(\d{14})-(\d)-(\d{6})/(\d{4})$", str(x.get("numero_controle_pncp") or ""))
+                if m:
+                    _chave_por_compra[compra] = "".join(m.groups())
+                    return _chave_por_compra[compra]
+        if len(d.get("items") or []) < 50:
+            break
+    return ""
+
+
+def vencedores_pncp(chave, itens, compra=""):
     """chave = chaveCompraPncp do Compras.gov.br (CNPJ 14 + esfera 1 + sequencial 6 + ano 4).
     Devolve {item: {nome, cnpj, porte, valor, data}} ou {item: None} quando o órgão ainda não publicou."""
     chave = re.sub(r"\D", "", str(chave or ""))
+    if len(chave) != 25:
+        chave = chave_pncp_da_compra(compra)
     if len(chave) != 25:
         return {}
     cnpj, seq, ano = chave[:14], int(chave[15:21]), chave[21:]
@@ -6098,7 +6136,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(502, json.dumps({"erro": "Não consegui ler o banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/vencedores":
             q = urllib.parse.parse_qs(u.query)
-            res = vencedores_pncp(q.get("k", [""])[0], q.get("itens", [""])[0].split(","))
+            res = vencedores_pncp(q.get("k", [""])[0], q.get("itens", [""])[0].split(","), q.get("c", [""])[0])
             return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/gasto":
             q = urllib.parse.parse_qs(u.query)
