@@ -1991,7 +1991,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .secao.tut-baixar,.secao.uso-mais{display:flex}.tut-bt{display:inline-block;justify-self:start;align-self:center;font-size:14px!important;padding:9px 18px!important;box-shadow:0 4px 12px rgba(59,130,246,.25)!important}
 .tut-passos.mini .tut-n{width:28px;height:28px;font-size:11.5px}
 .tut-copiar{font:600 11.5px var(--font);padding:3px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--accent);cursor:pointer;margin-left:4px}
-.tut-seg{background:linear-gradient(160deg,rgba(234,179,8,.14),rgba(234,179,8,.04));border-color:rgba(234,179,8,.35)}.tut-seg small{font:700 11px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}.tut-seg h3{font-size:19px;line-height:1.3}.tut-seg p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}html.std #aba-msg::after,html.std #aba-docs::after,html.std #aba-gasto::after,html.std #aba-robo::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#EAB308;box-shadow:0 0 0 2px var(--bg)}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
+.tut-seg{background:linear-gradient(160deg,rgba(234,179,8,.14),rgba(234,179,8,.04));border-color:rgba(234,179,8,.35)}.tut-seg small{font:700 11px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}.tut-seg h3{font-size:19px;line-height:1.3}.tut-seg p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}.pl-trava{margin-left:auto;font:800 9.5px var(--font);letter-spacing:.08em;text-transform:uppercase;color:#D4AF37;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:1px 6px}html.std #aba-msg::after,html.std #aba-docs::after,html.std #aba-gasto::after,html.std #aba-robo::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#EAB308;box-shadow:0 0 0 2px var(--bg)}.docs-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.docs-bts{margin-left:auto;display:inline-flex;gap:8px}.docs-zip{background:transparent;cursor:pointer;font:700 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--accent);text-decoration:none;white-space:nowrap}.docs-zip:hover{border-color:var(--accent)}.docs-zip.baixando{opacity:.6;pointer-events:none}.opc-todos{border-top:1px solid var(--line);margin-top:3px;padding-top:7px}
 .aviso-pncp button:hover{background:rgba(234,179,8,.12)}.aviso-pncp button:disabled{opacity:.6;cursor:wait}
 :root[data-theme="light"] .top-t{background:#fff;border:1px solid rgba(37,99,235,.12);border-radius:12px;padding:12px 16px;box-shadow:0 2px 10px rgba(15,35,70,.05)}
 :root[data-theme="light"] .top h1{color:#0B1730}
@@ -4999,8 +4999,25 @@ def pagina_gold():
     return _pagina_simples("Plano Premium", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
 <h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Standard (busca e alertas). Mude para o Premium e libere tudo:</p>
 <ul class="gl">{itens}</ul>
-<p class="sub">Premium: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>
+{f'<p class="sub">Premium: <b>{_brl(PRECO_FUNDADOR)}/mês</b> nos primeiros 12 meses (preço de fundador, depois {_brl(PRECO_MENSAL)}) ou {_brl(PRECO_ANUAL)}/ano.</p>' if _vaga_fundador() else f'<p class="sub">Premium: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>'}
 <a class="bt2" href="/assinar?trocar=1">Mudar para o Premium</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
+
+
+def pagina_black(c):
+    itens = "".join(f"<li>{x}</li>" for x in (f"Leitor de Edital: a IA lê o edital e resume o que importa ({LIMITES_IA['leitura']} leituras/mês)",
+                                              f"Pergunte ao edital: tire dúvidas sobre o edital ({LIMITES_IA['pergunta']} perguntas/mês)",
+                                              "Calculadora de Lances", "Gerador de Proposta", "Buscador de Fornecedor",
+                                              f"Manifestação contra concorrente ({LIMITES_IA['manifestacao']}/mês)"))
+    atual = "Standard" if _nivel(c) == "standard" else "Premium"
+    if _vaga_black():
+        preco = f'<p class="sub">Black: <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros; depois, {_brl(PRECO_BLACK)}) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
+    else:
+        preco = f'<p class="sub">Black: <b>{_brl(PRECO_BLACK)}/mês</b> ou {_brl(PRECO_BLACK_ANUAL)}/ano.</p>'
+    return _pagina_simples("Plano Black", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
+<h2>O Painel do Licitante é do plano Black</h2><p class="sub">Seu plano é o {atual}. Mude para o Black e tenha tudo do Premium mais o Painel do Licitante, com inteligência artificial:</p>
+<ul class="gl">{itens}</ul>
+{preco}
+<a class="bt2" href="/assinar?trocar=1">Mudar para o Black</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
 VAGAS_FUNDADOR = int(os.environ.get("VAGAS_FUNDADOR", "20") or 20)
 _asaas_log = []
 
@@ -6069,6 +6086,9 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/ia/ok":
             return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
         if u.path in ("/painel", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor") and not pode_ferramentas_black(_conta(self)):
+            c = _conta(self)
+            if c and not _situacao(c)["bloqueado"]:  # logado sem o Black: mostra o que o Black libera
+                return _html(self, pagina_black(c))
             return _redirecionar(self, "/")
         if u.path in ("/ferramentas/manifestacao", "/ferramentas/calculadora", "/ferramentas/fornecedor", "/ferramentas/proposta", "/ferramentas/leitor"):
             if not pode_ferramentas_black(_conta(self)):
@@ -6304,7 +6324,7 @@ class Handler(BaseHTTPRequestHandler):
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
-                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '', 1)
+                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (plano Black)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Painel do Licitante<span class="pl-trava">Black</span></a>', 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
