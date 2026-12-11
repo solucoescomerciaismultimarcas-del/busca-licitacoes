@@ -1224,7 +1224,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
         filtro = filtro_txt
     if filtro_txt and not novas and not urgentes:
         return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e"><div style="max-width:720px;margin:auto">'
-                f'<img src="{SITE}/logo-email.png?v=7" alt="NaMiraPregão" width="227" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+                f'<img src="{SITE}/logo-email.png?v=8" alt="NaMiraPregão" width="227" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
                 f'<div style="background:#fff;border:1px solid #e3e8f0;border-radius:8px;padding:18px 20px">'
                 f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
                 f'<div style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
@@ -1233,7 +1233,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
                 f'<p style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no NaMiraPregão.</p></div></div>')
     return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
             f'<div style="max-width:720px;margin:auto">'
-            f'<img src="{SITE}/logo-email.png?v=7" alt="NaMiraPregão" width="227" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
+            f'<img src="{SITE}/logo-email.png?v=8" alt="NaMiraPregão" width="227" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
             f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin:0 0 2px">Resumo do dia</div>'
             f'<div style="color:#5a6b80;font-size:13px">{e(filtro)}</div>'
             + bloco("🆕 Novas nas últimas 24 horas", novas, "Nenhuma licitação nova hoje.")
@@ -5242,7 +5242,7 @@ def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
     bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
           f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
     return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
-<img src="{SITE_PUBLICO}/logo-email.png?v=7" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
+<img src="{SITE_PUBLICO}/logo-email.png?v=8" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
 <h2 style="font-size:20px;margin:0 0 14px">{e(titulo)}</h2>{ps}{bt}
 <p style="font-size:12.5px;color:#7a889e;line-height:1.5;border-top:1px solid #d8e0eb;padding-top:12px;margin-top:24px">{rodape or 'NaMiraPregão · namirapregao.com.br'}</p></div>"""
 
@@ -5292,7 +5292,7 @@ def _em_casca(titulo, blocos, motivo="Você recebeu este e-mail porque tem uma c
     linhas = "".join(f'<tr><td style="padding:{"20px" if k else "12px"} 28px 0">{b}</td></tr>' for k, b in enumerate(blocos))
     return f"""<div style="margin:0;padding:24px 10px;background:#eef2f8">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {B}">
-<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=7" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{_EM["az"]}"></td></tr>
+<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=8" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{_EM["az"]}"></td></tr>
 <tr><td style="padding:14px 28px 0"><h1 style="margin:0;font:bold 25px/1.25 Arial,sans-serif;color:{N}">{titulo}</h1></td></tr>
 {linhas}
 <tr><td style="padding:24px 28px 26px"><div style="border-top:1px solid {B};padding-top:18px;font:12.5px/1.6 Arial,sans-serif;color:#7a889e">
