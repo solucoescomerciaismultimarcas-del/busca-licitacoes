@@ -4665,8 +4665,6 @@ def pagina_criar_conta(erro="", dados=None):
 <div class="selo">🎁 {DIAS_TESTE} dias grátis · sem cartão</div>
 <p>Crie sua conta e receba as licitações do seu ramo todo dia no e-mail.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
-{_botao_google("/").replace("Entrar com Google", "Criar conta com Google").replace('<div class="ou"><span>ou</span></div>', '') if _google_ligado() else ''}
-<div class="ou"><span>ou com e-mail</span></div>
 <form method="post" action="/criar-conta" autocomplete="on">
 <label for="nome">Seu nome</label><input id="nome" name="nome" value="{e(d.get('nome', ''))}" placeholder="Ex.: Maria Souza" required>
 <label for="cnpj" style="margin-top:12px">CPF ou CNPJ</label><input id="cnpj" name="cnpj" inputmode="numeric" value="{e(d.get('cnpj', ''))}" placeholder="CPF ou CNPJ (só números)" required>
@@ -4676,6 +4674,7 @@ def pagina_criar_conta(erro="", dados=None):
 <label class="ck2"><input type="checkbox" name="aceite" required> <span>Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a></span></label>
 <button type="submit">Criar minha conta grátis</button>
 </form>
+{_botao_google("/").replace("Entrar com Google", "Criar conta com Google") if _google_ligado() else ''}
 <p class="pe">Já tem conta? <a href="/entrar">Entrar</a></p>
 <script>
 const c = document.getElementById("cnpj"), a = document.getElementById("achou"), emp = document.getElementById("empresa");
