@@ -1661,6 +1661,10 @@ aside summary::-webkit-details-marker{display:none}
 .selo-cpp{background:#e56a17;border-color:#f08a3c}.selo-cpp i{background:#fff;color:#e56a17}
 .selo-csl{background:#1a8a43;border-color:#2fa85c}.selo-csl i{background:#fff;color:#1a8a43}.selo-cln{background:#FFC20E;border-color:#E5A800;color:#1F2937}.selo-cln i{background:#1F2937;color:#FFC20E}
 .selo-cmg{background:#c8102e;border-color:#e23a52}.selo-cmg i{background:#fff;color:#c8102e}.selo-cmg em{color:#fff}
+/* selos dos portais vazados: sem fundo colorido, borda discreta (só o ícone guarda a cor do portal) */
+.selo-cg{background:transparent!important;border-color:var(--line2)!important;color:var(--ink)!important}
+.selo-cmg em{color:var(--ink)}.selo-cbb i{background:#fcfc30;color:#003da5}.selo-cln i{background:#FFC20E;color:#1F2937}
+:root[data-theme="light"] .selo-cg em{color:#9E7610}
 .selo-go{background:#13873f;border:1px solid #2aa95a}
 .selo-ld{background:#0e8ec9;border:1px solid #38b1e6}
 .corpo{grid-column:1;min-width:0}
