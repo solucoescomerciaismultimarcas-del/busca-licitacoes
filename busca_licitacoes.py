@@ -1551,7 +1551,7 @@ PAGINA = r"""<!doctype html>
 .tema:hover{color:var(--ink);border-color:var(--accent)}
 .tema svg{width:20px;height:20px}
 .marca-clara{display:none!important}
-/* Standard e Premium: mira prateada no logo (o dourado fica só para o Black) */
+/* Silver e Premium: mira prateada no logo (o dourado fica só para o Black) */
 html:not(.nm-black) .marca,html:not(.nm-black) .lat-logo img{filter:grayscale(1) brightness(.97)}
 :root[data-theme="light"]:not(.nm-black) .marca,:root[data-theme="light"]:not(.nm-black) .lat-logo img{filter:grayscale(1) brightness(.9)}
 :root[data-theme="light"] .marca:not(.marca-clara){display:none!important}
@@ -1927,7 +1927,7 @@ html.nm-black:not([data-theme="light"]) .busca:hover,html.nm-black:not([data-the
 html.nm-black:not([data-theme="light"]) .busca button{background:#D4AF37;color:#0B0E11;box-shadow:0 6px 20px rgba(212,175,55,.18),inset 0 1px 0 rgba(255,255,255,.25)}
 html.nm-black:not([data-theme="light"]) .busca button:hover{background:#E2C25A}
 html.nm-black:not([data-theme="light"]) .busca select{background:#181D24}
-/* Standard e Premium: fundo cinza grafite (o preto profundo fica só para o Black) */
+/* Silver e Premium: fundo cinza grafite (o preto profundo fica só para o Black) */
 html.nm-black.nm-grafite:not([data-theme="light"]){background:#30353C;--bg:#30353C;--surf:#3B4048;--surf2:#454B54;--line:#565D68;--line2:#565D68;--muted:#C9CFD8;--dim:#A9B1BD}
 html.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(226,232,240,.14),transparent 50%) no-repeat,#30353C!important;background-attachment:fixed}
 @media (min-width:900px){html.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:#262A30!important}}
@@ -1939,7 +1939,7 @@ html.nm-black.nm-grafite:not([data-theme="light"]) .mg-c,html.nm-black.nm-grafit
 html.nm-black.nm-grafite:not([data-theme="light"]) .mg-c.on{background:#0E1216;border-color:#D4AF37;border-left-color:#D4AF37}
 html.nm-black.nm-grafite:not([data-theme="light"]) .bal.voce{background:linear-gradient(90deg,rgba(212,175,55,.12),rgba(212,175,55,.03)),#12161B;border-color:#7a5a12}
 html.nm-black.nm-grafite:not([data-theme="light"]) .bal.mim{border-color:#D4AF37}
-/* Standard: fundo cinza claro com letras pretas; cartões, filtros e menu em grafite */
+/* Silver: fundo cinza claro com letras pretas; cartões, filtros e menu em grafite */
 html.std.nm-black.nm-grafite:not([data-theme="light"]){background:#A7AEB8;--bg:#A7AEB8;--surf:#EEF0F3;--surf2:#E3E6EA;--line:#A3AAB4;--line2:#98A0AB;--ink:#111418;--muted:#3B424C;--dim:#5A626E;--accent:#3B424C}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(255,255,255,.25),transparent 55%) no-repeat,#A7AEB8!important;background-attachment:fixed;color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas,html.std.nm-black.nm-grafite:not([data-theme="light"]) .card,html.std.nm-black.nm-grafite:not([data-theme="light"]) aside,html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-c,html.std.nm-black.nm-grafite:not([data-theme="light"]) .bal{--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6}
@@ -4794,7 +4794,7 @@ def pagina_minha_conta(u, aviso=""):
               ("Situação", f'<span class="st {st["cod"]}">{e(st["texto"])}</span>')]
     if st["cod"] in ("ativo", "atrasado", "cancelado"):
         pl = str(u.get("plano") or "")
-        linhas.append(("Plano", ("Standard" if pl.startswith("std") else "Black" if pl.startswith("blk") else "Premium") + (" anual" if pl.endswith("anual") else " mensal")))
+        linhas.append(("Plano", ("Silver" if pl.startswith("std") else "Black" if pl.startswith("blk") else "Premium") + (" anual" if pl.endswith("anual") else " mensal")))
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", _data_br(st["fim"])))
     foto = _bloco_foto(u)
@@ -4913,12 +4913,12 @@ def _html(handler, corpo, code=200, cookie=None):
 
 
 # ===== Pagamento das assinaturas (Asaas). No Render: ASAAS_KEY (chave de API, só no servidor) =====
-# Dois planos: Standard (busca e alertas) e Gold (tudo). Quem assinou antes dos planos (plano "mensal"/"anual") é Gold.
+# Dois planos: Silver (busca e alertas) e Gold (tudo). Quem assinou antes dos planos (plano "mensal"/"anual") é Gold.
 PRECO_MENSAL = float(os.environ.get("PRECO_GOLD", "89.90") or 89.90)          # Gold mensal
 PRECO_FUNDADOR = float(os.environ.get("PRECO_GOLD_FUNDADOR", "69.90") or 69.90)  # Gold mensal, primeiros assinantes, 12 meses
 PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "899.00") or 899.0)       # Gold anual
-PRECO_STD = float(os.environ.get("PRECO_STD", "59.90") or 59.90)               # Standard mensal
-PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  # Standard anual
+PRECO_STD = float(os.environ.get("PRECO_STD", "59.90") or 59.90)               # Silver mensal
+PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  # Silver anual
 # ===== Vencedor de cada item (resultado publicado no PNCP), mostrado nas Mensagens do Pregoeiro
 _venc_cache, _venc_lock = {}, threading.Lock()
 
@@ -5024,7 +5024,7 @@ def pagina_gold():
     itens = "".join(f"<li>{x}</li>" for x in ("Mensagens do pregoeiro na hora", "MiraRobô de lances automáticos", "MiraScore: a nota de pagamento de cada órgão",
                                               "Gastos do governo por produto", "Meus Documentos com aviso de vencimento", "Atendimento pelo MiraChat"))
     return _pagina_simples("Plano Premium", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
-<h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Standard (busca e alertas). Mude para o Premium e libere tudo:</p>
+<h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Silver (busca e alertas). Mude para o Premium e libere tudo:</p>
 <ul class="gl">{itens}</ul>
 {f'<p class="sub">Premium: <b>{_brl(PRECO_FUNDADOR)}/mês</b> nos primeiros 12 meses (preço de fundador, depois {_brl(PRECO_MENSAL)}) ou {_brl(PRECO_ANUAL)}/ano.</p>' if _vaga_fundador() else f'<p class="sub">Premium: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>'}
 <a class="bt2" href="/assinar?trocar=1">Mudar para o Premium</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
@@ -5035,7 +5035,7 @@ def pagina_black(c):
                                               f"Pergunte ao edital: tire dúvidas sobre o edital ({LIMITES_IA['pergunta']} perguntas/mês)",
                                               "Calculadora de Lances", "Gerador de Proposta", "Buscador de Fornecedor",
                                               f"Manifestação contra concorrente ({LIMITES_IA['manifestacao']}/mês)"))
-    atual = "Standard" if _nivel(c) == "standard" else "Premium"
+    atual = "Silver" if _nivel(c) == "standard" else "Premium"
     if _vaga_black():
         preco = f'<p class="sub">Black: <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros; depois, {_brl(PRECO_BLACK)}) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
     else:
@@ -5136,7 +5136,7 @@ def asaas_assinar(u, plano, doc):
     if plano not in ("mensal", "anual", "std-mensal", "std-anual", "blk-mensal", "blk-anual"):
         plano = "mensal"
     std, blk, anual = plano.startswith("std"), plano.startswith("blk"), plano.endswith("anual")
-    nome = ("Standard " if std else "Black " if blk else "Premium ") + ("anual" if anual else "mensal")
+    nome = ("Silver " if std else "Black " if blk else "Premium ") + ("anual" if anual else "mensal")
     cid = _asaas_cliente(u, doc)
     sub = _asaas_assinatura_ativa(cid)
     if sub and (_asaas_tipo(sub) != ("std" if std else "blk" if blk else "gold") or (sub.get("cycle") == "YEARLY") != anual):
@@ -5171,7 +5171,7 @@ def asaas_assinar(u, plano, doc):
 def _asaas_tipo(sub):
     """Plano de uma assinatura do Asaas pela descrição: 'std', 'blk' ou 'gold'."""
     d = (sub or {}).get("description") or ""
-    return "std" if "Standard" in d else "blk" if "Black" in d else "gold"
+    return "std" if ("Silver" in d or "Standard" in d) else "blk" if "Black" in d else "gold"
 
 
 def asaas_cancelar(u):
@@ -5272,9 +5272,9 @@ def pagina_assinar(u, erro=""):
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital ({LIMITES_IA["leitura"]} leituras/mês), Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação ({LIMITES_IA["manifestacao"]}/mês)</p>
 <label class="plano"><input type="radio" name="plano" value="blk-mensal"{' checked' if atual == 'blk-mensal' else ''}><span><b>Black mensal · {_brl(_preco_black_mensal())}/mês</b>{f'<small>🎁 Preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros: {_brl(PRECO_BLACK_FUNDADOR)} enquanto você continuar assinando (depois das vagas, {_brl(PRECO_BLACK)}) · restam poucas vagas</small>' if _vaga_black() else '<small>Cancele quando quiser</small>'}</span></label>
 <label class="plano"><input type="radio" name="plano" value="blk-anual"{' checked' if atual == 'blk-anual' else ''}><span><b>Black anual · {_brl(_preco_black_anual())}/ano</b><small>Equivale a {_brl(_preco_black_anual() / 12)}/mês · pagamento único por ano{f' · 🎁 preço de fundador (depois das vagas, {_brl(PRECO_BLACK_ANUAL)})' if _vaga_black() else ''}</small></span></label>
-<p class="grp-pl"><b>Standard</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
-<label class="plano"><input type="radio" name="plano" value="std-mensal"{' checked' if atual == 'std-mensal' else ''}><span><b>Standard mensal · {_brl(PRECO_STD)}/mês</b><small>Cancele quando quiser</small></span></label>
-<label class="plano"><input type="radio" name="plano" value="std-anual"{' checked' if atual == 'std-anual' else ''}><span><b>Standard anual · {_brl(PRECO_STD_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_STD_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
+<label class="plano"><input type="radio" name="plano" value="std-mensal"{' checked' if atual == 'std-mensal' else ''}><span><b>Silver mensal · {_brl(PRECO_STD)}/mês</b><small>Cancele quando quiser</small></span></label>
+<label class="plano"><input type="radio" name="plano" value="std-anual"{' checked' if atual == 'std-anual' else ''}><span><b>Silver anual · {_brl(PRECO_STD_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_STD_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
 <div class="pix-dica" style="display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:13px 15px;border-radius:12px;border:1px solid rgba(50,188,173,.55);background:rgba(50,188,173,.12)">
@@ -5429,7 +5429,7 @@ def email_teste_acabando(u):
             (f'{_em_selo("ASSINATURA")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
              f'<br>Ou {_brl(PRECO_ANUAL)} no plano anual. Cancele quando quiser.')
     preco = preco.replace("/mês</span></b>", "/mês</span> <span style=\"font-size:14px;color:#dbe4f3;font-weight:normal\">no Premium</span></b>", 1) + \
-        f'<br><span style="font-size:13px;color:#dbe4f3">Ou plano Standard (busca e alertas) por {_brl(PRECO_STD)}/mês.</span>'
+        f'<br><span style="font-size:13px;color:#dbe4f3">Ou plano Silver (busca e alertas) por {_brl(PRECO_STD)}/mês.</span>'
     item = lambda ico, txt: f'<tr><td valign="top" style="padding:0 10px 9px 0;font-size:17px;width:26px">{ico}</td><td style="padding:0 0 9px;font:15px/1.45 Arial,sans-serif;color:{_EM["txt"]}">{txt}</td></tr>'
     html = _em_casca("Seu teste grátis acaba em 2 dias", [
         _em_p(f"Olá{', ' + nome if nome else ''}! Seu teste do NaMiraPregão vai até <b>{fim}</b>. Assine agora para continuar sem parar de receber as licitações da sua área.").replace("margin:0 0 14px", "margin:0"),
@@ -5677,7 +5677,7 @@ def pagina_termos():
         ("1. Quem somos", [f"O NaMiraPregão (namirapregao.com.br) é um serviço online oferecido por Rute Pereira da Silva, pessoa física, com sede em Brasília/DF. Contato: {c}.",
                            "Ao criar uma conta ou usar o NaMiraPregão, você concorda com estes Termos e com a nossa <a href=\"/privacidade\">Política de privacidade</a>."]),
         ("2. O que o NaMiraPregão faz", ["O NaMiraPregão ajuda empresas a encontrar licitações públicas: busca licitações com proposta em aberto, envia alertas diários por e-mail conforme as palavras escolhidas, mostra quanto o governo pagou por produtos e, com a extensão do Chrome, organiza as mensagens do pregoeiro das disputas que você acompanha.",
-                                        "Os planos são <b>Standard</b>, <b>Premium</b> e <b>Black</b>. O que cada um inclui está na página de preços. O plano Black inclui também o <b>Painel do Licitante</b>, com ferramentas de inteligência artificial (item 9).",
+                                        "Os planos são <b>Silver</b>, <b>Premium</b> e <b>Black</b>. O que cada um inclui está na página de preços. O plano Black inclui também o <b>Painel do Licitante</b>, com ferramentas de inteligência artificial (item 9).",
                                         "As informações vêm de fontes públicas, principalmente o PNCP (Portal Nacional de Contratações Públicas) e o Compras.gov.br. Não somos um órgão público e não temos ligação com essas plataformas."]),
         ("3. Confira sempre o edital", ["Fazemos o possível para mostrar dados corretos e atualizados, mas eles dependem dos portais públicos, que podem atrasar, ficar fora do ar ou conter erros. Por isso, <b>confira sempre o edital e as informações no portal oficial</b> antes de participar de uma licitação.",
                                         "O NaMiraPregão não garante que todas as licitações serão encontradas, nem que os alertas e mensagens chegarão a tempo. Prazos, propostas, documentos e lances são de responsabilidade de cada participante."]),
@@ -5917,7 +5917,7 @@ def _redirecionar(handler, destino, cookie=None):
 
 
 def _ver_como(handler):
-    """A dona escolheu ver o site como o Premium ("gold") ou o Standard ("std") vê (botão no menu, só para testes). "" = Black."""
+    """A dona escolheu ver o site como o Premium ("gold") ou o Silver ("std") vê (botão no menu, só para testes). "" = Black."""
     for p in (handler.headers.get("Cookie") or "").split(";"):
         p = p.strip()
         if p in ("nm_ver=gold", "nm_ver=std"):
@@ -5940,7 +5940,7 @@ def _tratar_entrar_sair(handler):
         if not c.get("dona"):
             _redirecionar(handler, "/")
             return True
-        prox = {"": "gold", "gold": "std", "std": ""}[_ver_como(handler)]  # Black → Premium → Standard → Black
+        prox = {"": "gold", "gold": "std", "std": ""}[_ver_como(handler)]  # Black → Premium → Silver → Black
         _redirecionar(handler, "/", f"nm_ver={prox}; Path=/; Max-Age={30 * 86400 if prox else 0}; SameSite=Lax")
         return True
     if handler.command == "GET" and caminho == "/entrar/google":
@@ -6352,8 +6352,8 @@ class Handler(BaseHTTPRequestHandler):
                                         + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
                 # todos os planos usam o visual preto e dourado da logo; a diferença entre eles fica nas ferramentas
-                # Standard e Premium: grafite; Black: preto profundo
-                ver = _ver_como(self) if c.get("dona") else ""  # só a dona: ver o site como o Premium ou o Standard vê
+                # Silver e Premium: grafite; Black: preto profundo
+                ver = _ver_como(self) if c.get("dona") else ""  # só a dona: ver o site como o Premium ou o Silver vê
                 ver_gold = bool(ver)
                 cls = ("std " if _nivel(c) == "standard" or ver == "std" else "") + "nm-black" + ("" if pode_ferramentas_black(c) and not ver_gold else " nm-grafite")
                 pagina = pagina.replace("<html", f'<html class="{cls}"', 1)
@@ -6364,7 +6364,7 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
-                                        + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{ {"": "Ver como Premium", "gold": "Ver como Standard", "std": "Ver como Black"}[ver] }</a>') if c.get("dona") else '')
+                                        + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{ {"": "Ver como Premium", "gold": "Ver como Silver", "std": "Ver como Black"}[ver] }</a>') if c.get("dona") else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
