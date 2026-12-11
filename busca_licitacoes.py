@@ -1551,6 +1551,9 @@ PAGINA = r"""<!doctype html>
 .tema:hover{color:var(--ink);border-color:var(--accent)}
 .tema svg{width:20px;height:20px}
 .marca-clara{display:none!important}
+/* Standard e Gold: mira prateada no logo (o dourado fica só para o Black) */
+html:not(.nm-black) .marca,html:not(.nm-black) .lat-logo img{filter:grayscale(1) brightness(.97)}
+:root[data-theme="light"]:not(.nm-black) .marca,:root[data-theme="light"]:not(.nm-black) .lat-logo img{filter:grayscale(1) brightness(.9)}
 :root[data-theme="light"] .marca:not(.marca-clara){display:none!important}
 :root[data-theme="light"] .marca-clara{display:block!important}
 *{box-sizing:border-box}
