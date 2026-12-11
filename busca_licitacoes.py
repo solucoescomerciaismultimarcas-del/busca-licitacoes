@@ -2102,6 +2102,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .bal.mim{border:2px solid var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
 .bal .pm{font:800 11px var(--font);color:#241a00;background:var(--gold);border-radius:999px;padding:1px 8px}
 .mg-disp{font:700 12px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
+.mg-it .venc{display:block;margin-top:4px;color:var(--ink);font-size:12.5px}.mg-it .venc-esp{display:block;margin-top:4px;color:var(--dim);font-size:12px;font-style:italic}
 .mg-disp:hover{color:var(--ink);border-color:var(--muted)}.mg-disp.on{color:var(--gold);border-color:var(--gold)}
 .mg-it.meu{border-color:#7a5a12}
 .mg-it .pos.p4{color:var(--muted)}
@@ -3432,6 +3433,7 @@ async function paginaMensagens() {
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Mensagens do Pregoeiro</h2>
     <p class="g-nota" style="margin:6px 0 0">As mensagens das licitações que você acompanha, lidas pela extensão do NaMiraPregão no Chrome.</p></div>`;
   let LIC = [], sel = null, filtro = "meus", verTodosItens = false, verVisitadas = false, VISITADAS = 0;
+  const VENC = {};  // compra -> {t, dados: {item: vencedor ou null}}
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
   async function carregar() {
     const r = await pedirExtensao({pedido: "dados"});
@@ -3444,7 +3446,7 @@ async function paginaMensagens() {
       const i = c.info || {}, msgs = Object.values(c.msgs || {}).sort((a, b) => (a.quando < b.quando ? 1 : -1));
       const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
       const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
-      return {id: c.id, novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
+      return {id: c.id, chave: String(i.chaveCompraPncp || ""), novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
         orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
         itens: (c.itens || []).map((it) => Object.assign({}, it, {disp: (c.disputa || {})[String(it.n)] || null})), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
@@ -3468,6 +3470,19 @@ async function paginaMensagens() {
     if (!sel || !LIC.some((l) => l.id === sel)) sel = (LIC[0] || {}).id;
     return true;
   }
+  function vencedores(l, itens) {  // vencedor de cada item, quando o órgão já publicou o resultado no PNCP
+    const v = VENC[l.id];
+    if (!l.chave || l.chave.length !== 25 || !itens.length || (v && Date.now() - v.t < 15 * 60000)) return;
+    VENC[l.id] = {t: Date.now(), dados: (v || {}).dados || {}};
+    fetch("/api/vencedores?k=" + encodeURIComponent(l.chave) + "&itens=" + itens.map((i) => i.n).join(","), {credentials: "same-origin"})
+      .then((r) => r.ok ? r.json() : null).then((d) => { if (d) { VENC[l.id].dados = d; if (sel === l.id) desenhar(); } }).catch(() => {});
+  }
+  function linhaVenc(l, i) {
+    const v = ((VENC[l.id] || {}).dados || {})[String(i.n)];
+    if (v) return `<span class="ln venc">🏆 Vencedor: <b>${esc(v.nome)}</b>${/micro|pequeno|me\b|epp/i.test(v.porte) ? " · ME/EPP" : ""}${v.valor != null ? ` · <b class="bom">${brl4(v.valor)}</b> /un.` : ""}</span>`;
+    if (i.disp && dispAcabou(i.disp) && VENC[l.id] && VENC[l.id].dados && String(i.n) in VENC[l.id].dados) return `<span class="ln venc-esp">Vencedor: o órgão ainda não publicou o resultado</span>`;
+    return "";
+  }
   function desenhar() {
     setTimeout(() => fimDisputa(LIC), 300);
     if (!LIC.length) {
@@ -3485,6 +3500,7 @@ async function paginaMensagens() {
     const minhas = l.msgs.filter((m) => m.paraMim).length, descs = l.msgs.filter(ehDesc).length;
     const lista = l.msgs.filter((m) => f === "todas" ? true : f === "meus" ? doMeu(m) : f === "mim" ? m.paraMim : ehDesc(m));
     const itensVer = l.meus.length && !verTodosItens ? l.itens.filter((i) => l.meus.includes(String(i.n))) : l.itens;
+    vencedores(l, itensVer);
     alvo.innerHTML = topo + `
       ${urg ? `<div class="mg-agora">⏱ <b class="t" data-fim="${urg.prazo.fim}">${hms(urg.prazo.fim - Date.now())}</b><span><b>${esc(urg.titulo)}</b>${urg.prazo.item ? " · item " + esc(urg.prazo.item) : ""} · prazo pedido pelo pregoeiro</span></div>` : ""}
       <div class="mg"><div class="mg-lista">${LIC.map((x) => `<button type="button" class="mg-c${x.id === sel ? " on" : ""}${x.novas ? " novo" : ""}" data-l="${x.id}">
@@ -3504,7 +3520,7 @@ async function paginaMensagens() {
               <span class="nm"><b class="it-t">Item ${esc(i.n)} – ${esc(i.descricao)}</b>${i.marca ? " · " + esc(i.marca) : ""}${i.qtd || i.valor ? `<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? (i.qtd ? " · " : "") + "estimado " + brl(i.valor) : ""}</small>` : ""}
                 ${i.meuLance != null ? `<span class="ln">Seu Lance: <b${i.disp && !i.disp.ganhando ? " class='mau'" : ""}>${brl4(i.meuLance)}</b></span>` : ""}
                 ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? `<b class="st-l bom">🏆 Ganhou!</b>` : `<b class="st-l bom">Ganhando</b>`) : (acabou ? (i.convocado ? `<b class="st-l" style="color:var(--gold)">📣 Convocada${i.pos ? " · " + i.pos + "º" : ""}</b>` : `<b class="st-l mau">Perdeu${i.disp.pos ? " (" + i.disp.pos + "º)" : ""}</b>`) : `<b class="st-l mau">Perdendo</b>`))(dispAcabou(i.disp))}</span>` : ""}
-                ${i.disp && i.disp.fora && !dispAcabou(i.disp) ? `<span class="ln mau">fora dos ${i.disp.foraDe || 10} melhores</span>` : ""}${i.chatAberto ? `<span class="ln" style="color:var(--good);font-weight:700">💬 chat aberto com você</span>` : ""}</span>
+                ${linhaVenc(l, i)}${i.disp && i.disp.fora && !dispAcabou(i.disp) ? `<span class="ln mau">fora dos ${i.disp.foraDe || 10} melhores</span>` : ""}${i.chatAberto ? `<span class="ln" style="color:var(--good);font-weight:700">💬 chat aberto com você</span>` : ""}</span>
               ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
             ${l.meus.length && l.itens.length > l.meus.length ? `<button type="button" class="mg-vt" data-vt="1">${verTodosItens ? "Mostrar só os meus itens" : `Ver todos os itens (${l.itens.length})`}</button>` : ""}</div>` : ""}
           <div class="mg-filtro">${l.meus.length ? `<button type="button" data-f="meus" aria-pressed="${f === "meus"}">Meus itens (${meusN})</button>` : ""}<button type="button" data-f="todas" aria-pressed="${f === "todas"}">Todas (${l.msgs.length})</button><button type="button" data-f="mim" aria-pressed="${f === "mim"}">📣 Para mim (${minhas})</button><button type="button" data-f="desc" aria-pressed="${f === "desc"}">❌ Desclassificações (${descs})</button></div>
@@ -4859,9 +4875,48 @@ PRECO_FUNDADOR = float(os.environ.get("PRECO_GOLD_FUNDADOR", "69.90") or 69.90) 
 PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "899.00") or 899.0)       # Gold anual
 PRECO_STD = float(os.environ.get("PRECO_STD", "59.90") or 59.90)               # Standard mensal
 PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  # Standard anual
+# ===== Vencedor de cada item (resultado publicado no PNCP), mostrado nas Mensagens do Pregoeiro
+_venc_cache, _venc_lock = {}, threading.Lock()
+
+
+def vencedores_pncp(chave, itens):
+    """chave = chaveCompraPncp do Compras.gov.br (CNPJ 14 + esfera 1 + sequencial 6 + ano 4).
+    Devolve {item: {nome, cnpj, porte, valor, data}} ou {item: None} quando o órgão ainda não publicou."""
+    chave = re.sub(r"\D", "", str(chave or ""))
+    if len(chave) != 25:
+        return {}
+    cnpj, seq, ano = chave[:14], int(chave[15:21]), chave[21:]
+    res = {}
+    for n in [str(int(x)) for x in itens if str(x).isdigit()][:30]:
+        k = f"{chave}|{n}"
+        with _venc_lock:
+            vc = _venc_cache.get(k)
+        if vc and time.time() - vc[0] < (6 * 3600 if vc[1] else 1800):  # achou: guarda 6 h; ainda não saiu: tenta de novo em 30 min
+            res[n] = vc[1]
+            continue
+        v = None
+        try:
+            lst = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{n}/resultados", timeout=20) or []
+            lst = [x for x in lst if isinstance(x, dict) and x.get("nomeRazaoSocialFornecedor")]
+            if lst:
+                x = sorted(lst, key=lambda r: r.get("ordemClassificacaoSrp") or 0)[0]
+                v = {"nome": str(x.get("nomeRazaoSocialFornecedor") or "").strip(), "cnpj": str(x.get("niFornecedor") or ""),
+                     "porte": str(x.get("porteFornecedorNome") or ""), "valor": x.get("valorUnitarioHomologado"),
+                     "data": str(x.get("dataResultado") or "")[:10]}
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                continue
+        except Exception:
+            continue  # o PNCP não respondeu: não guarda, tenta na próxima
+        with _venc_lock:
+            _venc_cache[k] = (time.time(), v)
+        res[n] = v
+    return res
+
+
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
-SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/suporte")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/suporte", "/api/vencedores")
 
 
 def _nivel(c):
@@ -6040,6 +6095,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps(alertas_listar((_conta(self) or {}).get("email") or _email_dono()), ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": "Não consegui ler o banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/api/vencedores":
+            q = urllib.parse.parse_qs(u.query)
+            res = vencedores_pncp(q.get("k", [""])[0], q.get("itens", [""])[0].split(","))
+            return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/gasto":
             q = urllib.parse.parse_qs(u.query)
             try:
