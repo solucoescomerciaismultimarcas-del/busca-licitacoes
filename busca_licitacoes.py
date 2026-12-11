@@ -1927,6 +1927,8 @@ html.nm-black:not([data-theme="light"]) .ufc[aria-pressed="true"],html.nm-black:
 html.nm-black:not([data-theme="light"]) .tut-bt{background:#D4AF37;color:#0B0E11;box-shadow:0 6px 18px rgba(212,175,55,.2)}html.nm-black:not([data-theme="light"]) .tut-bt:hover{background:#E2C25A}
 html.nm-black:not([data-theme="light"]) .tut-n{background:#262112;color:#D4AF37}
 html.nm-black:not([data-theme="light"]) .tag.mod{color:#C9D1DC;border-color:#3A4350}
+html.nm-black:not([data-theme="light"]) .tag{background:transparent}
+html.nm-black:not([data-theme="light"]) .tag.srp,html.nm-black:not([data-theme="light"]) .tag.nos-itens{color:#C9D1DC;border-color:#3A4350;background:transparent}
 html.nm-black:not([data-theme="light"]) .g-busca button,html.nm-black:not([data-theme="light"]) .al-ac .al-bt,html.nm-black:not([data-theme="light"]) .al-bt,html.nm-black:not([data-theme="light"]) .fim-ok,html.nm-black:not([data-theme="light"]) .dc-zip,html.nm-black:not([data-theme="light"]) .dc-bt,html.nm-black:not([data-theme="light"]) #sup-bt,html.nm-black:not([data-theme="light"]) .sup-env button,html.nm-black:not([data-theme="light"]) .sup-m.eu,html.nm-black:not([data-theme="light"]) .al-ufs button[aria-pressed=true]{background:#D4AF37;border-color:#D4AF37;color:#0B0E11}
 html.nm-black:not([data-theme="light"]) .g-busca button:hover,html.nm-black:not([data-theme="light"]) .al-bt:hover,html.nm-black:not([data-theme="light"]) .fim-ok:hover,html.nm-black:not([data-theme="light"]) .dc-zip:hover,html.nm-black:not([data-theme="light"]) .dc-bt:hover,html.nm-black:not([data-theme="light"]) #sup-bt:hover,html.nm-black:not([data-theme="light"]) .sup-env button:hover{background:#E2C25A}
 html.nm-black:not([data-theme="light"]) .g-lin .b i{background:#D4AF37}
