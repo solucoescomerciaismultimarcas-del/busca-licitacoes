@@ -1955,8 +1955,8 @@ html.std.nm-black.nm-grafite:not([data-theme="light"]) .secao,html.std.nm-black.
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .vazio b{color:#F3F4F6}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .aviso{background:#F3E7C2;border-color:#C9A23A;color:#3A2C05}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .top .av{color:#F3F4F6}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab>span>b:first-child{color:#7A5A00!important}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab .salva-cab .salvar-todas,html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab .salva-cab .salvar-todas svg{color:#7A5A00!important;text-shadow:none!important;filter:none!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab>span>b:first-child{color:#D4AF37!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab .salva-cab .salvar-todas,html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab .salva-cab .salvar-todas svg{color:#D4AF37!important;text-shadow:none!important;filter:none!important}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .cab .salva-cab .salvar-todas b{color:#111418!important}
 html.nm-black:not([data-theme="light"]) .tag.portal.meu{color:#D4AF37;background:#2A2312;border-color:#594919}
 html.nm-black:not([data-theme="light"]) .cab>span>b:first-child{color:#D4AF37}
