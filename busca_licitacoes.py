@@ -5716,11 +5716,24 @@ def _redirecionar(handler, destino, cookie=None):
     handler.end_headers()
 
 
+def _ver_como_gold(handler):
+    """A dona escolheu ver o site como o assinante Gold vê (botão no menu, só para testes)."""
+    return any(p.strip() == "nm_ver=gold" for p in (handler.headers.get("Cookie") or "").split(";"))
+
+
 def _tratar_entrar_sair(handler):
     """POST /entrar (confere a senha) e GET /sair. Devolve True se tratou."""
     caminho = urllib.parse.urlparse(handler.path).path
     if handler.command == "GET" and caminho == "/sair":
         _redirecionar(handler, "/", [_cookie_acesso(handler, "", 0), _cookie_conta(handler, "")])
+        return True
+    if handler.command == "GET" and caminho == "/ver-como":  # só a dona: alterna entre ver o site como Black ou como Gold (para testes)
+        c = _conta(handler) or {}
+        if not c.get("dona"):
+            _redirecionar(handler, "/")
+            return True
+        gold = not _ver_como_gold(handler)
+        _redirecionar(handler, "/", f"nm_ver={'gold' if gold else ''}; Path=/; Max-Age={30 * 86400 if gold else 0}; SameSite=Lax")
         return True
     if handler.command == "GET" and caminho == "/entrar/google":
         _entrar_google(handler)
@@ -6125,7 +6138,8 @@ class Handler(BaseHTTPRequestHandler):
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
                 if _nivel(c) == "standard":
                     pagina = pagina.replace("<html", '<html class="std"', 1)
-                if pode_ferramentas_black(c):  # assinante Black: o site inteiro no visual Black
+                ver_gold = c.get("dona") and _ver_como_gold(self)
+                if pode_ferramentas_black(c) and not ver_gold:  # assinante Black: o site inteiro no visual Black
                     pagina = pagina.replace("<html", '<html class="nm-black"', 1)
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
@@ -6134,6 +6148,7 @@ class Handler(BaseHTTPRequestHandler):
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
+                                        + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{"Ver como Black" if ver_gold else "Ver como Gold"}</a>') if c.get("dona") else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
