@@ -5446,12 +5446,21 @@ def _em_faixa(html):
 
 
 def _em_selo(txt):
-    return f'<span style="display:inline-block;background:{_EM["ouro"]};color:{_EM["navy"]};font:bold 12px Arial,sans-serif;padding:4px 10px;border-radius:20px;letter-spacing:.3px">{txt}</span>'
+    return f'<span class="nm-ouro" style="display:inline-block;background:{_EM["ouro"]};color:{_EM["navy"]};font:bold 12px Arial,sans-serif;padding:4px 10px;border-radius:20px;letter-spacing:.3px">{txt}</span>'
 
 
 def _em_nota(html, tracejada=True):
-    return (f'<div style="border:1px {"dashed #c7d3e6" if tracejada else "solid " + _EM["borda"]};border-radius:12px;padding:14px 16px;'
+    return (f'<div class="nm-nota" style="border:1px {"dashed #c7d3e6" if tracejada else "solid " + _EM["borda"]};border-radius:12px;padding:14px 16px;'
             f'font:14px/1.55 Arial,sans-serif;color:{_EM["txt"]};background:{"#fff" if tracejada else "#f7f9fd"}">{html}</div>')
+
+
+# Modo escuro dos e-mails da conta (iPhone, Apple Mail e outros que deixam o e-mail escolher as cores; o Gmail não deixa)
+_EM_ESCURO = ('<style>@media (prefers-color-scheme:dark){.nm-lc{display:none!important}.nm-le{display:block!important;max-height:none!important}'
+              '.nm-cx{background:#0B0E11!important}.nm-cd{background:#1E2228!important;border-color:#3A414B!important}'
+              '.nm-cd [style*="color:#24324a"]{color:#D1D5DB!important}.nm-cd [style*="color:#0c1730"]{color:#F3F4F6!important}'
+              '.nm-cd [style*="color:#7a889e"]{color:#9CA3AF!important}.nm-cd [style*="color:#1a5fd6"]{color:#D4AF37!important}'
+              '.nm-cd [style*="#e3e9f2"]{border-color:#3A414B!important}.nm-nota{background:#252A31!important;border-color:#3A414B!important}'
+              '.nm-cd .nm-ouro{color:#0c1730!important}}</style>')
 
 
 def _em_casca(titulo, blocos, motivo="Você recebeu este e-mail porque tem uma conta no NaMiraPregão."):
@@ -5459,9 +5468,10 @@ def _em_casca(titulo, blocos, motivo="Você recebeu este e-mail porque tem uma c
     from html import escape as e
     site, N, B = SITE_PUBLICO, _EM["navy"], _EM["borda"]
     linhas = "".join(f'<tr><td style="padding:{"20px" if k else "12px"} 28px 0">{b}</td></tr>' for k, b in enumerate(blocos))
-    return f"""<div style="margin:0;padding:24px 10px;background:#eef2f8">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {B}">
-<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=10" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{_EM["az"]}"></td></tr>
+    logo = "display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:" + _EM["az"]
+    return f"""{_EM_ESCURO}<div class="nm-cx" style="margin:0;padding:24px 10px;background:#eef2f8">
+<table class="nm-cd" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {B}">
+<tr><td style="padding:26px 28px 6px"><img class="nm-lc" src="{site}/logo-email.png?v=10" alt="NaMiraPregão" width="240" style="{logo}"><!--[if !mso]><!--><img class="nm-le" src="{site}/logo-email-escura.png?v=10" alt="NaMiraPregão" width="240" style="{logo.replace("display:block", "display:none")};max-height:0"><!--<![endif]--></td></tr>
 <tr><td style="padding:14px 28px 0"><h1 style="margin:0;font:bold 25px/1.25 Arial,sans-serif;color:{N}">{titulo}</h1></td></tr>
 {linhas}
 <tr><td style="padding:24px 28px 26px"><div style="border-top:1px solid {B};padding-top:18px;font:12.5px/1.6 Arial,sans-serif;color:#7a889e">
@@ -5483,7 +5493,7 @@ def email_boas_vindas(u):
     site, AZ, N, O = SITE_PUBLICO, _EM["az"], _EM["navy"], _EM["ouro"]
 
     def passo(n, tit, txt, link, ltxt):
-        return (f'<tr><td valign="top" style="padding:0 14px 18px 0;width:38px"><div style="width:34px;height:34px;border-radius:17px;background:{O};color:{N};font:bold 16px Arial,sans-serif;line-height:34px;text-align:center">{n}</div></td>'
+        return (f'<tr><td valign="top" style="padding:0 14px 18px 0;width:38px"><div class="nm-ouro" style="width:34px;height:34px;border-radius:17px;background:{O};color:{N};font:bold 16px Arial,sans-serif;line-height:34px;text-align:center">{n}</div></td>'
                 f'<td valign="top" style="padding:0 0 18px;font:15px/1.5 Arial,sans-serif;color:{_EM["txt"]}"><b style="color:{N}">{tit}</b><br>{txt} '
                 f'<a href="{e(link)}" style="color:{AZ};font-weight:bold;text-decoration:none">{ltxt} &rarr;</a></td></tr>')
     entrar = ("com o botão <b>Entrar com Google</b>" if u.get("google") else "com este e-mail e a senha que você cadastrou")
