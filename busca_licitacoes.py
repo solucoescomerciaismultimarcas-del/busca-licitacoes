@@ -2012,6 +2012,14 @@ html.nm-black:not([data-theme="light"]) .lado>div:first-child b{color:#D4AF37}
 .tut-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(59,130,246,.15);color:#60A5FA;font:700 13px var(--mono)}
 .tut-passos h4{margin:4px 0 3px;font-size:14.5px}.tut-passos p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}.tut-passos code{font:600 12.5px var(--mono);background:var(--surf2);border:1px solid var(--line2);padding:2px 7px;border-radius:6px;color:var(--ink)}
 .pl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.pl-saldo{margin:16px 0 4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.pl-s-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pl-s-cab b{font-size:15px}.pl-s-cab small{color:var(--muted);font-size:12.5px}
+.pl-s-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.pl-s-top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}.pl-s-top b{font-variant-numeric:tabular-nums}
+.pl-s-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}.pl-s-bar i{display:block;height:100%;border-radius:99px;background:#D4AF37}
+.pl-s-it small{display:block;margin-top:5px;color:var(--muted);font-size:12px}
+.pl-s-it.quase .pl-s-bar i{background:#F59E0B}.pl-s-it.quase small{color:#F59E0B}.pl-s-it.fim .pl-s-top b,.pl-s-it.fim small{color:#F87171}
+html.nm-black:not([data-theme="light"]) .pl-saldo{background:linear-gradient(180deg,#161B21 0%,#12161B 100%);border-color:var(--nm-gold-borda)}
 .pl-card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;color:var(--ink);text-decoration:none;min-width:0;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
 a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.22)}
 .pl-card.off{opacity:.62;cursor:default}
@@ -3913,7 +3921,22 @@ function paginaPainel() {
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Painel do Licitante<span class="pl-selo">Plano Black</span></h2>
     <p class="g-nota" style="margin:6px 0 0">Ferramentas para preparar, precificar, disputar e contestar: do edital até a manifestação.</p></div>
+    ${saldoIA()}
     <div class="pl-grade">${PAINEL_FERR.map(cartao).join("")}</div>`;
+}
+function saldoIA() {
+  const U = window.NM_USO;
+  if (!U) return "";
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  if (U.dona) return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu saldo de IA em ${U.mes}</b><small>Conta da dona: sem limite</small></div></section>`;
+  const linha = ([k, nome, usado, lim]) => {
+    const resta = Math.max(0, lim - usado), pct = Math.min(100, Math.round(usado / lim * 100));
+    const cor = usado >= lim ? "fim" : (pct >= 80 ? "quase" : "");
+    return `<div class="pl-s-it ${cor}"><div class="pl-s-top"><span>${cap(nome)}</span><b>${resta} de ${lim}</b></div>
+      <div class="pl-s-bar"><i style="width:${100 - pct}%"></i></div><small>${usado >= lim ? "Acabou. Renova em 1º de " + U.prox + "." : (pct >= 80 ? "Está acabando: restam " + resta + "." : "Usou " + usado + " de " + lim + ".")}</small></div>`;
+  };
+  return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu saldo de IA em ${U.mes}</b><small>Renova em 1º de ${U.prox}</small></div>
+    <div class="pl-s-grade">${U.itens.map(linha).join("")}</div></section>`;
 }
 
 const PAINEL_PAG = {
@@ -6416,6 +6439,12 @@ class Handler(BaseHTTPRequestHandler):
                 ver_gold = bool(ver)
                 cls = ("std " if _nivel(c) == "standard" or ver == "std" else "") + "nm-black" + ("" if pode_ferramentas_black(c) and not ver_gold else " nm-grafite")
                 pagina = pagina.replace("<html", f'<html class="{cls}"', 1)
+                if u.path == "/painel" and pode_ferramentas_black(c):  # saldo de IA do mês no Painel do Licitante
+                    uso = uso_ia_ler(c)
+                    mes = int(_mes_br().split("-")[1])
+                    dados = {"dona": bool(c.get("dona")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
+                             "itens": [[k, NOMES_USO[k][1], int(uso.get(k) or 0), LIMITES_IA[k]] for k in ("leitura", "pergunta", "manifestacao")]}
+                    pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if _sb_ligado() and _nivel(c) == "gold":
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
