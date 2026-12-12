@@ -5009,11 +5009,15 @@ def _html(handler, corpo, code=200, cookie=None):
 
 # ===== Pagamento das assinaturas (Asaas). No Render: ASAAS_KEY (chave de API, só no servidor) =====
 # Dois planos: Silver (busca e alertas) e Gold (tudo). Quem assinou antes dos planos (plano "mensal"/"anual") é Gold.
-PRECO_MENSAL = float(os.environ.get("PRECO_GOLD", "89.90") or 89.90)          # Gold mensal
-PRECO_FUNDADOR = float(os.environ.get("PRECO_GOLD_FUNDADOR", "69.90") or 69.90)  # Gold mensal, primeiros assinantes, 12 meses
-PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "899.00") or 899.0)       # Gold anual
-PRECO_STD = float(os.environ.get("PRECO_STD", "59.90") or 59.90)               # Silver mensal
-PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "599.00") or 599.0)  # Silver anual
+# Preços: o "normal" aparece riscado; os primeiros assinantes pagam o de fundador enquanto continuarem assinando
+PRECO_MENSAL = float(os.environ.get("PRECO_GOLD", "139.90") or 139.90)                          # Premium mensal (normal)
+PRECO_FUNDADOR = float(os.environ.get("PRECO_GOLD_FUNDADOR", "99.90") or 99.90)                 # Premium mensal (fundador)
+PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "1399.00") or 1399.0)                     # Premium anual (normal)
+PRECO_ANUAL_FUNDADOR = float(os.environ.get("PRECO_GOLD_ANUAL_FUNDADOR", "999.00") or 999.0)     # Premium anual (fundador)
+PRECO_STD = float(os.environ.get("PRECO_STD", "109.90") or 109.90)                               # Silver mensal (normal)
+PRECO_STD_FUNDADOR = float(os.environ.get("PRECO_STD_FUNDADOR", "79.90") or 79.90)               # Silver mensal (fundador)
+PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "1099.00") or 1099.0)                  # Silver anual (normal)
+PRECO_STD_ANUAL_FUNDADOR = float(os.environ.get("PRECO_STD_ANUAL_FUNDADOR", "799.00") or 799.0)  # Silver anual (fundador)
 # ===== Vencedor de cada item (resultado publicado no PNCP), mostrado nas Mensagens do Pregoeiro
 _venc_cache, _venc_lock = {}, threading.Lock()
 
@@ -5091,10 +5095,10 @@ def vencedores_pncp(chave, itens, compra=""):
     return res
 
 
-PRECO_BLACK = float(os.environ.get("PRECO_BLACK", "249.90") or 249.90)               # Black mensal (Gold + Painel do Licitante com IA)
-PRECO_BLACK_ANUAL = float(os.environ.get("PRECO_BLACK_ANUAL", "2499.00") or 2499.0)  # Black anual
-PRECO_BLACK_FUNDADOR = float(os.environ.get("PRECO_BLACK_FUNDADOR", "199.90") or 199.90)  # Black mensal dos primeiros assinantes (enquanto continuarem)
-PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", "1999.00") or 1999.0)  # Black anual dos primeiros assinantes
+PRECO_BLACK = float(os.environ.get("PRECO_BLACK", "397.00") or 397.0)                   # Black mensal (normal)
+PRECO_BLACK_ANUAL = float(os.environ.get("PRECO_BLACK_ANUAL", "3970.00") or 3970.0)      # Black anual (normal)
+PRECO_BLACK_FUNDADOR = float(os.environ.get("PRECO_BLACK_FUNDADOR", "297.90") or 297.90)  # Black mensal dos primeiros assinantes (enquanto continuarem)
+PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", "2979.00") or 2979.0)  # Black anual dos primeiros assinantes
 VAGAS_BLACK_FUNDADOR = int(os.environ.get("VAGAS_BLACK_FUNDADOR", "20") or 20)
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
@@ -5121,7 +5125,7 @@ def pagina_gold():
     return _pagina_simples("Plano Premium", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
 <h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Silver (busca e alertas). Mude para o Premium e libere tudo:</p>
 <ul class="gl">{itens}</ul>
-{f'<p class="sub">Premium: <b>{_brl(PRECO_FUNDADOR)}/mês</b> nos primeiros 12 meses (preço de fundador, depois {_brl(PRECO_MENSAL)}) ou {_brl(PRECO_ANUAL)}/ano.</p>' if _vaga_fundador() else f'<p class="sub">Premium: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>'}
+{f'<p class="sub">Premium: <s>{_brl(PRECO_MENSAL)}</s> <b>{_brl(PRECO_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador) ou {_brl(PRECO_ANUAL_FUNDADOR)}/ano.</p>' if _vaga_fundador() else f'<p class="sub">Premium: <b>{_brl(PRECO_MENSAL)}/mês</b> ou {_brl(PRECO_ANUAL)}/ano.</p>'}
 <a class="bt2" href="/assinar?trocar=1">Mudar para o Premium</a><a class="bt2 sec" href="/">Voltar para a busca</a>""")
 
 
@@ -5132,7 +5136,7 @@ def pagina_black(c):
                                               f"Manifestação contra concorrente ({LIMITES_IA['manifestacao']}/mês)"))
     atual = "Silver" if _nivel(c) == "standard" else "Premium"
     if _vaga_black():
-        preco = f'<p class="sub">Black: <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros; depois, {_brl(PRECO_BLACK)}) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
+        preco = f'<p class="sub">Black: <s>{_brl(PRECO_BLACK)}</s> <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
     else:
         preco = f'<p class="sub">Black: <b>{_brl(PRECO_BLACK)}/mês</b> ou {_brl(PRECO_BLACK_ANUAL)}/ano.</p>'
     return _pagina_simples("Plano Black", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
@@ -5172,7 +5176,7 @@ def _brl(v):
 
 
 def _vaga_fundador():
-    """Os primeiros assinantes que pagam ficam com o preço de fundador nos primeiros 12 meses."""
+    """Os primeiros assinantes (Silver e Premium) pagam o preço de fundador enquanto continuarem assinando."""
     try:
         return sum(1 for u in contas_listar() if u.get("pago_ate") and u.get("email") != _email_dono()) < VAGAS_FUNDADOR
     except Exception:
@@ -5195,6 +5199,18 @@ def _preco_black_mensal():
 
 def _preco_black_anual():
     return PRECO_BLACK_ANUAL_FUNDADOR if _vaga_black() else PRECO_BLACK_ANUAL
+
+
+def _preco(plano, normal=False):
+    """Valor a cobrar no plano (mensal, anual, std-…, blk-…): o de fundador enquanto houver vaga, senão o normal."""
+    std, blk, anual = plano.startswith("std"), plano.startswith("blk"), plano.endswith("anual")
+    if blk:
+        f = not normal and _vaga_black()
+        return (PRECO_BLACK_ANUAL_FUNDADOR if f else PRECO_BLACK_ANUAL) if anual else (PRECO_BLACK_FUNDADOR if f else PRECO_BLACK)
+    f = not normal and _vaga_fundador()
+    if std:
+        return (PRECO_STD_ANUAL_FUNDADOR if f else PRECO_STD_ANUAL) if anual else (PRECO_STD_FUNDADOR if f else PRECO_STD)
+    return (PRECO_ANUAL_FUNDADOR if f else PRECO_ANUAL) if anual else (PRECO_FUNDADOR if f else PRECO_MENSAL)
 
 
 def _asaas_cliente(u, doc):
@@ -5236,20 +5252,14 @@ def asaas_assinar(u, plano, doc):
     sub = _asaas_assinatura_ativa(cid)
     if sub and (_asaas_tipo(sub) != ("std" if std else "blk" if blk else "gold") or (sub.get("cycle") == "YEARLY") != anual):
         # trocou de plano: muda o valor da assinatura (a fatura em aberto também) e libera o novo plano já
-        valor = ((PRECO_STD_ANUAL if anual else PRECO_STD) if std else (_preco_black_anual() if anual else _preco_black_mensal()) if blk
-                 else (PRECO_ANUAL if anual else PRECO_MENSAL))
+        valor = _preco(plano)
         _asaas("POST", "/subscriptions/" + sub["id"], {"value": valor, "cycle": "YEARLY" if anual else "MONTHLY",
                                                      "description": "NaMiraPregão - " + nome, "updatePendingPayments": True})
         if u.get("status") in ("ativo", "cancelado"):
             conta_mudar(u["email"], {"plano": plano})
         sub = _asaas("GET", "/subscriptions/" + sub["id"])
     if not sub:
-        if std:
-            valor = PRECO_STD_ANUAL if anual else PRECO_STD
-        elif blk:
-            valor = _preco_black_anual() if anual else _preco_black_mensal()
-        else:
-            valor = PRECO_ANUAL if anual else (PRECO_FUNDADOR if _vaga_fundador() else PRECO_MENSAL)
+        valor = _preco(plano)
         hoje = _hoje_br()
         # quem ainda está no teste grátis só paga a primeira no fim do teste (pode pagar antes, se quiser)
         teste = str(u.get("teste_ate") or "")[:10] if u.get("status") == "teste" else ""
@@ -5347,10 +5357,23 @@ def tratar_asaas_webhook(handler):
     handler.wfile.write(b'{"ok":true}')
 
 
+def _op_plano(plano, nome, marcado):
+    """Opção da página Assinar: preço normal riscado e o de fundador (quando ainda há vaga)."""
+    v, n, anual = _preco(plano), _preco(plano, normal=True), plano.endswith("anual")
+    de = f'<s style="color:#94a3bb;font-weight:400">{_brl(n)}</s> ' if v < n else ""
+    if v < n:
+        vagas = VAGAS_BLACK_FUNDADOR if plano.startswith("blk") else VAGAS_FUNDADOR
+        obs = f"🎁 Preço de fundador para os {vagas} primeiros, enquanto você continuar assinando"
+    else:
+        obs = "Cancele quando quiser"
+    if anual:
+        obs = f"Pague o ano e ganhe 2 meses · equivale a {_brl(v / 12)}/mês" + (" · 🎁 preço de fundador" if v < n else "")
+    return (f'<label class="plano"><input type="radio" name="plano" value="{plano}"{" checked" if marcado else ""}><span>'
+            f'<b>{nome} · {de}{_brl(v)}/{"ano" if anual else "mês"}</b><small>{obs}</small></span></label>')
+
+
 def pagina_assinar(u, erro=""):
     from html import escape as e
-    fundador = _vaga_fundador()
-    mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
     doc = _cnpj_fmt(u.get("cnpj")) if u.get("cnpj") else ""
     teste = _situacao(u)
     aviso_teste = (f'<p class="sub" style="margin-top:10px">Você ainda está no teste grátis: a primeira cobrança vence no fim do teste. Pode pagar antes, se preferir.</p>'
@@ -5361,15 +5384,14 @@ def pagina_assinar(u, erro=""):
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
 <p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
-<label class="plano"><input type="radio" name="plano" value="mensal"{' checked' if atual in ('mensal', '') else ''}><span><b>Premium mensal · {_brl(mensal)}/mês</b>
-{f'<small>🎁 Preço de fundador: {_brl(mensal)} nos primeiros 12 meses (depois {_brl(PRECO_MENSAL)}) · restam poucas vagas</small>' if fundador else '<small>Cancele quando quiser</small>'}</span></label>
-<label class="plano"><input type="radio" name="plano" value="anual"{' checked' if atual == 'anual' else ''}><span><b>Premium anual · {_brl(PRECO_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+{_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
+{_op_plano("anual", "Premium anual", atual == 'anual')}
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital ({LIMITES_IA["leitura"]} leituras/mês), Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação ({LIMITES_IA["manifestacao"]}/mês)</p>
-<label class="plano"><input type="radio" name="plano" value="blk-mensal"{' checked' if atual == 'blk-mensal' else ''}><span><b>Black mensal · {_brl(_preco_black_mensal())}/mês</b>{f'<small>🎁 Preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros: {_brl(PRECO_BLACK_FUNDADOR)} enquanto você continuar assinando (depois das vagas, {_brl(PRECO_BLACK)}) · restam poucas vagas</small>' if _vaga_black() else '<small>Cancele quando quiser</small>'}</span></label>
-<label class="plano"><input type="radio" name="plano" value="blk-anual"{' checked' if atual == 'blk-anual' else ''}><span><b>Black anual · {_brl(_preco_black_anual())}/ano</b><small>Equivale a {_brl(_preco_black_anual() / 12)}/mês · pagamento único por ano{f' · 🎁 preço de fundador (depois das vagas, {_brl(PRECO_BLACK_ANUAL)})' if _vaga_black() else ''}</small></span></label>
+{_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
+{_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
 <p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
-<label class="plano"><input type="radio" name="plano" value="std-mensal"{' checked' if atual == 'std-mensal' else ''}><span><b>Silver mensal · {_brl(PRECO_STD)}/mês</b><small>Cancele quando quiser</small></span></label>
-<label class="plano"><input type="radio" name="plano" value="std-anual"{' checked' if atual == 'std-anual' else ''}><span><b>Silver anual · {_brl(PRECO_STD_ANUAL)}/ano</b><small>Equivale a {_brl(PRECO_STD_ANUAL / 12)}/mês · pagamento único por ano</small></span></label>
+{_op_plano("std-mensal", "Silver mensal", atual == 'std-mensal')}
+{_op_plano("std-anual", "Silver anual", atual == 'std-anual')}
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
 <div class="pix-dica" style="display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:13px 15px;border-radius:12px;border:1px solid rgba(50,188,173,.55);background:rgba(50,188,173,.12)">
@@ -5544,12 +5566,12 @@ def email_teste_acabando(u):
     fim = time.strftime("%d/%m/%Y", time.gmtime(_quando(u.get("teste_ate")) - 3 * 3600))
     fundador = _vaga_fundador()
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
-    preco = (f'{_em_selo("🎁 PREÇO DE FUNDADOR")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
-             f'<br>Esse valor vale <b style="color:{O}">nos primeiros 12 meses</b> (depois, o preço normal é {_brl(PRECO_MENSAL)}). Restam poucas vagas.') if fundador else \
+    preco = (f'{_em_selo("🎁 PREÇO DE FUNDADOR")}<br><b style="color:#fff;font-size:24px;line-height:1.9"><s style="font-size:16px;color:#dbe4f3;font-weight:normal">{_brl(PRECO_MENSAL)}</s> {_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
+             f'<br>Esse valor fica <b style="color:{O}">enquanto você continuar assinando</b>. Restam poucas vagas.') if fundador else \
             (f'{_em_selo("ASSINATURA")}<br><b style="color:#fff;font-size:24px;line-height:1.9">{_brl(mensal)}<span style="font-size:15px;color:#dbe4f3;font-weight:normal">/mês</span></b>'
              f'<br>Ou {_brl(PRECO_ANUAL)} no plano anual. Cancele quando quiser.')
     preco = preco.replace("/mês</span></b>", "/mês</span> <span style=\"font-size:14px;color:#dbe4f3;font-weight:normal\">no Premium</span></b>", 1) + \
-        f'<br><span style="font-size:13px;color:#dbe4f3">Ou plano Silver (busca e alertas) por {_brl(PRECO_STD)}/mês.</span>'
+        f'<br><span style="font-size:13px;color:#dbe4f3">Ou plano Silver (busca e alertas) por {_brl(_preco("std-mensal"))}/mês.</span>'
     item = lambda ico, txt: f'<tr><td valign="top" style="padding:0 10px 9px 0;font-size:17px;width:26px">{ico}</td><td style="padding:0 0 9px;font:15px/1.45 Arial,sans-serif;color:{_EM["txt"]}">{txt}</td></tr>'
     html = _em_casca("Seu teste grátis acaba em 2 dias", [
         _em_p(f"Olá{', ' + nome if nome else ''}! Seu teste do NaMiraPregão vai até <b>{fim}</b>. Assine agora para continuar sem parar de receber as licitações da sua área.").replace("margin:0 0 14px", "margin:0"),
@@ -5862,15 +5884,16 @@ def pagina_landing():
     fundador = _sb_ligado() and _vaga_fundador()
     blk_f = _sb_ligado() and _vaga_black()
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
+    std_m = PRECO_STD_FUNDADOR if fundador else PRECO_STD
     h = (h.replace("{{ICONES}}", icones).replace("{{LOGO}}", LOGO_TOPO)
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
-         .replace("{{STD}}", _brl(PRECO_STD)).replace("{{STD_ANUAL}}", _brl(PRECO_STD_ANUAL))
+         .replace("{{STD}}", _brl(std_m)).replace("{{STD_DE}}", f"<s>{_brl(PRECO_STD)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_STD_ANUAL_FUNDADOR)}/ano" if fundador else f"ou {_brl(PRECO_STD_ANUAL)}/ano · cancele quando quiser")
          .replace("{{BLACK}}", _brl(PRECO_BLACK_FUNDADOR if blk_f else PRECO_BLACK))
          .replace("{{BLACK_FITA}}", f"🎁 Só {VAGAS_BLACK_FUNDADOR} vagas com preço de fundador" if blk_f else "🤖 Com IA")
-         .replace("{{BLACK_DE}}", f"<s>{_brl(PRECO_BLACK)}</s> · preço travado enquanto assinar · ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano" if blk_f else f"ou {_brl(PRECO_BLACK_ANUAL)}/ano · cancele quando quiser").replace("{{BLACK_ANUAL}}", _brl(PRECO_BLACK_ANUAL))
+         .replace("{{BLACK_DE}}", f"<s>{_brl(PRECO_BLACK)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano" if blk_f else f"ou {_brl(PRECO_BLACK_ANUAL)}/ano · cancele quando quiser").replace("{{BLACK_ANUAL}}", _brl(PRECO_BLACK_ANUAL))
          .replace("{{LEITURAS}}", str(LIMITES_IA["leitura"])).replace("{{MANIFS}}", str(LIMITES_IA["manifestacao"]))
          .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else '<div class="fita">⭐ Mais completo</div>')
-         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · nos primeiros 12 meses · ou {_brl(PRECO_ANUAL)}/ano" if fundador else f"ou {_brl(PRECO_ANUAL)}/ano · cancele quando quiser"))
+         .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_ANUAL_FUNDADOR)}/ano" if fundador else f"ou {_brl(PRECO_ANUAL)}/ano · cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
     return h
 
