@@ -3968,8 +3968,6 @@ function saldoIA() {
   const U = window.NM_USO;
   if (!U) return "";
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  if (U.dona) return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu uso de IA em ${U.mes}</b><small>Sem limite</small></div>
-    <div class="pl-s-grade">${U.itens.map(([k, nome, usado]) => `<div class="pl-s-it"><div class="pl-s-top"><span>${cap(nome)}</span><b>${usado}</b></div><small>Usadas neste mês.</small></div>`).join("")}</div></section>`;
   const linha = ([k, nome, usado, lim]) => {
     const resta = Math.max(0, lim - usado), pct = Math.min(100, Math.round(usado / lim * 100));
     const cor = usado >= lim ? "fim" : (pct >= 80 ? "quase" : "");
@@ -4941,7 +4939,7 @@ def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
     linhas, soma = [], 0.0
-    dona = {"nome": "Você", "email": "sem limite", "dona": True}
+    dona = {"nome": "Você", "email": "sua conta", "dona": True}
     for u in [dona] + list(us):
         uso = uso_ia_ler(u)
         if not (u.get("dona") or _e_black(u) or int(uso.get("total") or 0)):
@@ -4952,8 +4950,6 @@ def _admin_uso_ia(us):
         soma += custo
         custo_txt = f"{custo:.2f}".replace(".", ",")
         def cel(k):
-            if u.get("dona"):
-                return f'<td style="text-align:center">{n[k]}</td>'
             lim = LIMITES_IA[k]
             cor = "#f87171" if n[k] >= lim else ("#fbbf24" if n[k] >= lim * 0.8 else "")
             return f'<td style="text-align:center{";color:" + cor + ";font-weight:700" if cor else ""}">{n[k]}<small style="color:#94a3bb">/{lim}</small></td>'
