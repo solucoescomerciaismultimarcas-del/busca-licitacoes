@@ -759,7 +759,16 @@ def uso_ia_somar(c, acao, lote):
                         u["lotes"] = (lotes + [lote])[-20:]
                 if acao:
                     u[acao] = int(u.get(acao) or 0) + 1
+            avisar = []  # e-mail quando chega a 80% e quando acaba (uma vez por mês cada)
+            for k in ((acao,) if acao in LIMITES_IA else ()) + ("total",):
+                usado, lim, ja = int(u.get(k) or 0), LIMITES_IA[k], u.get("avisos") or []
+                tipo = "fim" if usado >= lim else ("quase" if usado >= -(-lim * 4 // 5) else "")
+                if tipo and k + ":" + tipo not in ja:
+                    u["avisos"] = ja + [k + ":" + tipo] + ([k + ":quase"] if tipo == "fim" else [])
+                    avisar.append((k, usado, lim, tipo))
             conta_mudar(c["email"], {"uso_ia": u})
+            for k, usado, lim, tipo in avisar[:1]:
+                _em_fundo(email_uso_ia, {"email": c["email"], "nome": c.get("nome") or ""}, k, usado, lim, tipo)
         except Exception as ex:
             sys.stderr.write("uso_ia: não consegui somar (" + erro_txt(ex)[:200] + ")\n"); sys.stderr.flush()
             return None
@@ -5470,6 +5479,31 @@ def email_docs_vencendo(u, docs):
         _em_nota("Em <b>Meus Documentos</b>, cada certidão tem o link do site oficial para emitir a nova. Depois é só clicar em <b>Trocar</b> e enviar o arquivo novo.", tracejada=False),
     ])
     enviar_email(f"NaMiraPregão: {'certidão vence' if len(docs) == 1 else str(len(docs)) + ' certidões vencem'} em 7 dias", html, u["email"])
+
+
+def email_uso_ia(u, k, usado, lim, tipo):
+    """Plano Black: avisa quando o uso da IA de uma função chega a 80% e quando acaba."""
+    nome = _primeiro_nome(u)
+    mes = int(_mes_br().split("-")[1])
+    prox = MESES_BR[mes % 12]
+    nm = NOMES_USO[k][1]
+    resta = max(0, lim - usado)
+    if tipo == "fim":
+        tit = f"Suas {nm} de {MESES_BR[mes - 1]} acabaram" if k != "total" else f"Seus usos da IA de {MESES_BR[mes - 1]} acabaram"
+        txt = (f"Olá{', ' + nome if nome else ''}! Você usou {'todas as' if k != 'total' else 'todos os'} <b>{lim} {nm}</b> deste mês. "
+               f"A função volta a funcionar em <b>1º de {prox}</b>. Precisa de mais antes disso? Fale com a gente pelo MiraChat.")
+        assunto = f"NaMiraPregão: {nm} do mês acabaram"
+    else:
+        tit = f"Restam {resta} {nm if resta != 1 else NOMES_USO[k][0]} neste mês"
+        txt = (f"Olá{', ' + nome if nome else ''}! Você já usou <b>{usado} de {lim} {nm}</b> de {MESES_BR[mes - 1]}. "
+               f"Restam <b>{resta}</b>. O saldo renova em <b>1º de {prox}</b>.")
+        assunto = f"NaMiraPregão: restam {resta} {nm if resta != 1 else NOMES_USO[k][0]} neste mês"
+    html = _em_casca(tit, [
+        _em_p(txt).replace("margin:0 0 14px", "margin:0"),
+        _em_botao("Ver meu saldo de IA", SITE_PUBLICO + "/painel"),
+        _em_nota("O saldo de cada função aparece no topo do <b>Painel do Licitante</b>.", tracejada=False),
+    ], motivo="Você recebeu este e-mail porque assina o plano Black do NaMiraPregão.")
+    enviar_email(assunto, html, u["email"])
 
 
 def email_teste_acabando(u):
