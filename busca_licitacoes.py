@@ -1192,6 +1192,18 @@ def gasto_pdm(texto):
     return res
 
 
+_EMAIL_ESCURO = ('<style>@media (prefers-color-scheme:dark){.nm-lc{display:none!important}.nm-le{display:block!important;max-height:none!important}'
+                 '.nm-bg{background:#0B0E11!important;color:#E5E7EB!important}.nm-cd{background:#1E2228!important;border-color:#3A414B!important}'
+                 '.nm-cd td{border-color:#3A414B!important}.nm-t{color:#F3F4F6!important}.nm-m{color:#A3ACB9!important}.nm-a{color:#D4AF37!important}.nm-r{color:#F87171!important}}</style>')
+
+
+def _logo_email(margem):
+    est = f"display:block;border:0;height:60px;width:auto;margin:{margem};font:700 22px Arial,sans-serif;color:#3b7bea"
+    return (f'<img class="nm-lc" src="{SITE}/logo-email.png?v=10" alt="NaMiraPregão" width="214" height="60" style="{est}">'
+            f'<!--[if !mso]><!--><img class="nm-le" src="{SITE}/logo-email-escura.png?v=10" alt="NaMiraPregão" width="214" height="60" '
+            f'style="{est.replace("display:block", "display:none")};max-height:0"><!--<![endif]-->')
+
+
 def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
     from html import escape as e
 
@@ -1206,39 +1218,39 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
         prazo = f"{prazo[8:10]}/{prazo[5:7]}/{prazo[0:4]} às {prazo[11:16]}" if len(prazo) >= 16 else "não informado"
         link = SITE + "/licitacao?id=" + urllib.parse.quote(x["id"], safe="")
         return (f'<tr><td style="padding:12px 14px;border-bottom:1px solid #e3e8f0">'
-                f'<div style="font-size:12px;color:#5a6b80">{e(x["modalidadeNome"])} {e(x["numero"])} · UASG {e(x["uasg"])} · {e(x["portal"])} · {e(", ".join(x.get("categorias", [])))}'
+                f'<div class="nm-m" style="font-size:12px;color:#5a6b80">{e(x["modalidadeNome"])} {e(x["numero"])} · UASG {e(x["uasg"])} · {e(x["portal"])} · {e(", ".join(x.get("categorias", [])))}'
                 + '</div>'
-                f'<div style="font-weight:700;color:#0c326f;margin:2px 0">{e(x["orgao"])}</div>'
-                f'<div style="color:#14202e">{e(x["objeto"][:280])}</div>'
-                f'<div style="font-size:13px;margin-top:4px"><b>{valor}</b> · propostas até <b style="color:#b3261e">{prazo}</b> · '
-                f'<a href="{link}" style="color:#1351b4">Abrir</a></div></td></tr>')
+                f'<div class="nm-t" style="font-weight:700;color:#0c326f;margin:2px 0">{e(x["orgao"])}</div>'
+                f'<div class="nm-t" style="color:#14202e">{e(x["objeto"][:280])}</div>'
+                f'<div class="nm-t" style="font-size:13px;margin-top:4px;color:#14202e"><b>{valor}</b> · propostas até <b class="nm-r" style="color:#b3261e">{prazo}</b> · '
+                f'<a class="nm-a" href="{link}" style="color:#1351b4">Abrir</a></div></td></tr>')
 
     def bloco(titulo, lista, vazio):
-        corpo = "".join(linha(x) for x in lista[:60]) or f'<tr><td style="padding:12px 14px;color:#5a6b80">{vazio}</td></tr>'
-        extra = f'<tr><td style="padding:10px 14px;color:#5a6b80">… e mais {len(lista) - 60}. Veja todas no site.</td></tr>' if len(lista) > 60 else ""
-        return (f'<h2 style="font-size:16px;margin:22px 0 8px;color:#0c326f">{titulo} ({len(lista)})</h2>'
-                f'<table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f0;border-radius:8px">{corpo}{extra}</table>')
+        corpo = "".join(linha(x) for x in lista[:60]) or f'<tr><td class="nm-m" style="padding:12px 14px;color:#5a6b80">{vazio}</td></tr>'
+        extra = f'<tr><td class="nm-m" style="padding:10px 14px;color:#5a6b80">… e mais {len(lista) - 60}. Veja todas no site.</td></tr>' if len(lista) > 60 else ""
+        return (f'<h2 class="nm-t" style="font-size:16px;margin:22px 0 8px;color:#0c326f">{titulo} ({len(lista)})</h2>'
+                f'<table class="nm-cd" style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f0;border-radius:8px">{corpo}{extra}</table>')
 
     filtro = f'{", ".join(portais) or "todos os portais"} · {", ".join(ufs)}' + (f' · palavras: {", ".join(palavras)}' if palavras else "")
     if filtro_txt:
         filtro = filtro_txt
     if filtro_txt and not novas and not urgentes:
-        return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e"><div style="max-width:720px;margin:auto">'
-                f'<img src="{SITE}/logo-email.png?v=9" alt="NaMiraPregão" width="227" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 10px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
-                f'<div style="background:#fff;border:1px solid #e3e8f0;border-radius:8px;padding:18px 20px">'
-                f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
-                f'<div style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
-                f'<div style="color:#14202e;font-size:14px;margin-top:12px">Dica: se isso acontecer sempre, acrescente estados vizinhos ou mais palavras nos seus alertas.</div>'
+        return (_EMAIL_ESCURO + f'<div class="nm-bg" style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e"><div style="max-width:720px;margin:auto">' +
+                _logo_email("0 0 10px -6px") +
+                f'<div class="nm-cd" style="background:#fff;border:1px solid #e3e8f0;border-radius:8px;padding:18px 20px">'
+                f'<div class="nm-t" style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
+                f'<div class="nm-m" style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
+                f'<div class="nm-t" style="color:#14202e;font-size:14px;margin-top:12px">Dica: se isso acontecer sempre, acrescente estados vizinhos ou mais palavras nos seus alertas.</div>'
                 f'<a href="{SITE}/alertas" style="display:inline-block;margin-top:14px;background:#1351b4;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px">Ajustar meus alertas</a></div>'
-                f'<p style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no NaMiraPregão.</p></div></div>')
-    return (f'<div style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
-            f'<div style="max-width:720px;margin:auto">'
-            f'<img src="{SITE}/logo-email.png?v=9" alt="NaMiraPregão" width="227" height="60" style="display:block;border:0;height:60px;width:auto;margin:0 0 6px -6px;font:700 22px Arial,sans-serif;color:#3b7bea">'
-            f'<div style="font-size:17px;font-weight:700;color:#0c326f;margin:0 0 2px">Resumo do dia</div>'
-            f'<div style="color:#5a6b80;font-size:13px">{e(filtro)}</div>'
+                f'<p class="nm-m" style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no NaMiraPregão.</p></div></div>')
+    return (_EMAIL_ESCURO + f'<div class="nm-bg" style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
+            f'<div style="max-width:720px;margin:auto">' +
+            _logo_email("0 0 6px -6px") +
+            f'<div class="nm-t" style="font-size:17px;font-weight:700;color:#0c326f;margin:0 0 2px">Resumo do dia</div>'
+            f'<div class="nm-m" style="color:#5a6b80;font-size:13px">{e(filtro)}</div>'
             + bloco("🆕 Novas nas últimas 24 horas", novas, "Nenhuma licitação nova hoje.")
             + bloco("⚠ Encerram nos próximos 2 dias", urgentes, "Nenhuma encerrando nos próximos 2 dias.")
-            + f'<p style="font-size:12px;color:#5a6b80;margin-top:18px">Abra o site para ver todas: <a href="{SITE}" style="color:#1351b4">{SITE}</a>. '
+            + f'<p class="nm-m" style="font-size:12px;color:#5a6b80;margin-top:18px">Abra o site para ver todas: <a href="{SITE}" style="color:#1351b4">{SITE}</a>. '
               f'Dados do PNCP. Confira sempre o edital no portal antes de participar.</p></div></div>')
 
 
@@ -4180,7 +4192,7 @@ import hmac
 import secrets
 
 COOKIE_ACESSO = "sl_acesso"
-ABERTOS_SEM_SENHA = ("/entrar", "/entrar/google", "/sair", "/tarefa/email", "/logo-email.png", "/asaas/webhook")
+ABERTOS_SEM_SENHA = ("/entrar", "/entrar/google", "/sair", "/tarefa/email", "/logo-email.png", "/logo-email-escura.png", "/asaas/webhook")
 
 
 def _senha_site():
@@ -5314,7 +5326,7 @@ def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
     bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
           f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
     return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
-<img src="{SITE_PUBLICO}/logo-email.png?v=9" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
+<img src="{SITE_PUBLICO}/logo-email.png?v=10" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
 <h2 style="font-size:20px;margin:0 0 14px">{e(titulo)}</h2>{ps}{bt}
 <p style="font-size:12.5px;color:#7a889e;line-height:1.5;border-top:1px solid #d8e0eb;padding-top:12px;margin-top:24px">{rodape or 'NaMiraPregão · namirapregao.com.br'}</p></div>"""
 
@@ -5364,7 +5376,7 @@ def _em_casca(titulo, blocos, motivo="Você recebeu este e-mail porque tem uma c
     linhas = "".join(f'<tr><td style="padding:{"20px" if k else "12px"} 28px 0">{b}</td></tr>' for k, b in enumerate(blocos))
     return f"""<div style="margin:0;padding:24px 10px;background:#eef2f8">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {B}">
-<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=9" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{_EM["az"]}"></td></tr>
+<tr><td style="padding:26px 28px 6px"><img src="{site}/logo-email.png?v=10" alt="NaMiraPregão" width="240" style="display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:{_EM["az"]}"></td></tr>
 <tr><td style="padding:14px 28px 0"><h1 style="margin:0;font:bold 25px/1.25 Arial,sans-serif;color:{N}">{titulo}</h1></td></tr>
 {linhas}
 <tr><td style="padding:24px 28px 26px"><div style="border-top:1px solid {B};padding-top:18px;font:12.5px/1.6 Arial,sans-serif;color:#7a889e">
@@ -6260,8 +6272,8 @@ class Handler(BaseHTTPRequestHandler):
                 exp = str(int(time.time()) + 120)
                 q["passe"] = exp + "." + hmac.new(_token_site().encode(), ("score-passe|" + exp).encode(), hashlib.sha256).hexdigest()
             return _redirecionar(self, SCORE_URL + "/" + ("?" + urllib.parse.urlencode(q) if q else ""))
-        if u.path == "/logo-email.png":
-            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_email.png"), "rb") as f:
+        if u.path in ("/logo-email.png", "/logo-email-escura.png"):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_email_escura.png" if "escura" in u.path else "logo_email.png"), "rb") as f:
                 dados = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
