@@ -703,8 +703,22 @@ def _mes_br(t=None):
     return time.strftime("%Y-%m", time.gmtime((t or time.time()) - 3 * 3600))
 
 
+_USO_DONA = "uso_ia:dona"  # o uso da dona fica guardado na tabela "fotos" (ela não tem linha em "usuarios")
+
+
+def _uso_dona_ler():
+    try:
+        r = _sb("GET", "fotos?email=eq." + urllib.parse.quote(_USO_DONA) + "&select=img")
+        u = json.loads(r[0]["img"]) if r else {}
+    except Exception:
+        u = {}
+    return u if isinstance(u, dict) and u.get("mes") == _mes_br() else {"mes": _mes_br()}
+
+
 def uso_ia_ler(c):
     """Uso da IA do mês atual: {"mes", "leitura", "pergunta", "manifestacao", "total", "lotes"}."""
+    if (c or {}).get("dona"):
+        return _uso_dona_ler()
     u = (c or {}).get("uso_ia") or {}
     if isinstance(u, str):
         try:
@@ -742,7 +756,24 @@ def uso_ia_conferir(c, acao, lote):
 
 def uso_ia_somar(c, acao, lote):
     """Depois que a IA respondeu: soma 1 no mês. Devolve {"acao", "usado", "limite"} para a ferramenta avisar."""
-    if not c or c.get("dona") or not c.get("email"):
+    if not c:
+        return None
+    if c.get("dona"):  # sem limite e sem aviso: só conta, para ela acompanhar no Admin e no Painel
+        with _uso_trava:
+            try:
+                u = _uso_dona_ler()
+                u["total"] = int(u.get("total") or 0) + 1
+                if acao == "manifestacao":
+                    u["manif_partes"] = int(u.get("manif_partes") or 0) + 1
+                if acao in ("leitura", "pergunta") or (acao == "manifestacao" and not (lote and lote in (u.get("lotes") or []))):
+                    u[acao] = int(u.get(acao) or 0) + 1
+                    if acao == "manifestacao" and lote:
+                        u["lotes"] = ((u.get("lotes") or []) + [lote])[-20:]
+                _sb("POST", "fotos?on_conflict=email", {"email": _USO_DONA, "img": json.dumps(u)}, "resolution=merge-duplicates,return=minimal")
+            except Exception as ex:
+                sys.stderr.write("uso_ia (dona): não consegui somar (" + erro_txt(ex)[:200] + ")\n"); sys.stderr.flush()
+        return None
+    if not c.get("email"):
         return None
     with _uso_trava:
         try:
@@ -3937,7 +3968,8 @@ function saldoIA() {
   const U = window.NM_USO;
   if (!U) return "";
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  if (U.dona) return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu saldo de IA em ${U.mes}</b><small>Conta da dona: sem limite</small></div></section>`;
+  if (U.dona) return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu uso de IA em ${U.mes}</b><small>Conta da dona: sem limite</small></div>
+    <div class="pl-s-grade">${U.itens.map(([k, nome, usado]) => `<div class="pl-s-it"><div class="pl-s-top"><span>${cap(nome)}</span><b>${usado}</b></div><small>Usadas neste mês.</small></div>`).join("")}</div></section>`;
   const linha = ([k, nome, usado, lim]) => {
     const resta = Math.max(0, lim - usado), pct = Math.min(100, Math.round(usado / lim * 100));
     const cor = usado >= lim ? "fim" : (pct >= 80 ? "quase" : "");
@@ -4909,9 +4941,10 @@ def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
     linhas, soma = [], 0.0
-    for u in us:
+    dona = {"nome": "Você (dona)", "email": "sem limite", "dona": True}
+    for u in [dona] + list(us):
         uso = uso_ia_ler(u)
-        if not (_e_black(u) or int(uso.get("total") or 0)):
+        if not (u.get("dona") or _e_black(u) or int(uso.get("total") or 0)):
             continue
         n = {k: int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total")}
         outros = max(0, n["total"] - n["leitura"] - n["pergunta"] - int(uso.get("manif_partes") or 0))
@@ -4919,6 +4952,8 @@ def _admin_uso_ia(us):
         soma += custo
         custo_txt = f"{custo:.2f}".replace(".", ",")
         def cel(k):
+            if u.get("dona"):
+                return f'<td style="text-align:center">{n[k]}</td>'
             lim = LIMITES_IA[k]
             cor = "#f87171" if n[k] >= lim else ("#fbbf24" if n[k] >= lim * 0.8 else "")
             return f'<td style="text-align:center{";color:" + cor + ";font-weight:700" if cor else ""}">{n[k]}<small style="color:#94a3bb">/{lim}</small></td>'
