@@ -694,7 +694,7 @@ LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 400}
 NOMES_USO = {"leitura": ("leitura de edital", "leituras de edital"), "pergunta": ("pergunta ao edital", "perguntas ao edital"),
              "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA")}
 # Custo medido por uso (US$), para a estimativa no Admin. Manifestação: provisório até medir.
-CUSTO_IA_US = {"leitura": 0.08, "pergunta": 0.05, "manifestacao": 0.10, "outros": 0.015}
+CUSTO_IA_US = {"leitura": 0.08, "pergunta": 0.05, "manifestacao": 0.35, "outros": 0.015}
 MESES_BR = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
 _uso_trava = threading.Lock()
 
