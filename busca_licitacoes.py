@@ -4471,6 +4471,24 @@ def foto_salvar(email, data_url):
     _fotos[email] = (time.time(), b)
 
 
+# ===== Papel timbrado da conta (Manifestação): mesma tabela "fotos", com a chave "timbrado:" + e-mail
+def timbrado_de(email):
+    return foto_de("timbrado:" + str(email or "").lower()) if email else None
+
+
+def timbrado_salvar(email, data_url):
+    email = "timbrado:" + str(email or "").lower()
+    data_url = str(data_url or "")
+    pre = next((p for p in ("data:image/jpeg;base64,", "data:image/png;base64,") if data_url.startswith(p)), "")
+    if not pre or len(data_url) > 1500000:
+        raise ValueError("Imagem inválida ou grande demais (até 1 MB).")
+    b = base64.b64decode(data_url[len(pre):], validate=True)
+    if b[:3] != b"\xff\xd8\xff" and b[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("Imagem inválida.")
+    _sb("POST", "fotos?on_conflict=email", {"email": email, "img": data_url[len(pre):]}, "resolution=merge-duplicates,return=minimal")
+    _fotos[email] = (time.time(), b)
+
+
 def foto_apagar(email):
     email = str(email or "").lower()
     _sb("DELETE", "fotos?email=eq." + urllib.parse.quote(email), None, "return=minimal")
@@ -6047,6 +6065,22 @@ class Handler(BaseHTTPRequestHandler):
                 if (_conta(self) or {}).get("dona"):
                     msg += " Motivo: " + det[:220]
                 return self._send(500, json.dumps({"erro": msg}, ensure_ascii=False), "application/json; charset=utf-8")
+        if caminho == "/api/timbrado":  # salva ou apaga o papel timbrado da conta (Manifestação)
+            if _barrar_sem_senha(self, caminho):
+                return
+            email = (_conta(self) or {}).get("email")
+            try:
+                tam = min(int(self.headers.get("Content-Length") or 0), 1600000)
+                d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
+                if not email or not _sb_ligado():
+                    raise ValueError("Entre na sua conta para salvar o timbrado.")
+                foto_apagar("timbrado:" + email.lower()) if d.get("apagar") else timbrado_salvar(email, d.get("img"))
+                return self._send(200, '{"ok": true}', "application/json; charset=utf-8")
+            except ValueError as ex:
+                return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as ex:
+                sys.stderr.write("timbrado: " + erro_txt(ex) + "\n"); sys.stderr.flush()
+                return self._send(500, json.dumps({"erro": "Não consegui salvar o timbrado agora."}, ensure_ascii=False), "application/json; charset=utf-8")
         if caminho == "/api/foto":
             if _barrar_sem_senha(self, caminho):
                 return
@@ -6197,6 +6231,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as ex:
                 sys.stderr.write("docs: " + erro_txt(ex) + "\n"); sys.stderr.flush()
                 return self._send(500, json.dumps({"erro": "Não consegui abrir os documentos agora. Tente de novo em instantes."}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/api/timbrado":  # papel timbrado salvo na conta de quem está logado
+            f = timbrado_de((_conta(self) or {}).get("email")) if _sb_ligado() else None
+            if not f:
+                return self._send(404, "sem timbrado", "text/plain; charset=utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png" if f[:4] == b"\x89PNG" else "image/jpeg")
+            self.send_header("Content-Length", str(len(f)))
+            self.send_header("Cache-Control", "private, no-store")
+            self.end_headers()
+            self.wfile.write(f)
+            return
         if u.path == "/foto":  # foto ou logo de quem está logado
             f = foto_de((_conta(self) or {}).get("email")) if _sb_ligado() else None
             if not f:
