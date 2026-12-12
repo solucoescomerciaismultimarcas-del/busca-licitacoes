@@ -399,9 +399,9 @@ async function buildMPdf(m,tim){
   if(!l.irr.length)para("Nenhuma irregularidade registrada.");else{var hd=[cell("Nº",{b:1,c:wh,fill:navy}),cell("Irregularidade e apontamento",{b:1,c:wh,fill:navy}),cell("Fundamento / Classificação",{b:1,c:wh,fill:navy})];
    table([500,5388,2900],l.irr.map(function(x,j){var p1=[{t:x.t,b:1}];if(x.o)p1.push({t:x.o,bf:2});return[{p:[{t:String(j+1)}]},{p:p1},{p:[{t:x.b},{t:x.cl,b:1,bf:2}]}]}),hd)}
   head("CONCLUSÃO");para(l.cc)});
- ens(244);para("Brasília-DF, "+m.data+".",{al:"l",bf:32,af:22});para("Licitante Interessada / Recorrente:",{b:1,al:"l",af:3});
+ var sg=m.sigA.length*16,cmp=(y-BOT)<244+sg&&(y-BOT)>=172+sg;ens((cmp?172:244)+sg);para("Brasília-DF, "+m.data+".",{al:"l",bf:cmp?4:32,af:cmp?10:22});para("Licitante Interessada / Recorrente:",{b:1,al:"l",af:3});
  m.sigA.forEach(function(r){para(r[0]+": "+r[1],{al:"l",af:2})});
- para("________________________________",{al:"l",bf:70,af:3});para(m.sigN||"Nome",{b:1,al:"l",af:2});para("Representante Legal / Titular",{al:"l",af:2});
+ para("________________________________",{al:"l",bf:cmp?42:70,af:3});para(m.sigN||"Nome",{b:1,al:"l",af:2});para("Representante Legal / Titular",{al:"l",af:2});
  var n=pages.length;pages.forEach(function(p,i){pg=p;var s="Página "+(i+1)+" de "+n;tx(s,W-71-wd(H,9,s),full?66:30,H,9,gry)});
  doc.setTitle("Manifestação para desclassificação e inabilitação");doc.setAuthor((m.sigA[0]&&m.sigA[0][1])||"");
  return await doc.save()}
