@@ -3048,6 +3048,10 @@ $("#tema").addEventListener("click", () => {
   if (claro) document.documentElement.setAttribute("data-theme", "light"); else document.documentElement.removeAttribute("data-theme");
   try { localStorage.setItem("siga_tema", claro ? "claro" : "escuro"); } catch (e) {}
 });
+window.addEventListener("storage", (e) => {  // trocou a cor em outra aba/janela (ex.: a janela das Mensagens): muda aqui também, na hora
+  if (e.key !== "siga_tema") return;
+  if (e.newValue === "claro") document.documentElement.setAttribute("data-theme", "light"); else document.documentElement.removeAttribute("data-theme");
+});
 $("#aba-op").addEventListener("click", () => {
   if (location.pathname !== "/") { location.href = "/?op=1"; return; }
   VER_SALVAS = true; window.scrollTo(0, 0); desenhar();
