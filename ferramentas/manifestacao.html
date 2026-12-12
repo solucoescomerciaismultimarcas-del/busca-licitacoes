@@ -349,7 +349,7 @@ m.lics.forEach(function(l,i){ch.push(H("FORNECEDOR ANALISADO"+(m.lics.length>1?"
 if(!l.irr.length)ch.push(P("Nenhuma irregularidade registrada."));else{var cols=[500,5388,2900],hd=["Nº","Irregularidade e apontamento","Fundamento / Classificação"],rows=[new D.TableRow({tableHeader:true,children:hd.map(function(h,k){return cell([cp(h,{b:true,c:"FFFFFF"})],cols[k],NV)})})];
 l.irr.forEach(function(x,j){var k1=[cp(x.t,{b:true})];if(x.o)k1.push(cp(x.o,{bf:40}));rows.push(new D.TableRow({children:[cell([cp(String(j+1))],cols[0]),cell(k1,cols[1]),cell([cp(x.b),cp(x.cl,{b:true,bf:40})],cols[2])]}))});ch.push(tbl(cols,rows))}
 ch.push(H("CONCLUSÃO"),P(l.cc))});
-var LF=D.AlignmentType.LEFT;ch.push(P("Brasília-DF, "+m.data+".",{bf:360,al:LF,kn:true}),P("Licitante Interessada / Recorrente:",{b:true,al:LF,af:60,kn:true}));
+var LF=D.AlignmentType.LEFT;ch.push(P("Brasília-DF, "+m.data+".",{bf:360,al:LF,kn:true}),P("Licitante Interessada / Recorrente:",{b:true,al:LF,bf:280,af:60,kn:true}));
 m.sigA.forEach(function(r){ch.push(P(r[0]+": "+r[1],{al:LF,af:40,kn:true}))});
 ch.push(P("________________________________",{al:LF,bf:480,af:60,kn:true}),P(m.sigN||"Nome",{b:true,al:LF,af:40,kn:true}),P("Representante Legal / Titular",{al:LF,af:40}));
 var sec={properties:{page:{size:{width:11906,height:16838},margin:full?{top:2550,bottom:1900,left:1701,right:1417,header:567,footer:1300}:{top:1417,bottom:1417,left:1701,right:1417,header:567,footer:567}}},children:ch,
@@ -399,7 +399,7 @@ async function buildMPdf(m,tim){
   if(!l.irr.length)para("Nenhuma irregularidade registrada.");else{var hd=[cell("Nº",{b:1,c:wh,fill:navy}),cell("Irregularidade e apontamento",{b:1,c:wh,fill:navy}),cell("Fundamento / Classificação",{b:1,c:wh,fill:navy})];
    table([500,5388,2900],l.irr.map(function(x,j){var p1=[{t:x.t,b:1}];if(x.o)p1.push({t:x.o,bf:2});return[{p:[{t:String(j+1)}]},{p:p1},{p:[{t:x.b},{t:x.cl,b:1,bf:2}]}]}),hd)}
   head("CONCLUSÃO");para(l.cc)});
- ens(170);para("Brasília-DF, "+m.data+".",{al:"l",bf:18,af:8});para("Licitante Interessada / Recorrente:",{b:1,al:"l",af:3});
+ ens(184);para("Brasília-DF, "+m.data+".",{al:"l",bf:18,af:22});para("Licitante Interessada / Recorrente:",{b:1,al:"l",af:3});
  m.sigA.forEach(function(r){para(r[0]+": "+r[1],{al:"l",af:2})});
  para("________________________________",{al:"l",bf:24,af:3});para(m.sigN||"Nome",{b:1,al:"l",af:2});para("Representante Legal / Titular",{al:"l",af:2});
  var n=pages.length;pages.forEach(function(p,i){pg=p;var s="Página "+(i+1)+" de "+n;tx(s,W-71-wd(H,9,s),full?66:30,H,9,gry)});
