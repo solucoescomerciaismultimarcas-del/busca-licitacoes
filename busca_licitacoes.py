@@ -3968,7 +3968,7 @@ function saldoIA() {
   const U = window.NM_USO;
   if (!U) return "";
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  if (U.dona) return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu uso de IA em ${U.mes}</b><small>Conta da dona: sem limite</small></div>
+  if (U.dona) return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu uso de IA em ${U.mes}</b><small>Sem limite</small></div>
     <div class="pl-s-grade">${U.itens.map(([k, nome, usado]) => `<div class="pl-s-it"><div class="pl-s-top"><span>${cap(nome)}</span><b>${usado}</b></div><small>Usadas neste mês.</small></div>`).join("")}</div></section>`;
   const linha = ([k, nome, usado, lim]) => {
     const resta = Math.max(0, lim - usado), pct = Math.min(100, Math.round(usado / lim * 100));
@@ -4941,7 +4941,7 @@ def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
     linhas, soma = [], 0.0
-    dona = {"nome": "Você (dona)", "email": "sem limite", "dona": True}
+    dona = {"nome": "Você", "email": "sem limite", "dona": True}
     for u in [dona] + list(us):
         uso = uso_ia_ler(u)
         if not (u.get("dona") or _e_black(u) or int(uso.get("total") or 0)):
