@@ -140,7 +140,7 @@ async function draw(){var b=document.getElementById("axb"),me=cur,N=cur.pdf.numP
 async function save(f){var dl=null;try{dl=await claude.use("downloads")}catch(e){}
  if(!dl){alert_("Download indisponível aqui.");return}try{await dl.save({filename:f.name,data:f})}catch(e){}}
 function alert_(t){var b=document.getElementById("axt");if(b&&!document.getElementById("axm").hidden)b.textContent=t}
-async function view(f){var m=modal(),b=document.getElementById("axb");m.hidden=false;b.innerHTML="";var pv=document.getElementById("axp"),nx=document.getElementById("axn");
+async function view(f){var m=modal(),b=document.getElementById("axb");m.hidden=false;try{m.scrollIntoView({block:"start"})}catch(e){}b.innerHTML="";var pv=document.getElementById("axp"),nx=document.getElementById("axn");
  document.getElementById("axt").textContent=f.name;
  try{
   if(/\.pdf$/i.test(f.name)||f.type==="application/pdf"){await loadPdf();var pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;cur={file:f,pdf:pdf,p:1};pv.hidden=nx.hidden=false;await draw()}
@@ -413,7 +413,7 @@ async function mpRun(prev){var bt=prev?$("pvw"):$("dwp"),t0=bt.textContent,dl=nu
   else{await dl.save({filename:"manifestacao-desclassificacao.pdf",data:new Blob([bytes],{type:"application/pdf"})});bt.textContent=t0}}
  catch(e){bt.textContent=e&&e.code==="declined"?t0:"Falhou ("+((e&&(e.code||e.message))||"erro").toString().slice(0,40)+"): tentar de novo"}
  bt.disabled=false}
-$("pvw").onclick=function(){mpRun(true)};$("dwp").onclick=function(){mpRun(false)};$("mpx").onclick=function(){$("mpv").hidden=true;$("mpb").innerHTML=""};document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("mpv").hidden)$("mpx").onclick()});
+$("pvw").onclick=function(){mpRun(true);setTimeout(function(){var m=$("mpv");if(m&&!m.hidden)m.scrollIntoView({behavior:"smooth",block:"start"})},400)};$("dwp").onclick=function(){mpRun(false)};$("mpx").onclick=function(){$("mpv").hidden=true;$("mpb").innerHTML=""};document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("mpv").hidden)$("mpx").onclick()});
 var LB=0;async function lerEdital(auto){if(LB)return;LB=1;try{await lerEdital0(auto)}finally{LB=0;edlList()}}
 async function lerEdital0(auto){var b=$("ler"),m=$("lm"),sm=null;try{sm=await claude.use("sample")}catch(e){}
 if(!sm){m.textContent="A IA ainda não está ligada. Preencha os campos à mão.";return}
@@ -525,6 +525,10 @@ var t=document.getElementById("tim");if(t)t.addEventListener("change",function()
 var x=document.getElementById("utdx");if(x)x.onclick=function(ev){ev.preventDefault();try{localStorage.removeItem("nm_timbrado")}catch(e){}mostra()};mostra()})();
 </script>
 <style id="nm-site">
+/* no site a ferramenta fica dentro da página: a visualização do PDF aparece no lugar (não por cima), senão fica fora da tela */
+#mpv:not([hidden]){position:static!important;inset:auto!important;z-index:auto!important;background:transparent!important;display:block!important;padding:0!important;margin-top:14px!important}
+#mpv strong{color:inherit!important}#mpv #mpb{overflow:visible!important}
+
 /* NaMiraPregão: mesma cara do site (cores, letra, sem cabeçalho próprio) */
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 :root,:root[data-theme="dark"]{--bg:#0B1730!important;--surf:#122342!important;--field:#0e1d39!important;--ink:#e8eef8!important;--mut:#94a3bb!important;--line:rgba(59,130,246,.26)!important;--acc:#38bdf8!important;--accfg:#06243a!important;--btn:#38bdf8!important;--btnh:#7dd3fc!important;--gold:#e6b032!important;--ok:#3ecf8e!important;--okbg:#0f2e24!important;--warn:#f5b94a!important;--warnbg:#33270f!important;--bad:#f6766f!important;--badbg:#371a1c!important;--dot:transparent!important;--glow:transparent!important;--g1:#0B1730!important;--g2:#0B1730!important;--sh:none!important;color-scheme:dark}
