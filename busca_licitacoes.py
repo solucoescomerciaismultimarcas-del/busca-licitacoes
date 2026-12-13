@@ -4825,7 +4825,7 @@ def pagina_criar_conta(erro="", dados=None):
     from html import escape as e
     d = dados or {}
     return _pagina_publica("Criar conta", f"""
-<div class="selo">🎁 {DIAS_TESTE} dias grátis · sem cartão</div>
+<div class="selo" style="transform:translateX(36px)">🎁 {DIAS_TESTE} dias grátis · sem cartão</div>
 <p>Crie sua conta e receba as licitações do seu ramo todo dia no e-mail.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/criar-conta" autocomplete="on">
