@@ -4955,6 +4955,22 @@ def _doc_valido(d):
     return True
 
 
+def _plano_txt(u):
+    """Nome do plano para o Admin: Silver / Premium / Black (mensal ou anual), ou Teste grátis."""
+    if u.get("dona"):
+        return "Black (dona)"
+    p = str(u.get("plano") or "")
+    if u.get("status") == "teste":
+        return "Teste grátis"
+    if not p:
+        return "—"
+    nome = "Black" if p.startswith("blk") else "Silver" if p.startswith("std") else "Premium"
+    return nome + (" anual" if p.endswith("anual") else " mensal")
+
+
+SALDO_IA_US = sum(LIMITES_IA[k] * CUSTO_IA_US[k] for k in ("leitura", "pergunta", "manifestacao"))  # quanto a IA custa no mês se usar tudo
+
+
 def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
@@ -4972,16 +4988,19 @@ def _admin_uso_ia(us):
         def cel(k):
             lim = LIMITES_IA[k]
             cor = "#f87171" if n[k] >= lim else ("#fbbf24" if n[k] >= lim * 0.8 else "")
-            return f'<td style="text-align:center{";color:" + cor + ";font-weight:700" if cor else ""}">{n[k]}<small style="color:#94a3bb">/{lim}</small></td>'
-        linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>{cel('leitura')}{cel('pergunta')}{cel('manifestacao')}
-<td style="text-align:center">{n['total']}</td><td style="text-align:right">US$ {custo_txt}</td></tr>""")
+            return (f'<td style="text-align:center{";color:" + cor + ";font-weight:700" if cor else ""}">{n[k]}<small style="color:#94a3bb">/{lim}</small>'
+                    f'<br><small style="color:#94a3bb;font-weight:400">restam {max(0, lim - n[k])}</small></td>')
+        saldo = max(0.0, SALDO_IA_US - custo)
+        cor_s = "#f87171" if saldo <= SALDO_IA_US * 0.1 else ("#fbbf24" if saldo <= SALDO_IA_US * 0.3 else "#3ecf8e")
+        linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td><td><small>{e(_plano_txt(u))}</small></td>{cel('leitura')}{cel('pergunta')}{cel('manifestacao')}
+<td style="text-align:right">US$ {custo_txt}</td><td style="text-align:right;color:{cor_s};font-weight:800">US$ {f"{saldo:.2f}".replace(".", ",")}<br><small style="color:#94a3bb;font-weight:400">de US$ {f"{SALDO_IA_US:.2f}".replace(".", ",")}</small></td></tr>""")
     ano, mes = _mes_br().split("-")
     tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
     if not linhas:
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
-    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Leituras</th><th>Perguntas</th><th>Manifestações</th><th>Total IA</th><th>Custo estimado</th></tr>'
-            + "".join(linhas) + f'<tr><td colspan="5" style="text-align:right"><b>Total do mês</b></td><td style="text-align:right"><b>US$ {f"{soma:.2f}".replace(".", ",")}</b></td></tr></table></div>'
-            + '<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Custo estimado. O valor real fica no console da Anthropic.</p>')
+    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Plano</th><th>Leituras</th><th>Perguntas</th><th>Manifestações</th><th style="text-align:right">Usado</th><th style="text-align:right">Saldo</th></tr>'
+            + "".join(linhas) + f'<tr><td colspan="5" style="text-align:right"><b>Total do mês</b></td><td style="text-align:right"><b>US$ {f"{soma:.2f}".replace(".", ",")}</b></td><td></td></tr></table></div>'
+            + '<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Valores estimados. O saldo volta ao cheio no dia 1º de cada mês. O valor real cobrado fica no console da Anthropic.</p>')
 
 
 def pagina_admin(aviso=""):
@@ -4994,7 +5013,7 @@ def pagina_admin(aviso=""):
     sits = [(u, _situacao(u)) for u in us]
     conta = lambda c: sum(1 for _, s in sits if s["cod"] == c)
     lin = "".join(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
-<td>{e(u.get('empresa') or '—')}<br><small>{e(_cnpj_fmt(u.get('cnpj')))}</small></td>
+<td><small>{e(_plano_txt(u))}</small></td><td>{e(u.get('empresa') or '—')}<br><small>{e(_cnpj_fmt(u.get('cnpj')))}</small></td>
 <td><span class="st {s['cod']}">{e(s['texto'])}</span></td><td><small>{e(str(u.get('criado') or '')[:10].split('-')[::-1] and '/'.join(str(u.get('criado') or '')[:10].split('-')[::-1]))}</small></td>
 <td><form method="post" action="/admin"><input type="hidden" name="email" value="{e(u.get('email'))}">
 <button name="acao" value="mais7" class="{_cor_bt(s, 'teste')}" title="Dar mais 7 dias grátis">+7 dias de teste</button><button name="acao" value="pago30" class="{_cor_bt(s, 'pago')}" title="Liberar 30 dias para quem pagou fora do site">Pagou 30 dias</button>
@@ -5002,7 +5021,7 @@ def pagina_admin(aviso=""):
     corpo = f"""<h2>Administração</h2><p class="sub">Só você vê esta página.</p>
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
 <div class="kp"><div><small>Assinantes</small><b>{len(us)}</b></div><div><small>Ativos</small><b>{conta('ativo')}</b></div><div><small>Em teste</small><b>{conta('teste')}</b></div><div><small>Atrasados</small><b>{conta('atrasado')}</b></div><div><small>Bloqueados</small><b>{conta('bloqueado')}</b></div></div>
-<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Empresa</th><th>Situação</th><th>Desde</th><th>Ações</th></tr>{lin or '<tr><td colspan="5">Nenhum assinante ainda.</td></tr>'}</table></div>
+<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Plano</th><th>Empresa</th><th>Situação</th><th>Desde</th><th>Ações</th></tr>{lin or '<tr><td colspan="6">Nenhum assinante ainda.</td></tr>'}</table></div>
 {_admin_uso_ia(us)}
 {('<h3 style="margin:20px 0 6px;font-size:15px">Avisos do Asaas</h3><div style="font-size:12.5px;color:#94a3bb">' + '<br>'.join(e(x) for x in _asaas_log) + '</div>') if _asaas_log else ''}
 <p class="pe"><a href="/">Voltar para o NaMiraPregão</a></p>"""
