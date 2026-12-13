@@ -4107,7 +4107,7 @@ function paginaCarteira() {  // Minha Carteira (só Black): créditos de IA do m
         <small>Valores aproximados: um edital grande gasta um pouco mais.</small></div>
       <div class="ct-box"><b>${resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         <p>Os créditos renovam todo dia 1º, e o que sobra não passa para o mês seguinte. ${resta <= 20 ? "Se precisar de mais antes disso" : "Se um dia precisar de mais"}, fale com a gente pelo MiraChat.</p>
-        <button type="button" class="ct-bt" onclick="var b=document.getElementById('sup-bt');if(b)b.click()">Falar pelo MiraChat</button></div></div>`;
+        <button type="button" class="ct-bt" onclick="var b=document.getElementById('sup-bt');if(b)b.click();else location.href='/atendimento'">Falar pelo MiraChat</button></div></div>`;
   }
   alvo.innerHTML = h;
 }
