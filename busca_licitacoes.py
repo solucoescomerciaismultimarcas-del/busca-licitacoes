@@ -690,9 +690,13 @@ IA_MODELOS = {
 #   pergunta     = cada "Pergunte ao edital" no Leitor
 #   manifestacao = cada "Verificar conformidade" na Manifestação (as várias partes contam como 1)
 #   total        = trava de segurança: todos os pedidos de IA do mês somados (Calculadora, Gerador, Buscador…)
-LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 400}
+LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 2000}  # por função: só referência; quem trava é a carteira
+# Carteira de IA do Black: cada assinante tem US$ CARTEIRA_IA_US por mês. O cliente vê isso como 100 "créditos de IA"
+# (1 crédito = 1% da carteira). Cada uso desconta o custo estimado (CUSTO_IA_US). Recomeça no dia 1º.
+CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "20") or 20)
 NOMES_USO = {"leitura": ("leitura de edital", "leituras de edital"), "pergunta": ("pergunta ao edital", "perguntas ao edital"),
-             "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA")}
+             "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA"),
+             "creditos": ("crédito de IA", "créditos de IA")}
 # Custo medido por uso (US$), para a estimativa no Admin. Manifestação: provisório até medir.
 CUSTO_IA_US = {"leitura": 0.08, "pergunta": 0.05, "manifestacao": 0.35, "outros": 0.015}
 MESES_BR = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
@@ -730,13 +734,24 @@ def uso_ia_ler(c):
     return u
 
 
+def _gasto_us(u):
+    """Custo estimado (US$) do que a pessoa já usou da IA no mês."""
+    n = {k: int(u.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total")}
+    outros = max(0, n["total"] - n["leitura"] - n["pergunta"] - int(u.get("manif_partes") or 0))
+    return n["leitura"] * CUSTO_IA_US["leitura"] + n["pergunta"] * CUSTO_IA_US["pergunta"] + n["manifestacao"] * CUSTO_IA_US["manifestacao"] + outros * CUSTO_IA_US["outros"]
+
+
+def creditos_usados(u):
+    """Créditos de IA usados no mês (0 a 100). Arredonda para cima: qualquer uso já conta 1."""
+    g = _gasto_us(u)
+    return 0 if g <= 0 else min(100, -(-int(round(g * 10000)) // int(round(CARTEIRA_IA_US * 100))))
+
+
 def _uso_msg_fim(acao):
     ano, mes = map(int, _mes_br().split("-"))
     prox = MESES_BR[mes % 12]
-    lim = LIMITES_IA[acao]
-    art = ("o" if acao == "total" else "a") + ("" if lim == 1 else "s")
-    return (f"Você já usou {art} {lim} {NOMES_USO[acao][lim != 1]} de {MESES_BR[mes - 1]}. "
-            f"Renova em 1º de {prox}. Precisa de mais? Fale com a gente pelo MiraChat.")
+    return (f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram. "
+            f"Renovam em 1º de {prox}. Precisa de mais? Fale com a gente pelo MiraChat.")
 
 
 def uso_ia_conferir(c, acao, lote):
@@ -744,13 +759,10 @@ def uso_ia_conferir(c, acao, lote):
     if not c or c.get("dona"):
         return ""
     u = uso_ia_ler(c)
-    if int(u.get("total") or 0) >= LIMITES_IA["total"]:
-        return _uso_msg_fim("total")
-    if acao in ("leitura", "pergunta", "manifestacao"):
-        if acao == "manifestacao" and lote and lote in (u.get("lotes") or []):
-            return ""  # outra parte da mesma manifestação: já contada
-        if int(u.get(acao) or 0) >= LIMITES_IA[acao]:
-            return _uso_msg_fim(acao)
+    if acao == "manifestacao" and lote and lote in (u.get("lotes") or []):
+        return ""  # outra parte da mesma manifestação: já contada
+    if creditos_usados(u) >= 100 or int(u.get("total") or 0) >= LIMITES_IA["total"]:
+        return _uso_msg_fim("creditos")
     return ""
 
 
@@ -790,22 +802,19 @@ def uso_ia_somar(c, acao, lote):
                         u["lotes"] = (lotes + [lote])[-20:]
                 if acao:
                     u[acao] = int(u.get(acao) or 0) + 1
-            avisar = []  # e-mail quando chega a 80% e quando acaba (uma vez por mês cada)
-            for k in ((acao,) if acao in LIMITES_IA else ()) + ("total",):
-                usado, lim, ja = int(u.get(k) or 0), LIMITES_IA[k], u.get("avisos") or []
-                tipo = "fim" if usado >= lim else ("quase" if usado >= -(-lim * 4 // 5) else "")
-                if tipo and k + ":" + tipo not in ja:
-                    u["avisos"] = ja + [k + ":" + tipo] + ([k + ":quase"] if tipo == "fim" else [])
-                    avisar.append((k, usado, lim, tipo))
+            avisar = []  # e-mail quando os créditos chegam a 80% e quando acabam (uma vez por mês cada)
+            usado, ja = creditos_usados(u), u.get("avisos") or []
+            tipo = "fim" if usado >= 100 else ("quase" if usado >= 80 else "")
+            if tipo and "creditos:" + tipo not in ja:
+                u["avisos"] = ja + ["creditos:" + tipo] + (["creditos:quase"] if tipo == "fim" else [])
+                avisar.append(("creditos", usado, 100, tipo))
             conta_mudar(c["email"], {"uso_ia": u})
             for k, usado, lim, tipo in avisar[:1]:
                 _em_fundo(email_uso_ia, {"email": c["email"], "nome": c.get("nome") or ""}, k, usado, lim, tipo)
         except Exception as ex:
             sys.stderr.write("uso_ia: não consegui somar (" + erro_txt(ex)[:200] + ")\n"); sys.stderr.flush()
             return None
-    if acao in ("leitura", "pergunta", "manifestacao"):
-        return {"acao": acao, "usado": u[acao], "limite": LIMITES_IA[acao], "nome": NOMES_USO[acao][1]}
-    return None
+    return {"acao": acao or "manifestacao", "usado": creditos_usados(u), "limite": 100, "nome": "créditos de IA"}
 
 
 # Começo de cada ferramenta: tema do site e cores do visual Black antes de desenhar (evita piscar azul ao atualizar)
@@ -2060,7 +2069,7 @@ html.nm-black:not([data-theme="light"]) .lado>div:first-child b{color:#D4AF37}
 .pl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .pl-saldo{margin:16px 0 4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .pl-s-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pl-s-cab b{font-size:15px}.pl-s-cab small{color:var(--muted);font-size:12.5px}
-.pl-s-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.pl-s-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.pl-s-det{display:block;margin-top:10px;color:var(--dim);font-size:12.5px}
 .pl-s-top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}.pl-s-top b{font-variant-numeric:tabular-nums}
 .pl-s-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}.pl-s-bar i{display:block;height:100%;border-radius:99px;background:#D4AF37}
 .pl-s-it small{display:block;margin-top:5px;color:var(--muted);font-size:12px}
@@ -3992,10 +4001,12 @@ function saldoIA() {
     const resta = Math.max(0, lim - usado), pct = Math.min(100, Math.round(usado / lim * 100));
     const cor = usado >= lim ? "fim" : (pct >= 80 ? "quase" : "");
     return `<div class="pl-s-it ${cor}"><div class="pl-s-top"><span>${cap(nome)}</span><b>${resta} de ${lim}</b></div>
-      <div class="pl-s-bar"><i style="width:${100 - pct}%"></i></div><small>${usado >= lim ? "Acabou. Renova em 1º de " + U.prox + "." : (pct >= 80 ? "Está acabando: restam " + resta + "." : "Usou " + usado + " de " + lim + ".")}</small></div>`;
+      <div class="pl-s-bar"><i style="width:${100 - pct}%"></i></div><small>${usado >= lim ? "Acabaram. Renovam em 1º de " + U.prox + "." : (pct >= 80 ? "Está acabando: restam " + resta + "." : "Usou " + usado + " de " + lim + ".")}</small></div>`;
   };
-  return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seu saldo de IA em ${U.mes}</b><small>Renova em 1º de ${U.prox}</small></div>
-    <div class="pl-s-grade">${U.itens.map(linha).join("")}</div></section>`;
+  const d = U.det || [0, 0, 0], pl = (n, a, b) => n + " " + (n === 1 ? a : b);
+  return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seus créditos de IA em ${U.mes}</b><small>Renovam em 1º de ${U.prox}</small></div>
+    <div class="pl-s-grade">${U.itens.map(linha).join("")}</div>
+    <small class="pl-s-det">Este mês: ${pl(d[0], "leitura de edital", "leituras de edital")} · ${pl(d[1], "pergunta", "perguntas")} · ${pl(d[2], "manifestação", "manifestações")}. Cada uso gasta um pouco dos créditos; a manifestação é a que mais gasta.</small></section>`;
 }
 
 const PAINEL_PAG = {
@@ -4968,9 +4979,6 @@ def _plano_txt(u):
     return nome + (" anual" if p.endswith("anual") else " mensal")
 
 
-SALDO_IA_US = sum(LIMITES_IA[k] * CUSTO_IA_US[k] for k in ("leitura", "pergunta", "manifestacao"))  # quanto a IA custa no mês se usar tudo
-
-
 def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
@@ -4981,26 +4989,23 @@ def _admin_uso_ia(us):
         if not (u.get("dona") or _e_black(u) or int(uso.get("total") or 0)):
             continue
         n = {k: int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total")}
-        outros = max(0, n["total"] - n["leitura"] - n["pergunta"] - int(uso.get("manif_partes") or 0))
-        custo = sum(n[k] * CUSTO_IA_US[k] for k in ("leitura", "pergunta")) + n["manifestacao"] * CUSTO_IA_US["manifestacao"] + outros * CUSTO_IA_US["outros"]
+        custo = _gasto_us(uso)
         soma += custo
         custo_txt = f"{custo:.2f}".replace(".", ",")
         def cel(k):
-            lim = LIMITES_IA[k]
-            cor = "#f87171" if n[k] >= lim else ("#fbbf24" if n[k] >= lim * 0.8 else "")
-            return (f'<td style="text-align:center{";color:" + cor + ";font-weight:700" if cor else ""}">{n[k]}<small style="color:#94a3bb">/{lim}</small>'
-                    f'<br><small style="color:#94a3bb;font-weight:400">restam {max(0, lim - n[k])}</small></td>')
-        saldo = max(0.0, SALDO_IA_US - custo)
-        cor_s = "#f87171" if saldo <= SALDO_IA_US * 0.1 else ("#fbbf24" if saldo <= SALDO_IA_US * 0.3 else "#3ecf8e")
+            return f'<td style="text-align:center">{n[k]}</td>'
+        saldo = max(0.0, CARTEIRA_IA_US - custo)
+        cred = 100 - creditos_usados(uso)
+        cor_s = "#f87171" if cred <= 0 else ("#fbbf24" if cred <= 20 else "#3ecf8e")
         linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td><td><small>{e(_plano_txt(u))}</small></td>{cel('leitura')}{cel('pergunta')}{cel('manifestacao')}
-<td style="text-align:right">US$ {custo_txt}</td><td style="text-align:right;color:{cor_s};font-weight:800">US$ {f"{saldo:.2f}".replace(".", ",")}<br><small style="color:#94a3bb;font-weight:400">de US$ {f"{SALDO_IA_US:.2f}".replace(".", ",")}</small></td></tr>""")
+<td style="text-align:right">US$ {custo_txt}</td><td style="text-align:right;color:{cor_s};font-weight:800">US$ {f"{saldo:.2f}".replace(".", ",")}<br><small style="color:#94a3bb;font-weight:400">de US$ {f"{CARTEIRA_IA_US:.2f}".replace(".", ",")} · cliente vê {cred} créditos</small></td></tr>""")
     ano, mes = _mes_br().split("-")
     tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
     if not linhas:
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
     return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Plano</th><th>Leituras</th><th>Perguntas</th><th>Manifestações</th><th style="text-align:right">Usado</th><th style="text-align:right">Saldo</th></tr>'
             + "".join(linhas) + f'<tr><td colspan="5" style="text-align:right"><b>Total do mês</b></td><td style="text-align:right"><b>US$ {f"{soma:.2f}".replace(".", ",")}</b></td><td></td></tr></table></div>'
-            + '<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Valores estimados. O saldo volta ao cheio no dia 1º de cada mês. O valor real cobrado fica no console da Anthropic.</p>')
+            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {f"{CARTEIRA_IA_US:.2f}".replace(".", ",")} por mês, que o cliente vê como 100 créditos de IA (1 crédito = US$ {f"{CARTEIRA_IA_US / 100:.2f}".replace(".", ",")}). Valores estimados. O saldo volta ao cheio no dia 1º. O valor real cobrado fica no console da Anthropic.</p>')
 
 
 def pagina_admin(aviso=""):
@@ -5169,10 +5174,10 @@ def pagina_gold():
 
 
 def pagina_black(c):
-    itens = "".join(f"<li>{x}</li>" for x in (f"Leitor de Edital: a IA lê o edital e resume o que importa ({LIMITES_IA['leitura']} leituras/mês)",
-                                              f"Pergunte ao edital: tire dúvidas sobre o edital ({LIMITES_IA['pergunta']} perguntas/mês)",
+    itens = "".join(f"<li>{x}</li>" for x in ("Leitor de Edital: a IA lê o edital e resume o que importa",
+                                              "Pergunte ao edital: tire dúvidas sobre o edital",
                                               "Calculadora de Lances", "Gerador de Proposta", "Buscador de Fornecedor",
-                                              f"Manifestação contra concorrente ({LIMITES_IA['manifestacao']}/mês)"))
+                                              "Manifestação contra concorrente", "100 créditos de IA por mês para usar como quiser"))
     atual = "Silver" if _nivel(c) == "standard" else "Premium"
     if _vaga_black():
         preco = f'<p class="sub">Black: <s>{_brl(PRECO_BLACK)}</s> <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
@@ -5425,7 +5430,7 @@ def pagina_assinar(u, erro=""):
 <p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
-<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital ({LIMITES_IA["leitura"]} leituras/mês), Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação ({LIMITES_IA["manifestacao"]}/mês)</p>
+<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação, com 100 créditos de IA por mês</p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
 <p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat</p>
@@ -5584,26 +5589,25 @@ def email_docs_vencendo(u, docs):
 
 
 def email_uso_ia(u, k, usado, lim, tipo):
-    """Plano Black: avisa quando o uso da IA de uma função chega a 80% e quando acaba."""
+    """Plano Black: avisa quando os créditos de IA do mês chegam a 80% e quando acabam."""
     nome = _primeiro_nome(u)
     mes = int(_mes_br().split("-")[1])
     prox = MESES_BR[mes % 12]
-    nm = NOMES_USO[k][1]
     resta = max(0, lim - usado)
     if tipo == "fim":
-        tit = f"Suas {nm} de {MESES_BR[mes - 1]} acabaram" if k != "total" else f"Seus usos da IA de {MESES_BR[mes - 1]} acabaram"
-        txt = (f"Olá{', ' + nome if nome else ''}! Você usou {'todas as' if k != 'total' else 'todos os'} <b>{lim} {nm}</b> deste mês. "
-               f"A função volta a funcionar em <b>1º de {prox}</b>. Precisa de mais antes disso? Fale com a gente pelo MiraChat.")
-        assunto = f"NaMiraPregão: {nm} do mês acabaram"
+        tit = f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram"
+        txt = (f"Olá{', ' + nome if nome else ''}! Você usou todos os <b>{lim} créditos de IA</b> deste mês. "
+               f"As ferramentas com IA voltam a funcionar em <b>1º de {prox}</b>. Precisa de mais antes disso? Fale com a gente pelo MiraChat.")
+        assunto = "NaMiraPregão: seus créditos de IA do mês acabaram"
     else:
-        tit = f"Restam {resta} {nm if resta != 1 else NOMES_USO[k][0]} neste mês"
-        txt = (f"Olá{', ' + nome if nome else ''}! Você já usou <b>{usado} de {lim} {nm}</b> de {MESES_BR[mes - 1]}. "
-               f"Restam <b>{resta}</b>. O saldo renova em <b>1º de {prox}</b>.")
-        assunto = f"NaMiraPregão: restam {resta} {nm if resta != 1 else NOMES_USO[k][0]} neste mês"
+        tit = f"Restam {resta} créditos de IA neste mês"
+        txt = (f"Olá{', ' + nome if nome else ''}! Você já usou <b>{usado} de {lim} créditos de IA</b> de {MESES_BR[mes - 1]}. "
+               f"Restam <b>{resta}</b>. Os créditos renovam em <b>1º de {prox}</b>.")
+        assunto = f"NaMiraPregão: restam {resta} créditos de IA neste mês"
     html = _em_casca(tit, [
         _em_p(txt).replace("margin:0 0 14px", "margin:0"),
         _em_botao("Ver meu saldo de IA", SITE_PUBLICO + "/painel"),
-        _em_nota("O saldo de cada função aparece no topo do <b>Painel do Licitante</b>.", tracejada=False),
+        _em_nota("Seus créditos aparecem no topo do <b>Painel do Licitante</b>.", tracejada=False),
     ], motivo="Você recebeu este e-mail porque assina o plano Black do NaMiraPregão.")
     enviar_email(assunto, html, u["email"])
 
@@ -5885,7 +5889,7 @@ def pagina_termos():
         ("8. Extensão do Chrome", ["A extensão “NaMiraPregão – Mensagens e MiraRobô” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não guarda sua senha do Compras.gov.br.",
                                    "O <b>MiraRobô</b> só funciona quando você o liga em um item. Ele dá lances automaticamente na disputa aberta no seu Chrome, respeitando o valor mínimo e as regras que você definir. Você é responsável por configurar o robô, acompanhar a disputa e pelos lances enviados. Se o computador desligar, a internet cair ou o portal mudar, o robô pode parar de funcionar."]),
         ("9. Painel do Licitante e inteligência artificial (plano Black)", ["O Painel do Licitante reúne ferramentas que usam inteligência artificial: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação contra concorrente.",
-                                   f"<b>Limites por mês:</b> até {LIMITES_IA['leitura']} leituras de edital, {LIMITES_IA['pergunta']} perguntas ao edital, {LIMITES_IA['manifestacao']} manifestações e {LIMITES_IA['total']} usos da IA no total, somando todas as ferramentas. Os limites recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. A tela de cada ferramenta mostra quanto você já usou.",
+                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam.",
                                    "<b>A inteligência artificial pode errar.</b> Resumos, respostas, cálculos, propostas e manifestações são sugestões para ajudar o seu trabalho. Confira sempre no edital e revise os textos antes de usar ou enviar. A decisão de participar, o valor dos lances e o conteúdo enviado ao órgão são de responsabilidade de quem usa.",
                                    "Os editais, arquivos e textos que você envia às ferramentas são processados pela <b>Anthropic</b>, empresa que fornece a inteligência artificial, apenas para gerar a resposta. Veja mais na <a href=\"/privacidade\">Política de privacidade</a>."]),
         ("10. Limite de responsabilidade", ["O NaMiraPregão é uma ferramenta de apoio. Não nos responsabilizamos por perdas decorrentes de licitações não encontradas, informações erradas vindas dos portais públicos, mensagens não recebidas, instabilidade da internet ou dos portais, nem por decisões tomadas com base nas informações do site.",
@@ -6580,7 +6584,8 @@ class Handler(BaseHTTPRequestHandler):
                     uso = uso_ia_ler(c)
                     mes = int(_mes_br().split("-")[1])
                     dados = {"dona": bool(c.get("dona")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
-                             "itens": [[k, NOMES_USO[k][1], int(uso.get(k) or 0), LIMITES_IA[k]] for k in ("leitura", "pergunta", "manifestacao")]}
+                             "itens": [["creditos", "créditos de IA", creditos_usados(uso), 100]],
+                             "det": [int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao")]}
                     pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if _sb_ligado():  # MiraChat: suporte para todos os planos
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
