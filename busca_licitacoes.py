@@ -2314,6 +2314,40 @@ footer{font-size:12px;color:var(--dim)}
   .card{grid-template-columns:1fr}
   .lado{grid-column:1;grid-row:auto;grid-template-columns:1fr 1fr;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
 }
+@media (max-width:560px){  /* celular: topo numa linha só (logo + selo + foto + lua) e sem o quadro do título */
+  .top{flex-wrap:nowrap!important;gap:8px!important;align-items:center}
+  .top .marca{height:32px!important;max-width:46%}
+  .top .top-t{display:none!important}
+  .top .conta{width:auto!important;margin-left:auto!important;gap:6px!important}
+  .top .conta b,.top .conta>a:not(.quem){display:none!important}
+  .top .conta .av{width:34px!important;height:34px!important}
+  .top .tema{width:36px!important;height:36px!important;flex:none}
+  .nm-selo{margin-right:4px}.nm-selo i{width:16px;height:16px}
+}
+@media (max-width:900px){
+  .f-tog{display:flex!important;width:100%;justify-content:space-between;align-items:center;padding:12px 16px;background:transparent;border:0;color:var(--ink);font:700 14px var(--font);cursor:pointer}
+  .f-tog::after{content:"▾";transition:transform .2s}aside.fx:not(.ab) .f-tog::after{transform:rotate(-90deg)}
+  aside.fx:not(.ab)>details{display:none}
+  .ufs{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px!important}
+  .ufc{min-width:0!important;padding:7px 0!important;font-size:12px!important}.ufc.br{grid-column:span 2;padding:7px 0!important}
+}
+.f-tog{display:none}
+.menu-bt,.menu-fundo{display:none}
+@media (max-width:899px){  /* celular: menu sanduíche */
+  .menu-bt{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;padding:0}
+  .menu-bt svg{width:20px;height:20px}
+  nav.abas{display:none!important}
+  html.menu-ab nav.abas{display:flex!important;position:fixed;top:0;left:0;bottom:0;width:min(300px,82vw);z-index:95;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:16px 12px 22px;background:var(--surf)!important;border:0;border-right:1px solid var(--line);overflow-y:auto;box-shadow:12px 0 40px rgba(0,0,0,.45)}
+  html.menu-ab nav.abas .aba{justify-content:flex-start;gap:14px;padding:12px;border:0;border-radius:10px;font-size:15px;white-space:nowrap}
+  html.menu-ab nav.abas .aba[aria-current="page"]{background:var(--surf2);color:var(--ink)}
+  html.menu-ab nav.abas .aba svg{width:20px;height:20px;flex:none}
+  html.menu-ab nav.abas .lat-logo,html.menu-ab nav.abas #salva-slot{display:none!important}
+  html.menu-ab nav.abas .lat-pe{display:flex;flex-direction:column;gap:2px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+  html.menu-ab nav.abas .lat-conta{display:flex;flex-direction:column;gap:2px}
+  html.menu-ab nav.abas .lat-conta .quem{display:flex;align-items:center;gap:12px;padding:8px 12px;text-decoration:none;color:var(--ink)}
+  html.menu-ab nav.abas .lat-conta .quem b{font-size:14px}
+  html.menu-ab .menu-fundo{display:block;position:fixed;inset:0;z-index:94;background:rgba(0,0,0,.5)}
+}
 @media (max-width:560px){
   .top-t{border-left:0;padding-left:0}.marca{height:52px}
   .busca{border-radius:14px;flex-wrap:wrap}
@@ -3775,6 +3809,23 @@ if (window.SL_PAPEL === "assinante") {
   bt.addEventListener("click", () => abrir(cx.hidden));
   cx.querySelector(".sup-top button").addEventListener("click", () => abrir(false));
   supNovas($("#sup-n")); setInterval(() => { if (cx.hidden) supNovas($("#sup-n")); }, 60000);
+}
+(function () {  // celular: botão ☰ abre o menu do lado esquerdo
+  const top = document.querySelector(".top"); if (!top || !document.querySelector("nav.abas")) return;
+  const bt = document.createElement("button"); bt.type = "button"; bt.className = "menu-bt"; bt.setAttribute("aria-label", "Abrir o menu"); bt.title = "Menu";
+  bt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const fundo = document.createElement("div"); fundo.className = "menu-fundo";
+  top.prepend(bt); document.body.append(fundo);
+  const fechar = () => document.documentElement.classList.remove("menu-ab");
+  bt.addEventListener("click", () => document.documentElement.classList.toggle("menu-ab"));
+  fundo.addEventListener("click", fechar);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); });
+  document.querySelector("nav.abas").addEventListener("click", (e) => { if (e.target.closest("a")) fechar(); });
+})();
+if (matchMedia("(max-width:900px)").matches) {  // celular: filtros num botão só, fechado; as licitações aparecem logo
+  const fx = document.getElementById("filtros");
+  if (fx) { const tg = document.createElement("button"); tg.type = "button"; tg.className = "f-tog"; tg.innerHTML = "<span>⚙ Filtros</span>";
+    fx.classList.add("fx"); fx.prepend(tg); tg.addEventListener("click", () => fx.classList.toggle("ab")); }
 }
 if (window.SL_PAPEL === "dona") { const ar = document.getElementById("aba-robo"); if (ar) ar.hidden = false; }
 if (window.SL_PAPEL === "dona") {
