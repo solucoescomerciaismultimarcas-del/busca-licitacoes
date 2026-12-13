@@ -1239,8 +1239,8 @@ _EMAIL_ESCURO = ('<style>@media (prefers-color-scheme:dark){.nm-lc{display:none!
 
 def _logo_email(margem):
     est = f"display:block;border:0;height:60px;width:auto;margin:{margem};font:700 22px Arial,sans-serif;color:#3b7bea"
-    return (f'<img class="nm-lc" src="{SITE}/logo-email.png?v=10" alt="NaMiraPregão" width="214" height="60" style="{est}">'
-            f'<!--[if !mso]><!--><img class="nm-le" src="{SITE}/logo-email-escura.png?v=10" alt="NaMiraPregão" width="214" height="60" '
+    return (f'<img class="nm-lc" src="{SITE}/logo-email.png?v=11" alt="NaMiraPregão" width="214" height="60" style="{est}">'
+            f'<!--[if !mso]><!--><img class="nm-le" src="{SITE}/logo-email-escura.png?v=11" alt="NaMiraPregão" width="214" height="60" '
             f'style="{est.replace("display:block", "display:none")};max-height:0"><!--<![endif]-->')
 
 
@@ -5420,7 +5420,7 @@ def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
     bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
           f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
     return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
-<img src="{SITE_PUBLICO}/logo-email.png?v=10" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
+<img src="{SITE_PUBLICO}/logo-email.png?v=11" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
 <h2 style="font-size:20px;margin:0 0 14px">{e(titulo)}</h2>{ps}{bt}
 <p style="font-size:12.5px;color:#7a889e;line-height:1.5;border-top:1px solid #d8e0eb;padding-top:12px;margin-top:24px">{rodape or 'NaMiraPregão · namirapregao.com.br'}</p></div>"""
 
@@ -5480,7 +5480,7 @@ def _em_casca(titulo, blocos, motivo="Você recebeu este e-mail porque tem uma c
     logo = "display:block;border:0;width:240px;height:auto;font:bold 22px Arial,sans-serif;color:" + _EM["az"]
     return f"""{_EM_ESCURO}<div class="nm-cx" style="margin:0;padding:24px 10px;background:#eef2f8">
 <table class="nm-cd" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid {B}">
-<tr><td style="padding:26px 28px 6px"><img class="nm-lc" src="{site}/logo-email.png?v=10" alt="NaMiraPregão" width="240" style="{logo}"><!--[if !mso]><!--><img class="nm-le" src="{site}/logo-email-escura.png?v=10" alt="NaMiraPregão" width="240" style="{logo.replace("display:block", "display:none")};max-height:0"><!--<![endif]--></td></tr>
+<tr><td style="padding:26px 28px 6px"><img class="nm-lc" src="{site}/logo-email.png?v=11" alt="NaMiraPregão" width="240" style="{logo}"><!--[if !mso]><!--><img class="nm-le" src="{site}/logo-email-escura.png?v=11" alt="NaMiraPregão" width="240" style="{logo.replace("display:block", "display:none")};max-height:0"><!--<![endif]--></td></tr>
 <tr><td style="padding:14px 28px 0"><h1 style="margin:0;font:bold 25px/1.25 Arial,sans-serif;color:{N}">{titulo}</h1></td></tr>
 {linhas}
 <tr><td style="padding:24px 28px 26px"><div style="border-top:1px solid {B};padding-top:18px;font:12.5px/1.6 Arial,sans-serif;color:#7a889e">
