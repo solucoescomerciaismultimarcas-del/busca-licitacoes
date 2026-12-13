@@ -2069,7 +2069,7 @@ html.nm-black:not([data-theme="light"]) .lado>div:first-child b{color:#D4AF37}
 .pl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .pl-saldo{margin:16px 0 4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .pl-s-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pl-s-cab b{font-size:15px}.pl-s-cab small{color:var(--muted);font-size:12.5px}
-.pl-s-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.pl-s-det{display:block;margin-top:10px;color:var(--dim);font-size:12.5px}
+.pl-s-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.pl-s-det{display:block;margin-top:10px;color:var(--dim);font-size:12.5px}.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}.ct-box{border:1px solid var(--line);background:var(--surf);border-radius:12px;padding:18px}.ct-box>b{display:block;font-size:15px;margin-bottom:10px;color:var(--ink)}.ct-box ul{list-style:none;margin:0 0 10px;padding:0}.ct-box li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.ct-box li i{font-style:normal;color:var(--muted);white-space:nowrap}.ct-box small{color:var(--dim);font-size:12px}.ct-box p{margin:0 0 12px;font-size:13.5px;color:var(--muted);line-height:1.5}.ct-bt{font:700 13px var(--font);padding:8px 14px;border-radius:9px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.ct-bt:hover{color:var(--ink);border-color:var(--muted)}
 .pl-s-top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}.pl-s-top b{font-variant-numeric:tabular-nums}
 .pl-s-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}.pl-s-bar i{display:block;height:100%;border-radius:99px;background:#D4AF37}
 .pl-s-it small{display:block;margin-top:5px;color:var(--muted);font-size:12px}
@@ -4079,6 +4079,36 @@ async function paginaTutorial() {
     </div>`;
   alvo.querySelectorAll(".tut-copiar").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.t).then(() => { b.textContent = "Copiado ✓"; setTimeout(() => (b.textContent = "Copiar"), 2000); }); }));
 }
+function paginaCarteira() {  // Minha Carteira (só Black): créditos de IA do mês
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Minha Carteira · NaMiraPregão";
+  const aba = $("#aba-cart"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  const U = window.NM_USO;
+  let h = `<a class="voltar" href="/">← Voltar para a busca</a><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Minha Carteira</h2>
+    <p class="g-nota" style="margin:6px 0 0">Seus créditos de IA do mês para usar nas ferramentas do Painel do Licitante.</p></div>`;
+  if (!U) {
+    h += `<div class="vazio"><b>A carteira de créditos é do plano Black</b>Os créditos de IA servem para as ferramentas do Painel do Licitante. <a href="/painel">Conheça o Black →</a></div>`;
+  } else {
+    const usado = U.itens[0][2], resta = Math.max(0, 100 - usado);
+    h += saldoIA() + `<div class="ct-grade">
+      <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
+        <li><span>Pergunte ao edital</span><i>¼ de crédito</i></li>
+        <li><span>Leitura de edital</span><i>½ crédito</i></li>
+        <li><span>Manifestação</span><i>cerca de 2 créditos</i></li>
+        <li><span>Calculadora, Proposta e Fornecedor</span><i>bem pouco</i></li></ul>
+        <small>Valores aproximados: um edital grande gasta um pouco mais.</small></div>
+      <div class="ct-box"><b>${resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
+        <p>Os créditos renovam todo dia 1º, e o que sobra não passa para o mês seguinte. ${resta <= 20 ? "Se precisar de mais antes disso" : "Se um dia precisar de mais"}, fale com a gente pelo MiraChat.</p>
+        <button type="button" class="ct-bt" onclick="var b=document.getElementById('sup-bt');if(b)b.click()">Falar pelo MiraChat</button></div></div>`;
+  }
+  alvo.innerHTML = h;
+}
+
 async function paginaDocumentos() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
@@ -4257,6 +4287,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaFerramenta(location.pathname.slice(1));
 } else if (location.pathname === "/painel") {
   paginaPainel();
+} else if (location.pathname === "/carteira") {
+  paginaCarteira();
 } else {
 desenhar();
 if (qs.get("uf")) $("#uf").value = qs.get("uf").toUpperCase();
@@ -6563,7 +6595,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel", "/carteira"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
@@ -6580,7 +6612,7 @@ class Handler(BaseHTTPRequestHandler):
                 ver_gold = bool(ver)
                 cls = ("std " if _nivel(c) == "standard" or ver == "std" else "") + "nm-black" + ("" if pode_ferramentas_black(c) and not ver_gold else " nm-grafite")
                 pagina = pagina.replace("<html", f'<html class="{cls}"', 1)
-                if u.path == "/painel" and pode_ferramentas_black(c):  # saldo de IA do mês no Painel do Licitante
+                if u.path in ("/painel", "/carteira") and pode_ferramentas_black(c):  # créditos de IA do mês (Painel do Licitante e Minha Carteira)
                     uso = uso_ia_ler(c)
                     mes = int(_mes_br().split("-")[1])
                     dados = {"dona": bool(c.get("dona")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
@@ -6590,7 +6622,7 @@ class Handler(BaseHTTPRequestHandler):
                 if _sb_ligado():  # MiraChat: suporte para todos os planos
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
-                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (plano Black)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Painel do Licitante<span class="pl-trava">Black</span></a>', 1)
+                pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a><a class="aba" id="aba-cart" href="/carteira" title="Seus créditos de IA do mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v1"/><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M20.5 12h-4a2 2 0 0 0 0 4h4"/><circle cx="16.6" cy="14" r=".6" fill="currentColor"/></svg>Minha Carteira</a>' if pode_ferramentas_black(c) else '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (plano Black)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Painel do Licitante<span class="pl-trava">Black</span></a>', 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
