@@ -1876,7 +1876,7 @@ tr.escolhido td{background:var(--gold-soft)}
 #sup-cx{position:fixed;right:18px;bottom:74px;z-index:71;width:370px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--surf);border:1px solid var(--line2);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
 #sup-cx[hidden]{display:none}
 .sup-top{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surf2);border-bottom:1px solid var(--line)}
-.sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}
+.sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}.sup-top .av img{width:30px;height:30px;display:block}.sup-top .av:has(img){background:#0B0E11;box-shadow:0 0 0 1px rgba(212,175,55,.45)}
 .sup-top b{display:block;font-size:15px}.sup-top small{color:var(--muted);font-size:12px}
 .sup-top button{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}.sup-top button:hover{background:var(--surf);color:var(--ink)}
 .sup-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -3729,7 +3729,7 @@ if (window.SL_PAPEL === "assinante") {
   bt.innerHTML = ICO_CHAT + '<b id="sup-n" hidden>0</b>';
   const cx = document.createElement("div");
   cx.id = "sup-cx"; cx.hidden = true;
-  cx.innerHTML = `<div class="sup-top"><span class="av">${esc((window.SL_DONA || "S")[0])}</span><div><b>MiraChat</b><small>Fale com a gente · ${esc(window.SL_DONA || "")} responde por aqui mesmo</small></div><button type="button" title="Fechar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` + supCaixaHTML("Escreva sua mensagem…");
+  cx.innerHTML = `<div class="sup-top"><span class="av">${(document.querySelector(".lat-logo img") || {}).src ? `<img src="${document.querySelector(".lat-logo img").src}" alt="">` : esc((window.SL_DONA || "S")[0])}</span><div><b>MiraChat</b><small>Fale com a gente · ${esc(window.SL_DONA || "")} responde por aqui mesmo</small></div><button type="button" title="Fechar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` + supCaixaHTML("Escreva sua mensagem…");
   document.body.append(cx, bt);
   let parar = null;
   const abrir = (sim) => {
