@@ -5111,7 +5111,7 @@ PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", 
 VAGAS_BLACK_FUNDADOR = int(os.environ.get("VAGAS_BLACK_FUNDADOR", "20") or 20)
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
-SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/suporte", "/api/vencedores")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores")
 
 
 def _nivel(c):
@@ -5130,7 +5130,7 @@ def _so_gold(caminho):
 
 def pagina_gold():
     itens = "".join(f"<li>{x}</li>" for x in ("Mensagens do pregoeiro na hora", "MiraRobô de lances automáticos", "MiraScore: a nota de pagamento de cada órgão",
-                                              "Gastos do governo por produto", "Meus Documentos com aviso de vencimento", "Atendimento pelo MiraChat"))
+                                              "Gastos do governo por produto", "Meus Documentos com aviso de vencimento"))
     return _pagina_simples("Plano Premium", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
 <h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Silver (busca e alertas). Mude para o Premium e libere tudo:</p>
 <ul class="gl">{itens}</ul>
@@ -5398,7 +5398,7 @@ def pagina_assinar(u, erro=""):
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital ({LIMITES_IA["leitura"]} leituras/mês), Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação ({LIMITES_IA["manifestacao"]}/mês)</p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
-<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail e Oportunidades</p>
+<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat</p>
 {_op_plano("std-mensal", "Silver mensal", atual == 'std-mensal')}
 {_op_plano("std-anual", "Silver anual", atual == 'std-anual')}
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
@@ -6552,7 +6552,7 @@ class Handler(BaseHTTPRequestHandler):
                     dados = {"dona": bool(c.get("dona")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
                              "itens": [[k, NOMES_USO[k][1], int(uso.get(k) or 0), LIMITES_IA[k]] for k in ("leitura", "pergunta", "manifestacao")]}
                     pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
-                if _sb_ligado() and _nivel(c) == "gold":
+                if _sb_ligado():  # MiraChat: suporte para todos os planos
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
                 pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" target="_blank" rel="noopener" title="Painel do Licitante (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a>' if pode_ferramentas_black(c) else '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (plano Black)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Painel do Licitante<span class="pl-trava">Black</span></a>', 1)
