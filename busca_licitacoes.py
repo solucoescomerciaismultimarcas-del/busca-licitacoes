@@ -2346,6 +2346,7 @@ footer{font-size:12px;color:var(--dim)}
   html.menu-ab nav.abas .lat-conta{display:flex;flex-direction:column;gap:2px}
   html.menu-ab nav.abas .lat-conta .quem{display:flex;align-items:center;gap:12px;padding:8px 12px;text-decoration:none;color:var(--ink)}
   html.menu-ab nav.abas .lat-conta .quem b{font-size:14px}
+  html.menu-ab nav.abas .lat-conta .av{display:inline-grid;place-items:center;width:34px!important;height:34px!important;flex:none;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);overflow:hidden}
   html.menu-ab .menu-fundo{display:block;position:fixed;inset:0;z-index:94;background:rgba(0,0,0,.5)}
 }
 @media (max-width:560px){
