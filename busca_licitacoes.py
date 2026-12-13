@@ -2347,7 +2347,7 @@ footer{font-size:12px;color:var(--dim)}
   .ufc{min-width:0!important;padding:7px 0!important;font-size:12px!important}.ufc.br{grid-column:span 2;padding:7px 0!important}
 }
 .f-tog{display:none}
-.menu-bt,.menu-fundo{display:none}
+.menu-bt,.menu-fundo,.menu-cab{display:none}
 @media (max-width:899px){  /* celular: menu sanduíche */
   .menu-bt{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;padding:0}
   .menu-bt svg{width:20px;height:20px}
@@ -2363,6 +2363,14 @@ footer{font-size:12px;color:var(--dim)}
   html.menu-ab nav.abas .lat-conta .quem b{font-size:14px}
   html.menu-ab nav.abas .lat-conta .av{display:inline-grid;place-items:center;width:34px!important;height:34px!important;flex:none;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);overflow:hidden}
   html.menu-ab .menu-fundo{display:block;position:fixed;inset:0;z-index:94;background:rgba(0,0,0,.5)}
+  html.menu-ab nav.abas .menu-cab{display:flex!important;align-items:center;gap:12px;padding:0 0 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .menu-cab .menu-bt{display:grid}
+  .menu-logo{display:flex;align-items:center;gap:8px;text-decoration:none}
+  .menu-logo img{width:34px;height:auto;flex:none}.menu-logo .lg-cla{display:none}
+  .menu-logo .lg-nome{display:block;font:800 18px var(--font);letter-spacing:-.01em;color:#D4AF37}.menu-logo .lg-nome b{color:var(--ink);font-weight:800}
+  :root[data-theme="light"] .menu-logo .lg-cla,html.std:not([data-theme="light"]) .menu-logo .lg-cla{display:block}
+  :root[data-theme="light"] .menu-logo .lg-esc,html.std:not([data-theme="light"]) .menu-logo .lg-esc{display:none}
+  :root[data-theme="light"] .menu-logo .lg-nome,html.std:not([data-theme="light"]) .menu-logo .lg-nome{color:#B08A18}
 }
 @media (max-width:560px){
   .top-t{border-left:0;padding-left:0}.marca{height:52px}
@@ -3832,7 +3840,12 @@ if (window.SL_PAPEL === "assinante") {
   bt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   const fundo = document.createElement("div"); fundo.className = "menu-fundo";
   top.prepend(bt); document.body.append(fundo);
+  const nav = document.querySelector("nav.abas"), cab = document.createElement("div"); cab.className = "menu-cab";
+  const bt2 = bt.cloneNode(true); bt2.setAttribute("aria-label", "Fechar o menu"); bt2.title = "Fechar o menu";
+  const lg = nav.querySelector(".lat-logo"); cab.append(bt2); if (lg) { const l2 = lg.cloneNode(true); l2.className = "menu-logo"; cab.append(l2); }
+  nav.prepend(cab);
   const fechar = () => document.documentElement.classList.remove("menu-ab");
+  bt2.addEventListener("click", fechar);
   bt.addEventListener("click", () => document.documentElement.classList.toggle("menu-ab"));
   fundo.addEventListener("click", fechar);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); });
