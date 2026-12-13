@@ -2015,9 +2015,9 @@ html.nm-black.nm-grafite:not([data-theme="light"]) .bal.voce{background:linear-g
 html.nm-black.nm-grafite:not([data-theme="light"]) .bal.mim{border-color:#D4AF37}
 /* Silver: fundo cinza claro com letras pretas; cartões, filtros e menu em grafite */
 html.std.nm-black.nm-grafite:not([data-theme="light"]){background:#A7AEB8;--bg:#A7AEB8;--surf:#EEF0F3;--surf2:#E3E6EA;--line:#A3AAB4;--line2:#98A0AB;--ink:#111418;--muted:#3B424C;--dim:#5A626E;--accent:#3B424C}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(255,255,255,.25),transparent 55%) no-repeat,#A7AEB8!important;background-attachment:fixed;color:#111418}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(255,255,255,.25),transparent 55%) no-repeat,linear-gradient(180deg,#A7AEB8 0%,#A7AEB8 22%,#959DA8 60%,#7A828E 100%)!important;background-attachment:fixed;color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas,html.std.nm-black.nm-grafite:not([data-theme="light"]) .card,html.std.nm-black.nm-grafite:not([data-theme="light"]) aside,html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-c,html.std.nm-black.nm-grafite:not([data-theme="light"]) .bal{--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6}
-@media (min-width:900px){html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:#262B31!important}}
+@media (min-width:900px){html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:linear-gradient(180deg,#262B31 0%,#262B31 22%,#4A525C 130%)!important}}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-filtro button[aria-pressed=true],html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-disp.on{color:#111418;border-color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-it .ln b.bom{color:#0B6B3A}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-c.on{border-color:#D4AF37;border-left-color:#D4AF37}
