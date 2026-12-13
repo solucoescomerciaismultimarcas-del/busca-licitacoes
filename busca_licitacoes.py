@@ -5212,7 +5212,7 @@ def pagina_black(c):
     itens = "".join(f"<li>{x}</li>" for x in ("Leitor de Edital: a IA lê o edital e resume o que importa",
                                               "Pergunte ao edital: tire dúvidas sobre o edital",
                                               "Calculadora de Lances", "Gerador de Proposta", "Buscador de Fornecedor",
-                                              "Manifestação contra concorrente", "100 créditos de IA por mês para usar como quiser"))
+                                              "Manifestação de desclassificação", "100 créditos de IA por mês para usar como quiser"))
     atual = "Silver" if _nivel(c) == "standard" else "Premium"
     if _vaga_black():
         preco = f'<p class="sub">Black: <s>{_brl(PRECO_BLACK)}</s> <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
@@ -5465,7 +5465,7 @@ def pagina_assinar(u, erro=""):
 <p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
-<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação, com 100 créditos de IA por mês</p>
+<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação, com 100 créditos de IA por mês</p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
 <p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat</p>
@@ -5923,7 +5923,7 @@ def pagina_termos():
                             "Se isso acontecer, a conta pode ser suspensa ou encerrada."]),
         ("8. Extensão do Chrome", ["A extensão “NaMiraPregão – Mensagens e MiraRobô” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não guarda sua senha do Compras.gov.br.",
                                    "O <b>MiraRobô</b> só funciona quando você o liga em um item. Ele dá lances automaticamente na disputa aberta no seu Chrome, respeitando o valor mínimo e as regras que você definir. Você é responsável por configurar o robô, acompanhar a disputa e pelos lances enviados. Se o computador desligar, a internet cair ou o portal mudar, o robô pode parar de funcionar."]),
-        ("9. Painel do Licitante e inteligência artificial (plano Black)", ["O Painel do Licitante reúne ferramentas que usam inteligência artificial: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação contra concorrente.",
+        ("9. Painel do Licitante e inteligência artificial (plano Black)", ["O Painel do Licitante reúne ferramentas que usam inteligência artificial: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação.",
                                    "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam.",
                                    "<b>A inteligência artificial pode errar.</b> Resumos, respostas, cálculos, propostas e manifestações são sugestões para ajudar o seu trabalho. Confira sempre no edital e revise os textos antes de usar ou enviar. A decisão de participar, o valor dos lances e o conteúdo enviado ao órgão são de responsabilidade de quem usa.",
                                    "Os editais, arquivos e textos que você envia às ferramentas são processados pela <b>Anthropic</b>, empresa que fornece a inteligência artificial, apenas para gerar a resposta. Veja mais na <a href=\"/privacidade\">Política de privacidade</a>."]),
