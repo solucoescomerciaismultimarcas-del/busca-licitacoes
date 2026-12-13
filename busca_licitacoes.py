@@ -1876,7 +1876,8 @@ tr.escolhido td{background:var(--gold-soft)}
 #sup-cx{position:fixed;right:18px;bottom:74px;z-index:71;width:370px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--surf);border:1px solid var(--line2);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
 #sup-cx[hidden]{display:none}
 .sup-top{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surf2);border-bottom:1px solid var(--line)}
-.sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}.sup-top .av img{width:30px;height:30px;display:block}.sup-top .av:has(img){background:#0B0E11;box-shadow:0 0 0 1px rgba(212,175,55,.45)}
+.sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}details.encerradas{margin-top:18px}details.encerradas>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:12px 4px;border-top:1px solid var(--line);font:800 15px var(--font);color:var(--muted)}details.encerradas>summary::-webkit-details-marker{display:none}details.encerradas>summary::before{content:"▸";transition:transform .15s}details.encerradas[open]>summary::before{transform:rotate(90deg)}details.encerradas>summary b{font:800 12px var(--font);padding:1px 8px;border-radius:999px;border:1px solid var(--line2)}details.encerradas>summary small{font:500 12.5px var(--font);color:var(--dim)}details.encerradas .card{opacity:.85;margin-bottom:14px}
+.sup-top .av img{width:30px;height:30px;display:block}.sup-top .av:has(img){background:#0B0E11;box-shadow:0 0 0 1px rgba(212,175,55,.45)}
 .sup-top b{display:block;font-size:15px}.sup-top small{color:var(--muted);font-size:12px}
 .sup-top button{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}.sup-top button:hover{background:var(--surf);color:var(--ink)}
 .sup-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -2797,14 +2798,19 @@ function achadaSoNosItens(x) {
   const q = semAcento($("#q").value).trim().split(/\s+/).filter(Boolean).map(raiz), ni = NOS_ITENS[chaveItens()];
   return q.length && ni && ni.has(x.id) && !q.every((p) => semAcento(x.objeto + " " + x.orgao + " " + x.unidade + " " + x.municipio).includes(p));
 }
+let ENC_ABERTA = false;  // a parte "Encerradas" das Oportunidades fica fechada até a pessoa abrir
+document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("encerradas")) ENC_ABERTA = e.target.open; }, true);
 function desenharSalvas() {
   // as que ainda estão abertas primeiro (a disputa mais próxima em cima); as encerradas vão para o fim
   const agora = agoraLocal(), fechou = (x) => !!(x.encerramento && x.encerramento < agora);
   const lista = Object.values(SALVAS).sort((a, b) => fechou(a) - fechou(b) || (a.encerramento || "9").localeCompare(b.encerramento || "9"));
-  let h = `<div class="cab"><span><b>${lista.length}</b> oportunidade${lista.length === 1 ? " salva" : "s salvas"} para analisar</span><button type="button" class="mini-bt" id="voltar">← Voltar para a busca</button>${lista.length ? `<button type="button" class="remover-todas" id="remover-todas" title="Tirar todas das Oportunidades">🗑 Remover todas</button>` : ""}</div>`;
+  const abertas = lista.filter((x) => !fechou(x)), encerradas = lista.filter(fechou).reverse();  // encerradas: a mais recente em cima
+  let h = `<div class="cab"><span><b>${abertas.length}</b> oportunidade${abertas.length === 1 ? " salva" : "s salvas"} para analisar</span><button type="button" class="mini-bt" id="voltar">← Voltar para a busca</button>${lista.length ? `<button type="button" class="remover-todas" id="remover-todas" title="Tirar todas das Oportunidades">🗑 Remover todas</button>` : ""}</div>`;
   if (!lista.length) h += `<div class="vazio"><b>Nenhuma oportunidade salva ainda</b>Na busca, clique em ☆ Salvar na licitação que quer analisar depois.</div>`;
+  else if (!abertas.length) h += `<div class="vazio"><b>Nenhuma oportunidade aberta</b>As que você salvou já encerraram: estão logo abaixo, em Encerradas.</div>`;
   SEM_DOURADO = semDourado(lista);
-  h += lista.map((x) => cartao(x, true)).join("");
+  h += abertas.map((x) => cartao(x, true)).join("");
+  if (encerradas.length) h += `<details class="encerradas"${ENC_ABERTA ? " open" : ""}><summary>Encerradas <b>${encerradas.length}</b><small>A disputa já acabou. Elas vêm para cá sozinhas.</small></summary>${encerradas.map((x) => cartao(x, true)).join("")}</details>`;
   $("#res").innerHTML = h;
 }
 function seloPortal(p) {
