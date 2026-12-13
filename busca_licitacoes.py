@@ -1765,7 +1765,7 @@ aside summary::-webkit-details-marker{display:none}
 .ja-salva{display:inline-flex;align-items:center;font:700 13px var(--font);padding:6px 12px;border-radius:8px;color:var(--gold);background:var(--gold-soft);border:1px solid #7a5a12;cursor:default}
 .nm-selo{display:inline-flex;align-items:center;gap:7px;margin-right:14px;padding:5px 13px 5px 5px;border-radius:999px;font:800 11.5px var(--font);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:default}
 .nm-selo i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center}.nm-selo svg{width:13px;height:13px}
-.nm-selo.blk{background:linear-gradient(180deg,#1A1D22,#0B0E11);color:#E9C85C;box-shadow:0 6px 18px rgba(212,175,55,.18)}
+.nm-selo.blk{background:transparent;color:#E9C85C;padding-left:0}:root[data-theme="light"] .nm-selo.blk{color:#A8841F}
 .nm-selo.blk i{background:linear-gradient(135deg,#F3D98B,#D4AF37 55%,#A8841F);color:#0B0E11}
 .nm-selo.pre{background:transparent;color:#E8B9A0;padding-left:0}:root[data-theme="light"] .nm-selo.pre{color:#9A6553}
 .nm-selo.pre i{background:linear-gradient(135deg,#F6D3C2,#C9907A 55%,#9A6553);color:#1A1517}
