@@ -4856,7 +4856,7 @@ def _pagina_simples(titulo, corpo, largura=440, black=True):  # todas no preto e
     icones = base[i:base.index("<style>")] if i != -1 else ""  # o ícone do Siga na aba do navegador
     extra = """<style>
 .box{max-width:%dpx}.box h2{margin:0 0 6px;font-size:20px}.box .sub{text-align:left;margin:0 0 16px}
-.selo{text-align:center;margin:-4px auto 12px;width:max-content;font:800 12.5px system-ui;color:#241a00;background:#f0b429;border-radius:999px;padding:5px 12px}
+.selo{text-align:center;margin:-4px auto 12px;width:max-content;font:700 12.5px system-ui;color:inherit;background:transparent;border:1px solid rgba(148,163,184,.4);border-radius:999px;padding:5px 12px}
 .ok{background:#0f2e24;border:1px solid #1f6b4c;color:#3ecf8e;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
 .ck2{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-weight:500;font-size:12.5px;color:#94a3bb}.ck2 input{width:auto;margin-top:2px}
 a{color:#38bdf8}.pe{margin:14px 0 0;text-align:center;color:#94a3bb;font-size:14px}
