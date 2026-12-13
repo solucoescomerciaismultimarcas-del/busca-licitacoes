@@ -2316,13 +2316,15 @@ footer{font-size:12px;color:var(--dim)}
 }
 @media (max-width:560px){  /* celular: topo numa linha só (logo + selo + foto + lua) e sem o quadro do título */
   .top{flex-wrap:nowrap!important;gap:8px!important;align-items:center}
-  .top .marca{height:32px!important;max-width:46%}
+  .top .marca{height:38px!important;max-width:none!important;flex:none}
+  html.std.nm-black.nm-grafite:not([data-theme="light"]) .top .marca:not(.marca-clara){display:none!important}
+  html.std.nm-black.nm-grafite:not([data-theme="light"]) .top .marca-clara{display:block!important}
   .top .top-t{display:none!important}
   .top .conta{width:auto!important;margin-left:auto!important;gap:6px!important}
   .top .conta b,.top .conta>a:not(.quem){display:none!important}
   .top .conta .av{width:34px!important;height:34px!important}
   .top .tema{width:36px!important;height:36px!important;flex:none}
-  .nm-selo{margin-right:4px}.nm-selo i{width:16px;height:16px}
+  .nm-selo{margin-right:0;gap:4px!important;padding-right:0!important;font-size:9.5px!important;letter-spacing:.04em!important}.nm-selo i{width:16px!important;height:16px!important}
 }
 @media (max-width:900px){
   .f-tog{display:flex!important;width:100%;justify-content:space-between;align-items:center;padding:12px 16px;background:transparent;border:0;color:var(--ink);font:700 14px var(--font);cursor:pointer}
