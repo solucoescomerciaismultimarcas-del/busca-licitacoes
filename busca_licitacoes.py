@@ -1751,9 +1751,9 @@ aside summary::-webkit-details-marker{display:none}
 .conta .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font:800 12px var(--font);letter-spacing:.02em;flex:none}
 .acoes button.salvar{color:var(--ink)}
 .acoes button.salvar.on{background:var(--gold);border-color:var(--gold);color:#241a00}
-.acoes button.remover{color:var(--muted);border-color:var(--line2)}.acoes button.remover:hover{color:var(--bad);border-color:var(--bad)}
+.acoes button.remover{color:var(--muted);border-color:var(--line2)}.acoes button.remover:hover,.remover-todas:hover{color:#FB7185;border-color:rgba(251,113,133,.4)}:root[data-theme="light"] .acoes button.remover:hover,:root[data-theme="light"] .remover-todas:hover{color:#E11D48;border-color:rgba(225,29,72,.35)}
 .remover-todas{margin-left:auto;font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
-.remover-todas:hover{color:var(--bad);border-color:var(--bad)}
+
 .salvar-todas{margin-left:auto;font:700 13px var(--font);padding:6px 14px;border-radius:999px;border:1px solid #7a5a12;background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
 .salvar-todas:hover{background:var(--gold);color:#241a00}
 .salvar-todas.feito{cursor:default;opacity:.8}
