@@ -2017,6 +2017,10 @@ html.nm-black.nm-grafite:not([data-theme="light"]) .bal.mim{border-color:#D4AF37
 html.std.nm-black.nm-grafite:not([data-theme="light"]){background:#A7AEB8;--bg:#A7AEB8;--surf:#EEF0F3;--surf2:#E3E6EA;--line:#A3AAB4;--line2:#98A0AB;--ink:#111418;--muted:#3B424C;--dim:#5A626E;--accent:#3B424C}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(255,255,255,.25),transparent 55%) no-repeat,linear-gradient(180deg,#A7AEB8 0%,#A7AEB8 22%,#959DA8 60%,#7A828E 100%)!important;background-attachment:fixed;color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas,html.std.nm-black.nm-grafite:not([data-theme="light"]) .card,html.std.nm-black.nm-grafite:not([data-theme="light"]) aside,html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-c,html.std.nm-black.nm-grafite:not([data-theme="light"]) .bal{--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6}
+/* Black: quadros da página da licitação em grafite com profundidade */
+html.nm-black:not(.nm-grafite):not([data-theme="light"]) main.pg .quad,html.nm-black:not(.nm-grafite):not([data-theme="light"]) main.pg .secao{background:linear-gradient(180deg,#262B32 0%,#1A1E24 100%)!important;border-color:#363D47!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 26px rgba(0,0,0,.45),0 4px 8px rgba(0,0,0,.3)!important}
+html.nm-black:not(.nm-grafite):not([data-theme="light"]) main.pg .quad div{background:transparent!important}
+html.nm-black:not(.nm-grafite):not([data-theme="light"]) main.pg .secao{--line2:#4A525C}
 /* Silver: página da licitação sobre o fundo prata, textos claros ficam escuros */
 html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .tags .tag{color:#2F353C!important;border-color:#7A828E!important;background:transparent!important}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .tags .tag.prazo.urg{color:#9A3412!important;border-color:rgba(154,52,18,.45)!important;background:rgba(245,158,11,.15)!important}
