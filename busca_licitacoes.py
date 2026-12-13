@@ -2017,6 +2017,12 @@ html.nm-black.nm-grafite:not([data-theme="light"]) .bal.mim{border-color:#D4AF37
 html.std.nm-black.nm-grafite:not([data-theme="light"]){background:#A7AEB8;--bg:#A7AEB8;--surf:#EEF0F3;--surf2:#E3E6EA;--line:#A3AAB4;--line2:#98A0AB;--ink:#111418;--muted:#3B424C;--dim:#5A626E;--accent:#3B424C}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(255,255,255,.25),transparent 55%) no-repeat,linear-gradient(180deg,#A7AEB8 0%,#A7AEB8 22%,#959DA8 60%,#7A828E 100%)!important;background-attachment:fixed;color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas,html.std.nm-black.nm-grafite:not([data-theme="light"]) .card,html.std.nm-black.nm-grafite:not([data-theme="light"]) aside,html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-c,html.std.nm-black.nm-grafite:not([data-theme="light"]) .bal{--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6}
+/* Silver: página da licitação sobre o fundo prata, textos claros ficam escuros */
+html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .tags .tag{color:#2F353C!important;border-color:#7A828E!important;background:transparent!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .tags .tag.prazo.urg{color:#9A3412!important;border-color:rgba(154,52,18,.45)!important;background:rgba(245,158,11,.15)!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .selo-cg em{color:#7A5A00!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .acoes a.pri,html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .acoes a.pag{color:#2F353C!important;border-color:#7A828E!important;background:transparent!important}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .acoes a.pri:hover,html.std.nm-black.nm-grafite:not([data-theme="light"]) main.pg .acoes a.pag:hover{color:#111418!important;border-color:#111418!important}
 @media (min-width:900px){html.std.nm-black.nm-grafite:not([data-theme="light"]) .abas{background:linear-gradient(180deg,#262B31 0%,#262B31 22%,#4A525C 130%)!important}}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-filtro button[aria-pressed=true],html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-disp.on{color:#111418;border-color:#111418}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .mg-it .ln b.bom{color:#0B6B3A}
