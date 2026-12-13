@@ -2209,7 +2209,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fim-card{max-width:420px;width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fimEntra .35s ease}
 .fim-card.ok{border-color:var(--good)}.fim-card h3{margin:6px 0 8px;font-size:22px}.fim-card.ok h3{color:var(--good)}
 .fim-card p{margin:0 0 8px;color:var(--muted);font-size:14.5px}.fim-card p b{color:var(--ink)}.fim-card .fim-q{color:var(--ink);font-weight:600}.fim-card .fim-d{font-size:13px}
-.fim-em{font-size:54px;line-height:1}.fim-ok{margin-top:10px;border:0;border-radius:12px;padding:11px 26px;font:800 15px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.fim-em{font-size:54px;line-height:1}.fim-card{position:relative}.fim-x{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--muted);font:400 22px/1 var(--font);cursor:pointer}.fim-x:hover{color:var(--ink);background:var(--surf2)}.fim-bar{margin:16px auto 0;height:4px;width:70%;border-radius:99px;background:var(--line);overflow:hidden}.fim-bar i{display:block;height:100%;background:#D4AF37;border-radius:99px;animation:fimTempo 15s linear forwards}@keyframes fimTempo{from{width:100%}to{width:0}}.fim-ok{margin-top:10px;border:0;border-radius:12px;padding:11px 26px;font:800 15px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 @keyframes fimEntra{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .confete{position:fixed;inset:0;z-index:95;pointer-events:none}
 .mg-it .it-t{font-weight:700}.mg-it .ln{display:block;font-size:13px;color:var(--muted);margin-top:2px}.mg-it .ln b{font-weight:800;color:var(--ink)}.mg-it .ln b.bom{color:var(--good)}.mg-it .ln b.st-l{margin-left:10px}.mg-it .ln b.mau,.mg-it .ln.mau{color:var(--bad)}
@@ -3507,15 +3507,18 @@ function fimDisputa(LIC) {  // cartão de parabéns (com confetes) ou de "não f
     const cx = document.createElement("div");
     cx.className = "fim-cx";
     cx.innerHTML = `<div class="fim-card ${ganhou ? "ok" : "no"}" role="dialog" aria-label="Resultado da disputa">
+      <button type="button" class="fim-x" title="Fechar" aria-label="Fechar">×</button>
       <div class="fim-em">${ganhou ? "🏆" : "😕"}</div>
       <h3>${ganhou ? "Parabéns, você ganhou!!!" : "Ah!!! Não foi dessa vez…"}</h3>
       <p class="fim-q">${esc(l.titulo)} · Item ${esc(i.n)} – ${esc(i.descricao || "")}</p>
       <p>${ganhou ? "Seu lance vencedor" : (i.disp.pos ? `Você ficou em <b>${i.disp.pos}º</b> · lance vencedor` : "Lance vencedor")}: <b>${brl4(venc)}</b></p>
       ${pct != null && pct > 0 ? `<p class="fim-d">O lance vencedor ficou <b>${pct}% abaixo</b> do valor estimado.</p>` : ""}
       <p class="fim-d">${ganhou ? "Agora é com o órgão: acompanhe a análise da proposta e dos documentos." : "Bora para a próxima! 💪"}</p>
-      <button type="button" class="fim-ok">${ganhou ? "Uhuu! 🎉" : "Fechar"}</button></div>`;
+      <div class="fim-bar"><i></i></div></div>`;
     document.body.append(cx);
-    cx.addEventListener("click", (e) => { if (e.target === cx || e.target.closest(".fim-ok")) cx.remove(); });
+    const fechar = () => cx.remove();
+    const tempo = setTimeout(fechar, 15000);  // fecha sozinha em 15 segundos (a barrinha mostra o tempo)
+    cx.addEventListener("click", (e) => { if (e.target === cx || e.target.closest(".fim-x")) { clearTimeout(tempo); fechar(); } });
     if (ganhou) confetes();
     return;  // um cartão por vez
   }
