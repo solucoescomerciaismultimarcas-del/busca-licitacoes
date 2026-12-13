@@ -4292,7 +4292,7 @@ p,label,.pe,.ck2,.grp-pl,.lin span,.kp small{color:#B0B8C4}
 input,select{border-color:#323A46!important;background:#0B0E11!important;color:#F3F4F6}
 input:focus{outline:2px solid #D4AF37;border-color:#D4AF37!important}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #0B0E11 inset!important;box-shadow:0 0 0 1000px #0B0E11 inset!important}
-button:not(.olho):not(.cancelar):not(.sec){background:#D4AF37;color:#0B0E11}td button.vm,td button.az,td button.ver,td button.ver2{border-color:#D4AF37}button:not(.olho):not(.cancelar):not(.sec):hover{background:#E2C25A}
+button:not(.olho):not(.cancelar):not(.sec){background:#D4AF37;color:#0B0E11}td button.vm,td button.az,td button.ver,td button.ver2,td button.sec{background:transparent!important;color:#B0B8C4!important;border:1px solid #3A414B!important}td button:hover{color:#F3F4F6!important;border-color:#8E98A8!important}td button.ver2:hover{color:#EF4444!important;border-color:#EF4444!important}button:not(.olho):not(.cancelar):not(.sec):hover{background:#E2C25A}
 .olho:hover{background:#262D37!important}
 .ou{color:#8E98A8}.ou:before,.ou:after{background:#262D37}
 a{color:#D4AF37}.google{color:#1f1f1f}
