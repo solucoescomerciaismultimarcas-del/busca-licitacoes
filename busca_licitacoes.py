@@ -1930,7 +1930,7 @@ html.nm-black:not([data-theme="light"]){background:#0B0E11;--bg:#0B0E11;--surf:#
 html.nm-black:not([data-theme="light"]) .aba:hover svg,html.nm-black:not([data-theme="light"]) .aba[aria-current="page"] svg{color:#F3F4F6}
 @media (min-width:900px){html.nm-black:not([data-theme="light"]) .aba[aria-current="page"]::before{background:#D4AF37}}
 html.nm-black:not([data-theme="light"]) body{background:radial-gradient(circle at top center,rgba(148,163,184,.07),transparent 45%) no-repeat,#0B0E11!important;background-attachment:fixed}
-@media (min-width:900px){html.nm-black:not([data-theme="light"]) .abas{background:#080A0D!important;border-right-color:rgba(148,163,184,.14)!important}}
+@media (min-width:900px){html.nm-black:not([data-theme="light"]) .abas{background:linear-gradient(180deg,#080A0D 0%,#080A0D 20%,#2B3038 100%)!important;border-right-color:rgba(148,163,184,.14)!important}}
 html.nm-black:not([data-theme="light"]) .fr-topo .g-tit{color:#F3F4F6}
 html.nm-black:not([data-theme="light"]) .fr-topo .voltar{color:#B0B8C4}
 html.nm-black:not([data-theme="light"]) .fr-topo .voltar:hover{color:#F3F4F6}
