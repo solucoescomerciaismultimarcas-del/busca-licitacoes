@@ -1763,6 +1763,15 @@ aside summary::-webkit-details-marker{display:none}
 .salvar-todas.ic svg{width:18px;height:18px}
 .salvar-todas.ic b{font-size:13px}
 .ja-salva{display:inline-flex;align-items:center;font:700 13px var(--font);padding:6px 12px;border-radius:8px;color:var(--gold);background:var(--gold-soft);border:1px solid #7a5a12;cursor:default}
+.nm-selo{display:inline-flex;align-items:center;gap:7px;margin-right:14px;padding:5px 13px 5px 5px;border-radius:999px;font:800 11.5px var(--font);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:default}
+.nm-selo i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center}.nm-selo svg{width:13px;height:13px}
+.nm-selo.blk{background:linear-gradient(180deg,#1A1D22,#0B0E11);color:#E9C85C;border:1px solid #D4AF37;box-shadow:0 0 0 1px rgba(212,175,55,.15),0 6px 18px rgba(212,175,55,.18)}
+.nm-selo.blk i{background:linear-gradient(135deg,#F3D98B,#D4AF37 55%,#A8841F);color:#0B0E11}
+.nm-selo.pre{background:linear-gradient(180deg,#2A2224,#1A1517);color:#E8B9A0;border:1px solid #C9907A;box-shadow:0 6px 18px rgba(201,144,122,.15)}
+.nm-selo.pre i{background:linear-gradient(135deg,#F6D3C2,#C9907A 55%,#9A6553);color:#1A1517}
+.nm-selo.slv{background:linear-gradient(180deg,#262B31,#16191D);color:#D7DCE2;border:1px solid #A9B1BB;box-shadow:0 6px 18px rgba(169,177,187,.12)}
+.nm-selo.slv i{background:linear-gradient(135deg,#F1F3F6,#A9B1BB 55%,#737B86);color:#16191D}
+@media (max-width:560px){.nm-selo{padding:4px 10px 4px 4px;font-size:10px;margin-right:10px}.nm-selo i{width:18px;height:18px}.nm-selo svg{width:11px;height:11px}}
 .conta{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);white-space:nowrap}
 .conta b{color:var(--ink);font-weight:700}
 .conta a{color:var(--muted);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-weight:600}
@@ -5014,6 +5023,22 @@ def _plano_txt(u):
     return nome + (" anual" if p.endswith("anual") else " mensal")
 
 
+def _selo_plano(c, ver=""):
+    """Selo do plano no topo, ao lado da foto: Silver (prata), Premium (ouro rosé), Black (dourado). Teste grátis não tem selo."""
+    c = c or {}
+    if c.get("dona"):
+        k = {"std": "slv", "gold": "pre"}.get(ver, "blk")
+    elif c.get("status") == "teste" or not c.get("plano"):
+        return ""
+    else:
+        p = str(c.get("plano"))
+        k = "blk" if p.startswith("blk") else "slv" if p.startswith("std") else "pre"
+    nome = {"slv": "Silver", "pre": "Premium", "blk": "Black"}[k]
+    ico = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="7"/>'
+           '<path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>')
+    return f'<span class="nm-selo {k}" title="Seu plano: {nome}"><i>{ico}</i>{nome}</span>'
+
+
 def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
@@ -6606,7 +6631,7 @@ class Handler(BaseHTTPRequestHandler):
                 nome = (c.get("nome") or "").strip() or "Minha conta"
                 ini = "".join(w[0] for w in nome.split()[:2]).upper()
                 av = _avatar(c.get("email"), ini)
-                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta"><a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
+                pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta">{_selo_plano(c, _ver_como(self) if c.get("dona") else "")}<a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
                 # todos os planos usam o visual preto e dourado da logo; a diferença entre eles fica nas ferramentas
