@@ -2334,6 +2334,7 @@ footer{font-size:12px;color:var(--dim)}
   .top .tema{width:36px!important;height:36px!important;flex:none}
   .nm-selo{margin-right:0;gap:4px!important;padding-right:0!important;font-size:9.5px!important;letter-spacing:.04em!important}.nm-selo i{width:16px!important;height:16px!important}
 }
+@media (max-width:560px){.quad{grid-template-columns:1fr 1fr!important}.quad div{padding:12px 12px}.quad b{font-size:12.5px;white-space:nowrap}}  /* celular: datas em 2 colunas */
 @media (max-width:900px){
   .f-tog{display:flex!important;width:100%;justify-content:space-between;align-items:center;padding:12px 16px;background:transparent;border:0;color:var(--ink);font:700 14px var(--font);cursor:pointer}
   .f-tog::after{content:"▾";transition:transform .2s}aside.fx:not(.ab) .f-tog::after{transform:rotate(-90deg)}
