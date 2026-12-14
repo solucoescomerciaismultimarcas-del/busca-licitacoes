@@ -3642,6 +3642,9 @@ function relogios() {
   });
 }
 setInterval(relogios, 1000);
+// celular/tablet: a extensão do Chrome não roda neles (Mensagens e MiraRobô são no computador)
+const NO_CELULAR = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const avisoCelular = (oque) => `<section class="secao"><h3>💻 ${oque} funciona no computador</h3><p class="txt">${oque} usa a extensão do NaMiraPregão, que só roda no <b>Google Chrome do computador</b>. No celular não dá para instalar extensões.</p><p class="txt">Abra o NaMiraPregão no computador, com o Chrome e a sala de disputa do Compras.gov.br abertos.</p></section>`;
 const posOk = (d) => !!(d && d.pos && d.posQ && (Date.now() - d.posQ < 180000 || dispAcabou(d)));
 const brl4 = (v) => "R$\u00a0" + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});  // lances têm até 4 casas
 const MOD_CN = {5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão"};
@@ -3685,6 +3688,7 @@ async function paginaMensagens() {
   async function carregar() {
     const r = await pedirExtensao({pedido: "dados"});
     if (!r) {
+      if (NO_CELULAR) { alvo.innerHTML = topo + avisoCelular("A página Mensagens"); return false; }
       alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão</h3>
         <p class="txt">As mensagens do pregoeiro são lidas no seu navegador, enquanto a licitação está aberta no Compras.gov.br. Para isso, instale a extensão <b>NaMiraPregão</b> no Chrome e abra esta página de novo.</p><p class="txt">É <b>uma extensão só</b> para as Mensagens do pregoeiro e o MiraRobô: se já instalou para o robô, não precisa instalar de novo. <a href="/tutorial">Ver como instalar →</a></p></section>`;
       return false;
@@ -4025,6 +4029,7 @@ async function paginaRobo() {
     const [r, d] = await Promise.all([pedirExtensao({pedido: "robo"}), pedirExtensao({pedido: "dados"})]);
     if (ver !== salvos) return;  // a pessoa mudou algo enquanto esperava: o salvamento já chama outra atualização
     if (!r || !d) {
+      if (NO_CELULAR) { alvo.innerHTML = topo + avisoCelular("O MiraRobô"); montado = ""; return; }
       alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p><p class="txt">É <b>a mesma extensão</b> das Mensagens do pregoeiro: se já instalou, só atualize para a versão nova. <a href="/tutorial">Ver como instalar →</a></p><p><a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v__EXT_VER__</a></p></section>`;
       montado = ""; return;
     }
@@ -4085,6 +4090,7 @@ async function paginaRobo() {
   }
   function pintaCon() {
     const el = $("#rb-con"); if (!el || !conEstado) return;
+    if (NO_CELULAR) { el.hidden = true; return; }  // no celular a extensão não existe: o aviso abaixo explica
     el.className = "rb-con " + conEstado;
     el.querySelector("span").textContent = {ok: "Extensão ativa", off: "Extensão desconectada", net: "Sem internet"}[conEstado];
     el.title = {ok: "A extensão do NaMiraPregão está ligada neste Chrome", off: "Ligue a extensão do NaMiraPregão neste Chrome (chrome://extensions)", net: "Seu computador está sem internet"}[conEstado];
