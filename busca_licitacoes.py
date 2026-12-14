@@ -2320,6 +2320,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-parar{font:800 13px var(--font);padding:10px 16px;border-radius:10px;border:1px solid var(--rm-ln);cursor:pointer;background:transparent;color:var(--rm)}.rb-parar:hover{background:rgba(251,113,133,.08)}
 .rb-parar.ret{color:#34D399;border-color:rgba(52,211,153,.4)}.rb-parar.ret:hover{background:rgba(52,211,153,.08)}:root[data-theme="light"] .rb-parar.ret{color:#059669;border-color:rgba(5,150,105,.35)}
 .rb-int{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.rb-int input{width:56px;font:600 13px var(--mono);padding:7px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
+@media(max-width:640px){h2.g-tit:has(#rb-con){flex-wrap:wrap;row-gap:6px}h2.g-tit .rb-con{margin-left:0}}
 .rb-con{display:inline-flex;align-items:center;gap:7px;margin-left:10px;padding:4px 11px;border-radius:999px;font:600 12.5px var(--font);letter-spacing:0;text-transform:none;vertical-align:middle;color:var(--muted);background:var(--surf2)}.rb-con i{width:10px;height:10px;border-radius:50%;background:var(--muted)}.rb-con.ok{color:var(--good);background:var(--good-bg)}.rb-con.ok i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent);animation:pisca 2s infinite}.rb-con.off{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.rb-con.off i{background:var(--bad)}.rb-con.net{color:var(--gold);background:var(--gold-soft)}.rb-con.net i{background:var(--gold)}.rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
 .rb-dir{display:flex;align-items:center;gap:12px;flex:none}.rb-rel{font-size:14.5px;padding:5px 13px}@media(max-width:640px){.rb-dir{flex-direction:column-reverse;align-items:flex-end;gap:8px}.rb-rel{font-size:14px;padding:5px 12px}}
 .rb-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid var(--line)}.rb-id{min-width:0}.rb-id h3{margin:0;font-size:18px}.rb-id h3 small{font-size:12.5px;font-weight:500;color:var(--muted)}.rb-org{margin:5px 0 0;font-size:13.5px;font-weight:600;color:var(--ink)}.rb-per{margin:5px 0 0;font-size:12.5px;color:var(--muted)}.rb-per b{color:var(--ink);font-weight:600}.rb-tira{flex:none;font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.rb-tira:hover{color:var(--rm);border-color:var(--rm-ln)}.lista-de{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin:-4px 0 12px}.mini-spin{width:11px;height:11px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:g .8s linear infinite}.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
@@ -3953,7 +3954,7 @@ async function paginaRobo() {
   const aba = $("#aba-robo"); if (aba) { aba.hidden = false; aba.setAttribute("aria-current", "page"); }
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>MiraRobô <span class="rb-con" id="rb-con"><i></i><span></span></span></h2>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span><span style="white-space:nowrap">MiraRobô</span> <span class="rb-con" id="rb-con"><i></i><span></span></span></h2>
     <p class="g-nota" style="margin:6px 0 0">Lances automáticos nas suas disputas, com Stop de segurança (o menor valor que você aceita). Quem dá o lance é a extensão, na tela do Compras.gov.br aberta no seu Chrome.</p></div>`;
   const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
   const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
@@ -5635,7 +5636,7 @@ def _op_plano(plano, nome, marcado):
     if anual:
         obs = f"Sai por {_brl(v / 12)} por mês"
     return (f'<label class="plano"><input type="radio" name="plano" value="{plano}"{" checked" if marcado else ""}><span>'
-            f'<b>{nome} · {de}{_brl(v)}/{"ano" if anual else "mês"}</b><small>{obs}</small></span></label>')
+            f'<b>{nome} · {de.replace("R$ ", "R$&nbsp;")}<span style="white-space:nowrap">{_brl(v).replace("R$ ", "R$&nbsp;")}/{"ano" if anual else "mês"}</span></b><small>{obs}</small></span></label>')
 
 
 def pagina_assinar(u, erro=""):
@@ -5649,7 +5650,7 @@ def pagina_assinar(u, erro=""):
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
+<p class="grp-pl"><b>Premium</b> · tudo o que não usa IA: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês</p>
