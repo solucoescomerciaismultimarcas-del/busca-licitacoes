@@ -50,6 +50,7 @@ window.addEventListener("message", (e) => {
   function botoes() {
     return Array.from(document.querySelectorAll("button, a, span, div, input[type=button], input[type=submit]"))
       .filter((el) => { const t = (el.value || el.textContent || "").trim(); return t.length < 30 && /^enviar\s+lance$/i.test(t) && visivel(el); })
+      .filter((el) => !el.closest('h1, h2, h3, h4, h5, h6, nav, ol, [class*="breadcrumb" i], [class*="titulo" i], [class*="title" i], header'))  // o título da página ("Enviar lance") não é botão
       .filter((el, i, arr) => !arr.some((o) => o !== el && el.contains(o)));  // fica com o elemento mais de dentro
   }
   function campoDe(caixa) {
@@ -62,17 +63,20 @@ window.addEventListener("message", (e) => {
     if (!bts.length) return { motivo: "a tela não mostra o botão \"Enviar lance\" agora" };
     const caixas = bts.map((bt) => { let c = bt; for (let i = 0; i < 8 && c.parentElement; i++) { c = c.parentElement; const f = campoDe(c); if (f) return { bt, campo: f, caixa: c }; } return null; }).filter(Boolean);
     if (!caixas.length) return { motivo: "achei o botão mas não o campo \"Novo lance\"" };
-    if (caixas.length === 1) return caixas[0];
-    // várias caixas de lance na tela: escolhe a do item certo pelo texto "Item N" em volta
-    const re = new RegExp("\\bitem\\s*:?\\s*0*" + item + "\\b", "i");
-    for (const x of caixas) {
+    // o mesmo campo achado por mais de um "Enviar lance": fica com o que está mais perto dele
+    const porCampo = new Map(); caixas.forEach((x) => { const o = porCampo.get(x.campo); if (!o || o.caixa.contains(x.caixa)) porCampo.set(x.campo, x); });
+    const unicas = Array.from(porCampo.values());
+    // escolhe a caixa do item certo (mesmo quando só há uma: nunca preenche o lance no item errado)
+    // o número do item aparece como "Item 9" ou no começo de uma linha: "9  COLHER MESA"
+    const re = new RegExp("\\bitem\\s*:?\\s*0*" + item + "\\b|(^|\\n)\\s*0*" + item + "\\s+[A-Za-zÀ-ÿ]", "i");
+    for (const x of unicas) {
       let c = x.caixa;
       for (let i = 0; i < 10 && c; i++, c = c.parentElement) {
-        if (caixas.filter((o) => c.contains(o.bt)).length > 1) break;  // já engloba outro item: parou de ser só deste
+        if (unicas.filter((o) => c.contains(o.bt)).length > 1) break;  // já engloba outro item: parou de ser só deste
         if (re.test(c.innerText || "")) return x;
       }
     }
-    return { motivo: "há vários itens na tela e não consegui saber qual é o item " + item };
+    return { motivo: unicas.length === 1 ? "a caixa de lance na tela não é do item " + item : "há vários itens na tela e não consegui saber qual é o item " + item };
   }
   function preencher(campo, valor) {
     const certo = () => Math.abs(numBR(campo.value) - valor) <= 0.00005;
