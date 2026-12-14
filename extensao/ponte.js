@@ -19,7 +19,7 @@ window.addEventListener("message", (e) => {
 });
 // Cabeçalho da disputa (modalidade e número, UASG e órgão, período de lances): lê o texto que a própria tela mostra
 (function () {
-  let enviado = "", enviadoDisp = "";
+  let enviado = "";
   setInterval(() => {
     try {
       if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
@@ -44,24 +44,56 @@ window.addEventListener("message", (e) => {
         if (ua && nu && md) compra = ua + md + String(+nu[1]).padStart(5, "0") + nu[2];
       }
       if (compra) ultCompra = compra;
-      // valores de cada item, como estão na tela: melhor valor, meu valor e a fase (no formato que a extensão já entende)
-      const disp = [], nums = []; linhas.forEach((t, i) => { const m = t.match(/^(\d{1,4})\s+([A-ZÀ-Ý0-9][^a-z]{2,90})$/); if (m && /[A-ZÀ-Ý]{3}/.test(m[2])) nums.push([i, m[1]]); });
-      const vBR = (t) => Number(String(t).replace(/\./g, "").replace(",", "."));
-      nums.forEach(([i, n], j) => {
-        const seg = linhas.slice(i, j + 1 < nums.length ? nums[j + 1][0] : i + 40).join(" ");
-        const mel = seg.match(/melhor valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i), meu = seg.match(/meu valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i);
-        if (!mel) return;
-        disp.push({ numero: +n, melhorValorGeral: { valorCalculado: vBR(mel[1]) }, melhorValorFornecedor: meu ? { valorCalculado: vBR(meu[1]) } : null,
-          fase: /fase de lances aberta|lances abert/i.test(seg) ? "LA" : /encerrad|fechad/i.test(seg) ? "E" : "" });
-      });
-      const kd = compra + JSON.stringify(disp);
-      if (compra && disp.length && kd !== enviadoDisp) { enviadoDisp = kd; chrome.runtime.sendMessage({ tipo: "disputa", compra, dados: disp, pagina: location.href }).catch(() => {}); }
       const k = compra + JSON.stringify(dados);
       if (k === enviado) return;
       enviado = k;
       chrome.runtime.sendMessage({ tipo: "cabec", compra, dados, pagina: location.href }).catch(() => {});
     } catch (e) {}
   }, 2000);
+})();
+// Valores de cada item na sala de disputa (melhor valor, meu valor, fase), lidos da TELA, sem mexer na página
+(function () {
+  let enviado = "";
+  const vBR = (t) => Number(String(t).replace(/\./g, "").replace(",", "."));
+  const vis = (el) => !!(el && el.getClientRects().length);
+  function compraDaTela(txt) {
+    try { const q = new URLSearchParams(location.search).get("compra"); if (q && /^\d{10,20}$/.test(q)) return q; } catch (e) {}
+    const ua = (txt.match(/UASG\s*:?\s*(\d{6})/i) || [])[1], nu = txt.match(/N\s*[º°o.]\s*(\d+)\s*\/\s*(\d{4})/i);
+    const md = (txt.match(/\b(dispensa|preg[aã]o)\b/i) || [])[1];
+    if (ua && nu && md) return ua + (/^dispensa/i.test(md) ? "06" : "05") + String(+nu[1]).padStart(5, "0") + nu[2];
+    return ultCompra;
+  }
+  setInterval(() => {
+    try {
+      if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
+      const rot = Array.from(document.querySelectorAll("body *")).filter((e) => e.children.length <= 2 && /^\s*melhor valor/i.test(e.textContent || "") && (e.textContent || "").length < 60 && vis(e));
+      if (!rot.length) return;
+      const disp = [], vistos = new Set();
+      for (const r of rot) {
+        let card = r.parentElement, ok = null;
+        for (let i = 0; i < 12 && card; i++, card = card.parentElement) {
+          const t = card.innerText || "";
+          if ((t.match(/melhor valor/gi) || []).length > 1) break;  // já pegou outro item
+          const n = t.match(/(?:^|\n)\s*(?:item\s*:?\s*)?(\d{1,4})\s*(?:\n\s*)?[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,.\/-]{2,}/);
+          if (n) { ok = { card, n: n[1], t: t.replace(/\s+/g, " ") }; }
+        }
+        if (!ok || vistos.has(ok.n)) continue;
+        vistos.add(ok.n);
+        const mel = ok.t.match(/melhor valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i), meu = ok.t.match(/meu valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i);
+        if (!mel) continue;
+        disp.push({ numero: +ok.n, melhorValorGeral: { valorCalculado: vBR(mel[1]) }, melhorValorFornecedor: meu ? { valorCalculado: vBR(meu[1]) } : null,
+          fase: /lances abert/i.test(ok.t) ? "LA" : /encerrad|fechad/i.test(ok.t) ? "E" : "" });
+      }
+      if (!disp.length) return;
+      const compra = compraDaTela(document.body.innerText || "");
+      if (!compra) return;
+      ultCompra = compra;
+      const k = compra + JSON.stringify(disp);
+      if (k === enviado) return;
+      enviado = k;
+      chrome.runtime.sendMessage({ tipo: "disputa", compra, dados: disp, pagina: location.href }).catch(() => {});
+    } catch (e) {}
+  }, 1500);
 })();
 // ===================== NaMiraRobô: preenche (e, no automático, envia) o lance na própria tela =====================
 (function () {
