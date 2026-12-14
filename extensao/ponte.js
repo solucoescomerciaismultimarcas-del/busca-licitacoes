@@ -53,7 +53,12 @@ window.addEventListener("message", (e) => {
 })();
 // Valores de cada item na sala de disputa (melhor valor, meu valor, fase), lidos da TELA, sem mexer na página
 (function () {
-  let enviado = "";
+  let enviado = "", ultLeit = "", ultLeitQ = 0;
+  function leitura(txt) {  // diagnóstico: o que a extensão leu da tela (aparece no MiraRobô)
+    if (txt === ultLeit && Date.now() - ultLeitQ < 15000) return;
+    ultLeit = txt; ultLeitQ = Date.now();
+    try { chrome.runtime.sendMessage({ tipo: "leitura", txt, pagina: location.href }).catch(() => {}); } catch (e) {}
+  }
   const vBR = (t) => Number(String(t).replace(/\./g, "").replace(",", "."));
   const vis = (el) => !!(el && el.getClientRects().length);
   function compraDaTela(txt) {
@@ -67,7 +72,7 @@ window.addEventListener("message", (e) => {
     try {
       if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
       const rot = Array.from(document.querySelectorAll("body *")).filter((e) => e.children.length <= 2 && /^\s*melhor valor/i.test(e.textContent || "") && (e.textContent || "").length < 60 && vis(e));
-      if (!rot.length) return;
+      if (!rot.length) { if (/disputa/i.test(location.href)) leitura("não achei \"Melhor valor\" nesta tela (" + location.pathname.split("/").slice(-2).join("/") + ")"); return; }
       const disp = [], vistos = new Set();
       for (const r of rot) {
         let card = r.parentElement, ok = null;
@@ -84,8 +89,9 @@ window.addEventListener("message", (e) => {
         disp.push({ numero: +ok.n, melhorValorGeral: { valorCalculado: vBR(mel[1]) }, melhorValorFornecedor: meu ? { valorCalculado: vBR(meu[1]) } : null,
           fase: /lances abert/i.test(ok.t) ? "LA" : /encerrad|fechad/i.test(ok.t) ? "E" : "" });
       }
-      if (!disp.length) return;
+      if (!disp.length) { leitura("achei " + rot.length + " \"Melhor valor\", mas não o número do item. Trecho: " + ((rot[0].parentElement && rot[0].parentElement.parentElement || rot[0]).innerText || "").replace(/\s+/g, " ").slice(0, 160)); return; }
       const compra = compraDaTela(document.body.innerText || "");
+      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.fase ? " (" + x.fase + ")" : "")).join(" · "));
       if (!compra) return;
       ultCompra = compra;
       const k = compra + JSON.stringify(disp);

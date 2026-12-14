@@ -56,6 +56,7 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
     }).catch(() => {});
     return;
   }
+  if (m.tipo === "leitura") { chrome.storage.local.set({ leitura: { q: Date.now(), txt: String(m.txt || "").slice(0, 400) } }); return; }
   if (!m.compra) return;
   if (quem && quem.tab) m.aba = quem.tab.id;
   fila = fila.then(() => processar(m)).catch(() => {});  // um de cada vez, para não perder dados
@@ -225,7 +226,7 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
 // Travas: nunca abaixo do piso; só quando não está em 1º; intervalo mínimo entre lances; limite de lances por item;
 // para tudo se aparecer captcha; desliga o item depois de 3 lances sem confirmação.
 const ROBO0 = { cfg: {}, modo: "ensaio", pausado: false, intervalo: 20 };
-async function roboLer() { const r = await chrome.storage.local.get({ robo: ROBO0, roboEst: {}, roboLog: [] }); r.robo = Object.assign({}, ROBO0, r.robo); return r; }
+async function roboLer() { const r = await chrome.storage.local.get({ robo: ROBO0, roboEst: {}, roboLog: [], leitura: null }); r.robo = Object.assign({}, ROBO0, r.robo); return r; }
 async function roboAnota(txt, compra, item, tipo) {
   const { roboLog } = await chrome.storage.local.get({ roboLog: [] });
   roboLog.unshift({ q: Date.now(), txt, compra: compra || "", item: item || "", tipo: tipo || "info" });
