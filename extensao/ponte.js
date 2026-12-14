@@ -97,6 +97,17 @@ window.addEventListener("message", (e) => {
     const r = campo.getBoundingClientRect(); et.style.left = Math.max(4, r.left) + "px"; et.style.top = Math.max(4, r.top - 38) + "px"; et.textContent = texto;
     clearTimeout(marcar.t); marcar.t = setTimeout(() => { et.remove(); campo.style.outline = ""; }, 8000);
   }
+  // clica como uma pessoa: sai do campo (a página confirma o valor ao sair) e aperta o botão de verdade, não o texto dentro dele
+  function clicar(campo, bt) {
+    try { campo.blur(); } catch (e) {}
+    const el = bt.closest('button, a, [role="button"], input[type="button"], input[type="submit"]') || bt;
+    const r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
+    try { el.focus(); } catch (e) {}
+    for (const tipo of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+      try { el.dispatchEvent(tipo.startsWith("pointer") ? new PointerEvent(tipo, Object.assign({ pointerType: "mouse", isPrimary: true }, o)) : new MouseEvent(tipo, o)); } catch (e) {}
+    }
+    el.click();
+  }
   const captcha = () => Array.from(document.querySelectorAll('iframe[src*="hcaptcha"], iframe[src*="recaptcha"], iframe[title*="captcha" i]')).some((f) => visivel(f) && f.getBoundingClientRect().height > 60);
   try {
     chrome.runtime.onMessage.addListener((m, quem, responder) => {
@@ -110,7 +121,7 @@ window.addEventListener("message", (e) => {
       if (!preencher(t.campo, m.valor)) { responder({ ok: false, motivo: "o campo \"Novo lance\" não aceitou o valor (ficou " + t.campo.value + ")" }); return true; }
       if (!m.enviar) { marcar(t.campo, "🤖 NaMiraRobô · próximo lance: R$ " + fmt(m.valor) + " · envie pelo MiraRobô"); responder({ ok: true }); return true; }
       marcar(t.campo, "🤖 NaMiraRobô · enviando R$ " + fmt(m.valor));
-      t.bt.click();
+      clicar(t.campo, t.bt);
       setTimeout(() => responder(captcha() ? { ok: false, captcha: true, motivo: "o Compras.gov.br pediu captcha depois do clique" } : { ok: true }), 1500);
       return true;
     });
