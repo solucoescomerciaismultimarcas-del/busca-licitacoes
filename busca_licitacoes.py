@@ -3929,7 +3929,7 @@ async function paginaRobo() {
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>MiraRobô <span class="rb-con" id="rb-con"><i></i><span></span></span></h2>
-    <p class="g-nota" style="margin:6px 0 0">Lances automáticos nas suas disputas, com piso de segurança. Quem dá o lance é a extensão, na tela do Compras.gov.br aberta no seu Chrome.</p></div>`;
+    <p class="g-nota" style="margin:6px 0 0">Lances automáticos nas suas disputas, com Stop de segurança (o menor valor que você aceita). Quem dá o lance é a extensão, na tela do Compras.gov.br aberta no seu Chrome.</p></div>`;
   const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
   const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
   let ROBO = null, LIC = [], montado = "";
@@ -3946,7 +3946,7 @@ async function paginaRobo() {
     const c = ROBO.cfg[k] = ROBO.cfg[k] || {};
     c.piso = num(tr.querySelector(".piso").value); c.passo = num(tr.querySelector(".passo").value) || 0.01; c.max = num(tr.querySelector(".max").value) || 100;
     const lig = tr.querySelector(".lig");
-    if (lig.checked && !(c.piso > 0)) { lig.checked = false; alert("Coloque o seu piso (o menor valor que você aceita) antes de ligar o robô neste item."); }
+    if (lig.checked && !(c.piso > 0)) { lig.checked = false; alert("Coloque o seu Stop (o menor valor que você aceita) antes de ligar o robô neste item."); }
     c.ligado = lig.checked;
   }
   function montar() {
@@ -3954,7 +3954,7 @@ async function paginaRobo() {
     if (chave === montado && alvo.querySelector(".rb-tab, .rb-vazio")) return;
     montado = chave;
     const secao = (l) => `<section class="secao"><div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b>${l.intMin ? ` · Intervalo mínimo entre lances: <b>${l.intMin.pct ? l.intMin.v.toLocaleString("pt-BR", {minimumFractionDigits: 2}) + "%" : brl4(l.intMin.v)}</b>` : ""}</p>` : ""}</div><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
-        <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
+        <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th title="Stop: o menor valor que você aceita. O robô nunca dá lance abaixo dele.">Stop (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit"></td>
           <td><input type="text" class="piso" inputmode="decimal" placeholder="ex.: 4,50" value="${vbr(c.piso)}"></td>
@@ -3975,7 +3975,7 @@ async function paginaRobo() {
       ${ENCERRADAS.length ? `<details class="rb-enc"><summary>Disputas encerradas (${ENCERRADAS.length}) <small>o robô não dá lances nelas · somem sozinhas em 2 dias</small></summary>${ENCERRADAS.map(secao).join("")}</details>` : ""}
       <section class="secao"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">O que o robô fez</h3><button type="button" id="rb-limpa" style="font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer">Limpar</button></div><div class="rb-log" id="rb-log"></div></section>`;
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.onclick = () => {
-      if (b.dataset.modo === "auto" && ROBO.modo !== "auto" && !confirm("No AUTOMÁTICO o robô ENVIA os lances sozinho, sempre acima do piso de cada item.\n\nConfira os pisos antes. Ligar o automático?")) return;
+      if (b.dataset.modo === "auto" && ROBO.modo !== "auto" && !confirm("No AUTOMÁTICO o robô ENVIA os lances sozinho, sempre acima do Stop de cada item.\n\nConfira os Stops antes. Ligar o automático?")) return;
       salvar({modo: b.dataset.modo});
     });
     $("#rb-int").value = ROBO.intervalo || 20;
@@ -4026,7 +4026,7 @@ async function paginaRobo() {
     const lig = Object.values(ROBO.cfg).filter((c) => c.ligado).length;
     $("#rb-st").innerHTML = ROBO.pausado ? "<b>Pausado.</b> Nenhum lance será dado." : `<b>${lig}</b> ${lig === 1 ? "item" : "itens"} com robô ligado · modo <b>${ROBO.modo === "auto" ? "Automático" : "Manual"}</b>`;
     $("#rb-aviso").innerHTML = ROBO.modo === "auto"
-      ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu piso</b>. Deixe a sala de disputa aberta no Chrome e o computador ligado."
+      ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu Stop</b>. Deixe a sala de disputa aberta no Chrome e o computador ligado."
       : "✎ <b>Manual:</b> o robô calcula o próximo lance e <b>você decide</b>: clique em <b>Enviar</b> no item, aqui mesmo, e o robô dá o lance na tela do Compras.gov.br (que precisa estar aberta no Chrome).";
     // linhas
     for (const l of LIC) for (const i of l.itens) {
@@ -4038,7 +4038,7 @@ async function paginaRobo() {
       tr.querySelector(".sit").innerHTML = enc ? "Encerrado" : dp.ganhando ? `<span class="rb-g">🥇 Ganhando</span>` : `<span class="rb-p">${posOk(dp) ? dp.pos + "º" : "Perdendo"}</span>`;
       const passo = c.passo || 0.01, im = l.intMin, dmin = im && dp.melhor != null ? (im.pct ? dp.melhor * im.v / 100 : im.v) : 0;
       const prox = dp.melhor != null ? Math.floor((dp.melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100 : null;  // nunca menos que o intervalo mínimo do Compras.gov.br
-      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)" title="O próximo lance ficaria abaixo do seu piso: o robô parou neste item">Stop</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
+      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)" title="O próximo lance ficaria abaixo do seu Stop: o robô parou neste item">Stop</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
       const ch = tr.querySelector(".lig"); if (document.activeElement !== ch) ch.checked = !!c.ligado;
     }
     // extensão desatualizada: avisa e oferece o download da versão nova
@@ -4048,7 +4048,7 @@ async function paginaRobo() {
     const lt = r.leitura, ltEl = $("#rb-leit");
     if (ltEl) ltEl.innerHTML = lt ? `Última leitura da sala de disputa: <b>${new Date(lt.q).toLocaleTimeString("pt-BR")}</b> · ${esc(lt.txt)}` : "Última leitura da sala de disputa: <b>nenhuma ainda</b> (abra a sala de disputa no Compras.gov.br com a extensão atualizada)";
     const nomes = {}; LIC.forEach((l) => { nomes[l.id] = l.titulo; });
-    $("#rb-log").innerHTML = (r.roboLog || []).slice(0, 40).map((x) => `<div class="${x.tipo || ""}"><small>${new Date(x.q).toLocaleTimeString("pt-BR")}</small>${x.item ? `<b>${esc(nomes[x.compra] || "")} · item ${esc(x.item)}:</b> ` : ""}${esc(x.txt)}</div>`).join("") || `<div style="color:var(--dim)">Nada ainda.</div>`;
+    $("#rb-log").innerHTML = (r.roboLog || []).slice(0, 40).map((x) => `<div class="${x.tipo || ""}"><small>${new Date(x.q).toLocaleTimeString("pt-BR")}</small>${x.item ? `<b>${esc(nomes[x.compra] || "")} · item ${esc(x.item)}:</b> ` : ""}${esc(String(x.txt).replace(/\bno seu piso\b/gi, "no seu Stop").replace(/\bpiso\b/gi, "Stop"))}</div>`).join("") || `<div style="color:var(--dim)">Nada ainda.</div>`;
   }
   // bolinha de conexão: verde = extensão ativa, vermelho = desconectada, amarelo = sem internet
   let conEstado = "";
@@ -4205,7 +4205,7 @@ async function paginaTutorial() {
       <p class="tut-uma">🧩 <b>Uma extensão só</b> para as <b>Mensagens do pregoeiro</b> e o <b>MiraRobô</b>. Instale uma vez e as duas já funcionam.</p>
       <p class="g-nota">${instalada ? "✅ A extensão já está instalada neste Chrome." : "A extensão ainda não está instalada neste Chrome."}</p></div>
       <a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v${ver}</a></section>
-    <div class="tut-vids">${video("instalar", "Como instalar (uma vez só)", "Do download até a extensão fixada no Chrome. Serve para as Mensagens e para o MiraRobô.")}${video("mensagens", "Como usar as Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "Como usar o MiraRobô", "Como configurar o piso e deixar o robô dar os lances.")}</div>
+    <div class="tut-vids">${video("instalar", "Como instalar (uma vez só)", "Do download até a extensão fixada no Chrome. Serve para as Mensagens e para o MiraRobô.")}${video("mensagens", "Como usar as Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "Como usar o MiraRobô", "Como configurar o Stop e deixar o robô dar os lances.")}</div>
     <div class="tut-grade">
       <section class="secao"><h3>Como instalar <small>6 passos</small></h3><ol class="tut-passos">
         ${passo(1, "Baixe e descompacte", "Clique em <b>Baixar extensão</b>, abra o arquivo .zip e extraia a pasta. Guarde a pasta num lugar fixo (por exemplo, em Documentos): o Chrome usa essa pasta, então não apague nem mude de lugar.")}
