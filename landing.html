@@ -87,7 +87,7 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.18;letter-spacing:-.015em;margin
 .autor small{display:block;color:var(--gold);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px;margin-bottom:8px}
 .autor h2{margin:0 0 12px}.autor p{color:var(--muted);margin:0 0 10px;font-size:16.5px}.autor p b{color:var(--ink)}
 .cta-meio{text-align:center;margin-top:34px}
-.cert{max-width:760px;margin:30px auto 0;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.06);border-radius:16px;padding:18px 20px}.cert-t{font-weight:800;color:var(--gold);text-align:center;font-size:16px}.cert-t span{color:var(--dim);font-weight:500;font-size:14px}.cert-g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.cert-g div{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.cert-g small{display:block;color:var(--dim);font-size:12.5px}.cert-g b{font-size:18px;color:var(--ink)}.cert-g .g{border-color:var(--gold)}.cert-g .g b{color:var(--gold)}@media(max-width:640px){.cert-g{grid-template-columns:repeat(2,1fr)}}
+.precos li.cert{margin-top:6px;padding-top:10px;border-top:1px dashed rgba(212,175,55,.4);color:var(--gold)}.precos li.cert:before{content:none!important;display:none!important}.precos li.cert b{color:var(--gold)}
 .valor{text-align:center;color:var(--ink);font-weight:700;font-size:16px;margin:28px 0 0}
 @media (max-width:900px){.grade.g4{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.grade.g4{grid-template-columns:1fr}.autor{flex-direction:column;gap:16px;padding:26px 22px}.chips span{font-size:14px;padding:8px 14px}}
@@ -228,17 +228,15 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   <div class="tit"><small>Preços</small><h2>Simples e sem surpresa</h2><p>Teste o Premium 7 dias grátis. Depois, escolha o plano.</p></div>
   <div class="precos">
     <div class="plano"><h3>Silver</h3><div class="val">{{STD}}<small>/mês</small></div><div class="de">{{STD_DE}}</div>
-      <ul><li>Busca em todo o Brasil</li><li>Alertas diários no e-mail</li><li>Oportunidades salvas</li><li>Documentos do edital em um clique</li><li>Atendimento pelo MiraChat</li></ul>
+      <ul><li>Busca em todo o Brasil</li><li>Alertas diários no e-mail</li><li>Oportunidades salvas</li><li>Documentos do edital em um clique</li><li>Atendimento pelo MiraChat</li><li class="cert">🔐 Certificado e-CNPJ A1 por <b>R$&nbsp;149,90</b>/ano</li></ul>
       <a class="bt sec" href="/criar-conta">Testar 7 dias grátis</a></div>
     <div class="plano top">{{FITA}}<h3>Premium</h3><div class="val">{{MENSAL}}<small>/mês</small></div><div class="de">{{DE}}</div>
-      <ul><li><b>Tudo do Silver</b></li><li>Mensagens do pregoeiro</li><li>MiraRobô de lances</li><li>MiraScore e Gastos do governo</li><li>Meus Documentos com aviso de vencimento</li></ul>
+      <ul><li><b>Tudo do Silver</b></li><li>Mensagens do pregoeiro</li><li>MiraRobô de lances</li><li>MiraScore e Gastos do governo</li><li>Meus Documentos com aviso de vencimento</li><li class="cert">🔐 Certificado e-CNPJ A1 por <b>R$&nbsp;99,90</b>/ano</li></ul>
       <a class="bt" href="/criar-conta">Testar 7 dias grátis</a></div>
     <div class="plano blk"><div class="fita">{{BLACK_FITA}}</div><h3>Black</h3><div class="val">{{BLACK}}<small>/mês</small></div><div class="de">{{BLACK_DE}}</div>
-      <ul><li><b>Tudo do Premium</b></li><li>Leitor de Edital com IA</li><li>Pergunte ao edital</li><li>Calculadora de Lances</li><li>Gerador de Proposta</li><li>Buscador de Fornecedor</li><li>Manifestação de desclassificação e inabilitação</li><li>100 créditos de IA por mês</li></ul>
+      <ul><li><b>Tudo do Premium</b></li><li>Leitor de Edital com IA</li><li>Pergunte ao edital</li><li>Calculadora de Lances</li><li>Gerador de Proposta</li><li>Buscador de Fornecedor</li><li>Manifestação de desclassificação e inabilitação</li><li>100 créditos de IA por mês</li><li class="cert">🔐 Certificado e-CNPJ A1 <b>grátis</b> no anual ou <b>R$&nbsp;89,90</b>/ano no mensal</li></ul>
       <a class="bt sec" href="/criar-conta">Criar conta e assinar</a></div>
   </div>
-  <div class="cert"><div class="cert-t">🔐 Certificado digital e-CNPJ A1 <span>· vale 1 ano · exclusivo para assinantes</span></div>
-    <div class="cert-g"><div><small>Silver</small><b>R$ 149,90</b></div><div><small>Premium</small><b>R$ 99,90</b></div><div><small>Black mensal</small><b>R$ 89,90</b></div><div class="g"><small>Black anual</small><b>Grátis</b></div></div></div>
   <p class="valor">💡 Menos que o custo de uma hora por dia procurando licitações manualmente.</p>
   <p class="obs">Pix, boleto ou cartão · Renovação automática · Cancele quando quiser em Minha conta</p>
 </div></section>
