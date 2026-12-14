@@ -5610,11 +5610,11 @@ def _op_plano(plano, nome, marcado):
     de = f'<s style="color:#94a3bb;font-weight:400">{_brl(n)}</s> ' if v < n else ""
     if v < n:
         vagas = VAGAS_BLACK_FUNDADOR if plano.startswith("blk") else VAGAS_FUNDADOR
-        obs = f"🎁 Preço de fundador para os {vagas} primeiros, enquanto você continuar assinando"
+        obs = f"🏷️ Preço de fundador para os {vagas} primeiros, enquanto você continuar assinando"
     else:
         obs = "Cancele quando quiser"
     if anual:
-        obs = f"Pague o ano e ganhe 2 meses · equivale a {_brl(v / 12)}/mês" + (" · 🎁 preço de fundador" if v < n else "")
+        obs = f"Pague o ano e ganhe 2 meses · equivale a {_brl(v / 12)}/mês" + (" · 🏷️ preço de fundador" if v < n else "")
     return (f'<label class="plano"><input type="radio" name="plano" value="{plano}"{" checked" if marcado else ""}><span>'
             f'<b>{nome} · {de}{_brl(v)}/{"ano" if anual else "mês"}</b><small>{obs}</small></span></label>')
 
