@@ -1,8 +1,9 @@
 // Leva o que a página recebeu para a extensão. Se a extensão foi trocada/atualizada, pede para recarregar a página.
-let avisado = false;
+let avisado = false, ultCompra = "";
 window.addEventListener("message", (e) => {
   if (e.source !== window || !e.data || !e.data.__sigaMsg) return;
   const d = e.data;
+  if (d.compra && /disputa|itens/.test(d.tipo)) ultCompra = d.compra;
   const msg = d.tipo === "diag"
     ? { tipo: "diag", url: d.url, amostra: d.amostra, pagina: location.href.replace(/([?&](captcha|token)=)[^&]*/gi, "$1…") }
     : { tipo: d.tipo, compra: d.compra, item: d.item || "", pag: d.pagina || 0, dados: d.dados, pagina: location.href };
@@ -16,6 +17,28 @@ window.addEventListener("message", (e) => {
     }
   }
 });
+// Cabeçalho da disputa (modalidade e número, UASG e órgão, período de lances): lê o texto que a própria tela mostra
+(function () {
+  let enviado = "";
+  setInterval(() => {
+    try {
+      if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
+      let compra = ultCompra;
+      try { const q = new URLSearchParams(location.search).get("compra"); if (q && /^\d{10,20}$/.test(q)) compra = q; } catch (e) {}
+      if (!compra) return;
+      const linhas = (document.body.innerText || "").split("\n").map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
+      const per = linhas.find((t) => /^per[ií]odo para envio de lances/i.test(t));
+      if (!per) return;
+      const tit = linhas.find((t) => t.length < 120 && /^(preg[aã]o|dispensa|concorr[eê]ncia|leil[aã]o|concurso|inexigibilidade|compra)\b.*\bn\s*[º°o.]?\s*\d+\s*\/\s*\d{4}/i.test(t)) || "";
+      const uasg = linhas.find((t) => t.length < 200 && /^uasg\s+\d+/i.test(t)) || "";
+      const dados = { titulo: tit, uasg, periodo: per.replace(/^per[ií]odo para envio de lances\s*:?\s*/i, "") };
+      const k = compra + JSON.stringify(dados);
+      if (k === enviado) return;
+      enviado = k;
+      chrome.runtime.sendMessage({ tipo: "cabec", compra, dados, pagina: location.href }).catch(() => {});
+    } catch (e) {}
+  }, 4000);
+})();
 // ===================== NaMiraRobô: preenche (e, no automático, envia) o lance na própria tela =====================
 (function () {
   const visivel = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");

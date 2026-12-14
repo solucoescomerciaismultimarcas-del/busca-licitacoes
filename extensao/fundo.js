@@ -57,6 +57,7 @@ async function processar(m) {
     c.pagina = m.pagina; c.visto = Date.now();
     if (m.aba != null && /disputa/.test(m.pagina || "")) c.aba = m.aba;  // aba da disputa: é nela que o robô dá o lance
     if (m.tipo === "compra") c.info = m.dados;
+    if (m.tipo === "cabec" && m.dados && m.dados.periodo) c.cab = m.dados;
     if (m.tipo === "itens" && Array.isArray(m.dados) && m.dados.some((i) => i && typeof i === "object" && (i.numero || i.descricao))) {
       const antes = {}; (c.itens || []).forEach((i) => { antes[i.n] = i; });
       const novos = m.dados.filter((i) => i && typeof i === "object").map((i) => {
