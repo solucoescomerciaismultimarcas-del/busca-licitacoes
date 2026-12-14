@@ -3673,7 +3673,7 @@ async function paginaMensagens() {
       const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
       return {id: c.id, chave: String(i.chaveCompraPncp || ""), novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
         orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
-        itens: (c.itens || []).map((it) => Object.assign({}, it, {disp: (c.disputa || {})[String(it.n)] || null})), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
+        itens: (c.itens || []).map((it) => { const disp = (c.disputa || {})[String(it.n)] || null; return Object.assign({}, it, {disp}, disp ? {pos: null} : {}); }), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
     // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
     for (const l of LIC) {
