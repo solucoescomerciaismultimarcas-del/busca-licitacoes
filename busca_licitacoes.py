@@ -3623,6 +3623,23 @@ function confetes() {
   })(t0);
 }
 // posição na disputa: só a que a extensão leu da tela há pouco (ou a última, se a disputa acabou); posição velha não aparece
+// fim do "Período para envio de lances" lido na tela ("14/12/2026 08:00:00 até 14:00:00" ou "... até 15/12/2026 14:00:00")
+function fimPeriodo(p) {
+  const m = String(p || "").match(/(\d{2})\/(\d{2})\/(\d{4})[^]*?at[ée]\s*(?:(\d{2})\/(\d{2})\/(\d{4})\s*)?(\d{1,2}):(\d{2})/i);
+  if (!m) return 0;
+  const [dd, mm, aa] = m[4] ? [m[4], m[5], m[6]] : [m[1], m[2], m[3]];
+  return new Date(+aa, +mm - 1, +dd, +m[7], +m[8]).getTime() || 0;
+}
+// relógio "⏱ Termina em": qualquer elemento com data-rel (Mensagens e MiraRobô)
+function relogios() {
+  document.querySelectorAll("[data-rel]").forEach((e) => {
+    const falta = +e.dataset.rel - Date.now(), dias = Math.floor(falta / 86400000);
+    const hh = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
+    e.textContent = falta <= 0 ? "⏱ Encerrada" : dias >= 1 ? `⏱ Termina em ${dias} dia${dias > 1 ? "s" : ""}` : "⏱ Termina em " + hh(falta);
+    e.classList.toggle("urg", falta > 0 && falta < 5 * 60000); e.classList.toggle("fim", falta <= 0);
+  });
+}
+setInterval(relogios, 1000);
 const posOk = (d) => !!(d && d.pos && d.posQ && (Date.now() - d.posQ < 180000 || dispAcabou(d)));
 const brl4 = (v) => "R$\u00a0" + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});  // lances têm até 4 casas
 const MOD_CN = {5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão"};
@@ -3675,7 +3692,7 @@ async function paginaMensagens() {
       const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
       const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
       return {id: c.id, chave: String(i.chaveCompraPncp || ""), novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
-        orgao: (c.cab && c.cab.uasg) || "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)) + (i.nomeUasg ? " - " + i.nomeUasg : ""), objeto: i.objeto || i.objetoCompra || "",
+        fimPer: fimPeriodo((c.cab || {}).periodo), orgao: (c.cab && c.cab.uasg) || "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)) + (i.nomeUasg ? " - " + i.nomeUasg : ""), objeto: i.objeto || i.objetoCompra || "",
         itens: (c.itens || []).map((it) => { const disp = (c.disputa || {})[String(it.n)] || null; return Object.assign({}, it, {disp}, disp ? {pos: disp.pos || null, posHora: disp.pos && disp.posQ && !posOk(disp) ? new Date(disp.posQ).toLocaleTimeString("pt-BR").slice(0, 5) : ""} : {}); }), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
     // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
@@ -3748,7 +3765,7 @@ async function paginaMensagens() {
           <span class="ult">${x.msgs[0] ? esc(remetente(x.msgs[0])) + ": " + esc(x.msgs[0].texto) : "Sem mensagens ainda"}</span>
           <span class="qd">${esc(x.msgs[0] ? x.msgs[0].quando.slice(0, 10).split("-").reverse().join("/") + " " + x.msgs[0].quando.slice(11, 16) : "")}</span></button>`).join("")}
           ${VISITADAS ? `<button type="button" class="mg-vt" data-vv="1">${verVisitadas ? "Mostrar só as que participo" : `Ver também as ${VISITADAS} só visitadas`}</button>` : ""}</div>
-        <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}${l.objeto ? " · " + esc(l.objeto) : ""}</span>${((fins) => fins.length ? `<b class="mg-rel" data-rel="${Math.min(...fins)}"></b>` : "")(l.itens.map((i) => i.disp && i.disp.fim ? new Date(i.disp.fim).getTime() : 0).filter(Boolean))}
+        <section class="mg-chat"><div class="mg-cab"><h3>${esc(l.titulo)}</h3><span>${esc(l.orgao)}${l.objeto ? " · " + esc(l.objeto) : ""}</span>${((fins) => fins.length ? `<b class="mg-rel" data-rel="${Math.min(...fins)}"></b>` : "")(l.itens.map((i) => i.disp && i.disp.fim ? new Date(i.disp.fim).getTime() : 0).filter(Boolean).concat(l.fimPer ? [l.fimPer] : []).slice(0, 1))}
           <a href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra=${l.id}" target="_blank" rel="noopener">Abrir no Compras.gov.br ↗</a></div>
           ${l.itens.length ? `<div class="mg-itens">${l.meus.length || l.itens.some((i) => i.participo) ? "" : `<p class="g-nota" style="margin:0 0 4px">Marque os itens em que você está disputando: aparecem só eles, e só eles apitam. (Entrando logada no Compras.gov.br, eles são marcados sozinhos.)</p>`}${itensVer.map((i) => { const meu = l.meus.includes(String(i.n)); const med = i.pos === 1 ? "🥇 " : i.pos === 2 ? "🥈 " : i.pos === 3 ? "🥉 " : "";
               return `<div class="mg-it${meu ? " meu" : ""}${i.chatAberto ? " conv" : ""}"><span class="pos${i.pos ? " p" + Math.min(i.pos, 4) : meu ? " p1" : ""}">${i.pos ? med + i.pos + "º lugar" + (i.posHora ? `<small style="display:block;font-weight:500;opacity:.8">às ${i.posHora}</small>` : "") : "Item " + esc(i.n)}</span>
@@ -3960,7 +3977,7 @@ async function paginaRobo() {
     const chave = LIC.map((l) => l.id + (l.acabou ? "!" : "") + ":" + l.itens.map((i) => i.n).join(",")).join("|");
     if (chave === montado && alvo.querySelector(".rb-tab, .rb-vazio")) return;
     montado = chave;
-    const secao = (l) => `<section class="secao"><div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b>${l.intMin ? ` · Intervalo mínimo entre lances: <b>${l.intMin.pct ? l.intMin.v.toLocaleString("pt-BR", {minimumFractionDigits: 2}) + "%" : brl4(l.intMin.v)}</b>` : ""}</p>` : ""}</div><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
+    const secao = (l) => `<section class="secao"><div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${fimPeriodo(l.periodo) ? `<b class="mg-rel" style="display:inline-block;margin:6px 0 2px" data-rel="${fimPeriodo(l.periodo)}"></b>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b>${l.intMin ? ` · Intervalo mínimo entre lances: <b>${l.intMin.pct ? l.intMin.v.toLocaleString("pt-BR", {minimumFractionDigits: 2}) + "%" : brl4(l.intMin.v)}</b>` : ""}</p>` : ""}</div><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
         <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th class="rb-c">Situação</th><th title="Stop: o menor valor que você aceita. O robô nunca dá lance abaixo dele.">Stop (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th class="rb-c">Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit rb-c"></td>
@@ -3981,6 +3998,7 @@ async function paginaRobo() {
       ${ATIVAS.length ? ATIVAS.map(secao).join("") : `<section class="secao rb-vazio"><p class="txt">Nenhuma disputa em andamento. Abra a <b>sala de disputa</b> no Compras.gov.br (com a extensão instalada): os itens em que você participa aparecem aqui.</p></section>`}
       ${ENCERRADAS.length ? `<details class="rb-enc"><summary>Disputas encerradas (${ENCERRADAS.length}) <small>o robô não dá lances nelas · somem sozinhas em 2 dias</small></summary>${ENCERRADAS.map(secao).join("")}</details>` : ""}
       <section class="secao"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">O que o robô fez</h3><button type="button" id="rb-limpa" style="font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer">Limpar</button></div><div class="rb-log" id="rb-log"></div></section>`;
+    relogios();
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.onclick = () => {
       if (b.dataset.modo === "auto" && ROBO.modo !== "auto" && !confirm("No AUTOMÁTICO o robô ENVIA os lances sozinho, sempre acima do Stop de cada item.\n\nConfira os Stops antes. Ligar o automático?")) return;
       salvar({modo: b.dataset.modo});
