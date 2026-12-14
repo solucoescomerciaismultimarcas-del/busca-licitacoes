@@ -4017,7 +4017,7 @@ async function paginaRobo() {
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.classList.toggle("on", b.dataset.modo === (ROBO.modo || "ensaio")));
     const pb = $("#rb-parar"); pb.textContent = ROBO.pausado ? "▶ Retomar" : "⏸ Parar tudo"; pb.classList.toggle("ret", !!ROBO.pausado);
     const lig = Object.values(ROBO.cfg).filter((c) => c.ligado).length;
-    $("#rb-st").innerHTML = ROBO.pausado ? "<b>Pausado.</b> Nenhum lance será dado." : `<b>${lig}</b> item${lig === 1 ? "" : "s"} com robô ligado · modo <b>${ROBO.modo === "auto" ? "Automático" : "Ensaio"}</b>`;
+    $("#rb-st").innerHTML = ROBO.pausado ? "<b>Pausado.</b> Nenhum lance será dado." : `<b>${lig}</b> ${lig === 1 ? "item" : "itens"} com robô ligado · modo <b>${ROBO.modo === "auto" ? "Automático" : "Ensaio"}</b>`;
     $("#rb-aviso").innerHTML = ROBO.modo === "auto"
       ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu piso</b>. Deixe a sala de disputa aberta no Chrome e o computador ligado."
       : "✎ <b>Ensaio:</b> o robô <b>só preenche</b> o valor no campo \"Novo lance\" do Compras.gov.br e marca em amarelo. <b>Você confere e clica</b> em Enviar lance. Use para testar antes de ligar o automático.";
