@@ -31,6 +31,9 @@ window.addEventListener("message", (e) => {
       const tit = linhas.find((t) => t.length < 120 && /^(preg[aã]o|dispensa|concorr[eê]ncia|leil[aã]o|concurso|inexigibilidade|compra)\b.*\bn\s*[º°o.]?\s*\d+\s*\/\s*\d{4}/i.test(t)) || "";
       const uasg = linhas.find((t) => t.length < 200 && /^uasg\s+\d+/i.test(t)) || "";
       const dados = { titulo: tit, uasg, periodo: per.replace(/^per[ií]odo para envio de lances\s*:?\s*/i, "") };
+      // descrição de cada item, como aparece na disputa: "9 COLHER MESA" (número e nome em maiúsculas)
+      dados.itens = {};
+      linhas.forEach((t) => { const m = t.match(/^(\d{1,4})\s+([A-ZÀ-Ý0-9][^a-z]{2,90})$/); if (m && /[A-ZÀ-Ý]{3}/.test(m[2])) dados.itens[m[1]] = m[2]; });
       if (!dados.uasg && !compra) return;
       const k = compra + JSON.stringify(dados);
       if (k === enviado) return;
