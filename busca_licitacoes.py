@@ -5610,11 +5610,11 @@ def _op_plano(plano, nome, marcado):
     de = f'<s style="color:#94a3bb;font-weight:400">{_brl(n)}</s> ' if v < n else ""
     if v < n:
         vagas = VAGAS_BLACK_FUNDADOR if plano.startswith("blk") else VAGAS_FUNDADOR
-        obs = f"🏷️ Preço de fundador para os {vagas} primeiros, enquanto você continuar assinando"
+        obs = f"Preço de lançamento para os {vagas} primeiros assinantes"
     else:
         obs = "Cancele quando quiser"
     if anual:
-        obs = f"Pague o ano e ganhe 2 meses · equivale a {_brl(v / 12)}/mês" + (" · 🏷️ preço de fundador" if v < n else "")
+        obs = f"Sai por {_brl(v / 12)} por mês"
     return (f'<label class="plano"><input type="radio" name="plano" value="{plano}"{" checked" if marcado else ""}><span>'
             f'<b>{nome} · {de}{_brl(v)}/{"ano" if anual else "mês"}</b><small>{obs}</small></span></label>')
 
@@ -5626,19 +5626,21 @@ def pagina_assinar(u, erro=""):
     aviso_teste = (f'<p class="sub" style="margin-top:10px">Você ainda está no teste grátis: a primeira cobrança vence no fim do teste. Pode pagar antes, se preferir.</p>'
                    if teste["cod"] == "teste" else "")
     atual = str(u.get("plano") or "") if u.get("status") in ("ativo", "cancelado") else ""
-    return _pagina_publica("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}.grp-pl{{margin:16px 0 6px;font-size:13px;line-height:1.45;color:#94a3bb}}.grp-pl b{{color:#fff;font-size:15px}}.grp-pl .cert-pl{{display:inline-block;margin-top:5px;color:#E9C46A}}.grp-pl .cert-pl b{{color:#E9C46A;font-size:13px}}</style><h2>Assinar o NaMiraPregão</h2>
+    return _pagina_publica("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}.grp-pl{{margin:16px 0 6px;font-size:13px;line-height:1.45;color:#94a3bb}}.grp-pl b{{color:#fff;font-size:15px}}.cert-box{{margin:16px 0 4px;padding:13px 16px;border-radius:12px;border:1px solid rgba(233,196,106,.45);background:rgba(233,196,106,.08);font-size:14px}}.cert-box b{{color:#E9C46A}}.cert-box small{{color:#94a3bb}}.cert-box table{{width:100%;margin-top:8px;border-collapse:collapse}}.cert-box td{{padding:5px 0;border-top:1px solid rgba(255,255,255,.07)}}.cert-box td:last-child{{text-align:right}}</style><h2>Assinar o NaMiraPregão</h2>
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat<br><span class="cert-pl">🔐 Certificado digital e-CNPJ A1 (válido por 1 ano): <b>R$ 99,90</b></span></p>
+<p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
-<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês<br><span class="cert-pl">🔐 Certificado digital e-CNPJ A1 (válido por 1 ano): <b>grátis</b> no Black anual · <b>R$ 89,90</b> no Black mensal</span></p>
+<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês</p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
-<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat<br><span class="cert-pl">🔐 Certificado digital e-CNPJ A1 (válido por 1 ano): <b>R$ 149,90</b></span></p>
+<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat</p>
 {_op_plano("std-mensal", "Silver mensal", atual == 'std-mensal')}
 {_op_plano("std-anual", "Silver anual", atual == 'std-anual')}
+<div class="cert-box"><b>🔐 Certificado digital e-CNPJ A1</b> <small>(vale 1 ano)</small>
+<table><tr><td>Black anual</td><td><b>Grátis</b></td></tr><tr><td>Black mensal</td><td>R$ 89,90</td></tr><tr><td>Premium</td><td>R$ 99,90</td></tr><tr><td>Silver</td><td>R$ 149,90</td></tr></table></div>
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
 <div class="pix-dica" style="display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:13px 15px;border-radius:12px;border:1px solid rgba(50,188,173,.55);background:rgba(50,188,173,.12)">
