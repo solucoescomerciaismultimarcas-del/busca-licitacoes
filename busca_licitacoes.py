@@ -3662,6 +3662,7 @@ async function paginaMensagens() {
   let LIC = [], sel = null, filtro = "meus", verTodosItens = false, verVisitadas = false, VISITADAS = 0;
   const VENC = {};  // compra -> {t, dados: {item: vencedor ou null}}
   const hms = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
+  const NOMES_UASG = {};
   async function carregar() {
     const r = await pedirExtensao({pedido: "dados"});
     if (!r) {
@@ -3674,7 +3675,7 @@ async function paginaMensagens() {
       const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
       const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
       return {id: c.id, chave: String(i.chaveCompraPncp || ""), novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
-        orgao: i.nomeUasg ? `${i.nomeUasg}` : "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
+        orgao: i.nomeUasg ? `${i.nomeUasg}` : (c.cab && c.cab.uasg ? String(c.cab.uasg).replace(/^UASG\s*\d+\s*-\s*/i, "") : "") || "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
         itens: (c.itens || []).map((it) => { const disp = (c.disputa || {})[String(it.n)] || null; return Object.assign({}, it, {disp}, disp ? {pos: posOk(disp) ? disp.pos : null} : {}); }), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
     // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
@@ -3692,6 +3693,12 @@ async function paginaMensagens() {
       const conv = new Set(l.msgs.filter((m) => m.paraMim && /convocad/i.test(m.texto) && m.item).map((m) => String(m.item)));
       l.itens.forEach((i) => { i.convocado = conv.has(String(i.n)); });
     }
+    // sem o nome do órgão: busca pelo código da UASG (Dados Abertos do Compras.gov.br)
+    await Promise.all(LIC.filter((l) => /^UASG \d{6}$/.test(l.orgao)).map(async (l) => {
+      const cod = l.orgao.slice(5);
+      if (NOMES_UASG[cod] === undefined) { try { NOMES_UASG[cod] = (await (await fetch("/api/uasg?c=" + cod)).json()).nome || ""; } catch (e) { NOMES_UASG[cod] = ""; } }
+      if (NOMES_UASG[cod]) l.orgao = NOMES_UASG[cod];
+    }));
     VISITADAS = LIC.filter((l) => !l.participa).length;
     if (!verVisitadas) LIC = LIC.filter((l) => l.participa || l.id === sel);
     if (!sel || !LIC.some((l) => l.id === sel)) sel = (LIC[0] || {}).id;
@@ -3747,7 +3754,7 @@ async function paginaMensagens() {
               return `<div class="mg-it${meu ? " meu" : ""}${i.chatAberto ? " conv" : ""}"><span class="pos${i.pos ? " p" + Math.min(i.pos, 4) : meu ? " p1" : ""}">${i.pos ? med + i.pos + "º lugar" : "Item " + esc(i.n)}</span>
               <span class="nm"><b class="it-t">Item ${esc(i.n)} – ${esc(i.descricao)}</b>${i.marca ? " · " + esc(i.marca) : ""}${i.qtd || i.valor ? `<small>${i.qtd ? esc(i.qtd) + " un." : ""}${i.valor ? (i.qtd ? " · " : "") + "estimado " + brl(i.valor) : ""}</small>` : ""}
                 ${i.meuLance != null ? `<span class="ln">Seu Lance: <b${i.disp && !i.disp.ganhando ? " class='mau'" : ""}>${brl4(i.meuLance)}</b></span>` : ""}
-                ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? `<b class="st-l bom">🏆 Ganhou!</b>` : `<b class="st-l bom">Ganhando</b>`) : (acabou ? (i.convocado ? `<b class="st-l" style="color:var(--gold)">📣 Convocada${i.pos ? " · " + i.pos + "º" : ""}</b>` : `<b class="st-l mau">Perdeu${i.pos ? " (" + i.pos + "º)" : ""}</b>`) : `<b class="st-l mau">Perdendo${i.pos ? " · " + i.pos + "º" : ""}</b>`))(dispAcabou(i.disp))}</span>` : ""}
+                ${i.disp && i.disp.melhor != null ? `<span class="ln">Melhor Lance: <b class="bom">${brl4(i.disp.melhor)}</b>${((acabou) => i.disp.ganhando ? (acabou ? `<b class="st-l bom">🏆 Ganhou!</b>` : `<b class="st-l bom">Ganhando</b>`) : (acabou ? (i.convocado ? `<b class="st-l" style="color:var(--gold)">📣 Convocada${i.pos ? " · " + i.pos + "º" : ""}</b>` : `<b class="st-l mau">Perdeu${i.pos ? " (" + i.pos + "º)" : ""}</b>`) : ""))(dispAcabou(i.disp))}</span>` : ""}
                 ${disputando(i) ? linhaVenc(l, i) : ""}${i.disp && i.disp.fora && !dispAcabou(i.disp) ? `<span class="ln mau">fora dos ${i.disp.foraDe || 10} melhores</span>` : ""}${i.chatAberto ? `<span class="ln" style="color:var(--good);font-weight:700">💬 chat aberto com você</span>` : ""}</span>
               ${i.participo ? `<span class="mg-disp on" title="Você tem proposta neste item">✓ Sua proposta</span>` : `<button type="button" class="mg-disp${meu ? " on" : ""}" data-meu="${esc(i.n)}">${meu ? "✓ Disputando" : "Estou disputando"}</button>`}</div>`; }).join("")}
             ${l.meus.length && l.itens.length > l.meus.length ? `<button type="button" class="mg-vt" data-vt="1">${verTodosItens ? "Mostrar só os meus itens" : `Ver todos os itens (${l.itens.length})`}</button>` : ""}</div>` : ""}
