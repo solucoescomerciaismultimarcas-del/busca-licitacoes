@@ -5626,17 +5626,17 @@ def pagina_assinar(u, erro=""):
     aviso_teste = (f'<p class="sub" style="margin-top:10px">Você ainda está no teste grátis: a primeira cobrança vence no fim do teste. Pode pagar antes, se preferir.</p>'
                    if teste["cod"] == "teste" else "")
     atual = str(u.get("plano") or "") if u.get("status") in ("ativo", "cancelado") else ""
-    return _pagina_publica("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}.grp-pl{{margin:16px 0 6px;font-size:13px;line-height:1.45;color:#94a3bb}}.grp-pl b{{color:#fff;font-size:15px}}</style><h2>Assinar o NaMiraPregão</h2>
+    return _pagina_publica("Assinar", f"""<style>.box .logo{{height:50px;margin:0 auto 26px}}.grp-pl{{margin:16px 0 6px;font-size:13px;line-height:1.45;color:#94a3bb}}.grp-pl b{{color:#fff;font-size:15px}}.grp-pl .cert-pl{{display:inline-block;margin-top:5px;color:#E9C46A}}.grp-pl .cert-pl b{{color:#E9C46A;font-size:13px}}</style><h2>Assinar o NaMiraPregão</h2>
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
+<p class="grp-pl"><b>Premium</b> · tudo liberado: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat<br><span class="cert-pl">🔐 Certificado digital e-CNPJ A1 (válido por 1 ano): <b>R$ 99,90</b></span></p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
-<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês</p>
+<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês<br><span class="cert-pl">🔐 Certificado digital e-CNPJ A1 (válido por 1 ano): <b>grátis</b> no Black anual · <b>R$ 89,90</b> no Black mensal</span></p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
-<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat</p>
+<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat<br><span class="cert-pl">🔐 Certificado digital e-CNPJ A1 (válido por 1 ano): <b>R$ 149,90</b></span></p>
 {_op_plano("std-mensal", "Silver mensal", atual == 'std-mensal')}
 {_op_plano("std-anual", "Silver anual", atual == 'std-anual')}
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
