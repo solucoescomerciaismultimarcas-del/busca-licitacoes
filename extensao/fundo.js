@@ -56,6 +56,20 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
     }).catch(() => {});
     return;
   }
+  if (m.tipo === "participacoes" && Array.isArray(m.dados)) {  // lista "Minhas participações" do Compras.gov.br
+    fila = fila.then(async () => {
+      const { compras } = await ler();
+      for (const p of m.dados) {
+        if (!p || !/^\d{17}$/.test(String(p.compra))) continue;
+        const c = compras[p.compra] || (compras[p.compra] = { id: p.compra, msgs: {}, novas: 0, criada: Date.now() });
+        c.minhaPart = Date.now(); c.visto = Date.now();
+        if (!c.info) c.info = { modalidade: p.modalidade, numero: p.numero, ano: p.ano, numeroUasg: p.numeroUasg, nomeUasg: p.nomeUasg };
+        else if (!c.info.nomeUasg) c.info.nomeUasg = p.nomeUasg;
+      }
+      await chrome.storage.local.set({ compras });
+    }).catch(() => {});
+    return;
+  }
   if (m.tipo === "leitura") { chrome.storage.local.set({ leitura: { q: Date.now(), txt: String(m.txt || "").slice(0, 400) } }); return; }
   if (!m.compra) return;
   if (quem && quem.tab) m.aba = quem.tab.id;

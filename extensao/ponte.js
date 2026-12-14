@@ -282,3 +282,31 @@ window.addEventListener("message", (e) => {
     });
   } catch (e) {}
 })();
+// ===================== "Minhas participações" no Compras.gov.br: as disputas em que você participa entram sozinhas nas Mensagens =====================
+(function () {
+  if (window.top !== window) return;
+  let ult = "";
+  setInterval(() => {
+    try {
+      if (!chrome.runtime || !chrome.runtime.id || !document.body || /disputa/i.test(location.href)) return;
+      // só com a aba "Minhas participações" selecionada (em "Todas as compras" estão as de todo mundo)
+      const aba = Array.from(document.querySelectorAll("[role=tab],a,button,li")).find((el) => /^\s*Minhas participa[çc][õo]es\s*$/i.test(el.innerText || "") && el.getClientRects().length);
+      if (!aba) return;
+      let ativa = false;
+      for (let el = aba, k = 0; el && k < 4 && !ativa; el = el.parentElement, k++)
+        ativa = el.getAttribute("aria-selected") === "true" || /(^|[\s-])(active|selected|ativo|p-highlight|p-tab-active)(\s|$)/i.test(String(el.className || ""));
+      if (!ativa) return;
+      const t = document.body.innerText || "", lista = [];
+      const re = /(PREG[ÃA]O ELETR[ÔO]NICO|DISPENSA ELETR[ÔO]NICA)\s*N[º°o.]*\s*(\d{1,5})\s*\/\s*(\d{4})[^\n]*\n\s*(\d{6})\s*-\s*([^\n]+)/gi;
+      let m;
+      while ((m = re.exec(t))) {
+        const mod = /preg/i.test(m[1]) ? 5 : 6;
+        lista.push({ compra: m[4] + String(mod).padStart(2, "0") + m[2].padStart(5, "0") + m[3], modalidade: mod, numero: +m[2], ano: +m[3], numeroUasg: m[4], nomeUasg: m[5].trim() });
+      }
+      const k = JSON.stringify(lista);
+      if (!lista.length || k === ult) return;
+      ult = k;
+      chrome.runtime.sendMessage({ tipo: "participacoes", dados: lista }).catch(() => {});
+    } catch (e) {}
+  }, 3000);
+})();

@@ -3688,7 +3688,7 @@ async function paginaMensagens() {
     }
     // só aparecem as disputas em que você participa: proposta cadastrada, itens marcados ou salva nas Oportunidades com itens
     for (const l of LIC) {
-      l.participa = l.meus.length > 0 || l.itens.some((i) => i.participo);
+      l.participa = l.meus.length > 0 || l.itens.some((i) => i.participo) || !!((r.compras || {})[l.id] || {}).minhaPart;
       // convocado pelo pregoeiro (enviar anexos/proposta): vale mais que a posição da disputa
       const conv = new Set(l.msgs.filter((m) => m.paraMim && /convocad/i.test(m.texto) && m.item).map((m) => String(m.item)));
       l.itens.forEach((i) => { i.convocado = conv.has(String(i.n)); });
