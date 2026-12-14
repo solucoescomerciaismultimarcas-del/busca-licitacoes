@@ -153,9 +153,10 @@ window.addEventListener("message", (e) => {
       if (!compra) return;
       const tok = tokenDaPagina();
       if (!tok) { msgSt = "mensagens: não achei o login da página"; return; }
-      const r = await fetch(location.origin + "/comprasnet-mensagem/api/v2/fornecedor/chat/" + compra, { headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, credentials: "include" });
+      const r = await fetch(location.origin + "/comprasnet-mensagem/api/v2/chat/" + compra + "?size=50&page=0&legadoAsp=false", { headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, credentials: "include" });
       if (r.status === 429) { msgEspera = Date.now() + 120e3; msgSt = "mensagens: o Compras.gov.br pediu para esperar"; return; }
       if (!r.ok) { msgSt = "mensagens: erro " + r.status; return; }
+      if (r.status === 204) { msgSt = "mensagens: 0 lidas às " + new Date().toLocaleTimeString("pt-BR").slice(0, 5) + " (resposta vazia)"; return; }
       const dados = await r.json();
       const lista = Array.isArray(dados) ? dados : (dados && (dados.content || dados.mensagens || dados.itens)) || [];
       msgSt = "mensagens: " + lista.length + " lidas às " + new Date().toLocaleTimeString("pt-BR").slice(0, 5);
