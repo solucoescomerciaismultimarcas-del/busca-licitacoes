@@ -3675,7 +3675,7 @@ async function paginaMensagens() {
       const prazos = msgs.filter((m) => m.paraMim && prazoDe(m) > Date.now()).map((m) => ({fim: prazoDe(m), item: m.item}));
       const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
       return {id: c.id, chave: String(i.chaveCompraPncp || ""), novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
-        orgao: i.nomeUasg ? `${i.nomeUasg}` : (c.cab && c.cab.uasg ? String(c.cab.uasg).replace(/^UASG\s*\d+\s*-\s*/i, "") : "") || "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)), objeto: i.objeto || i.objetoCompra || "",
+        orgao: (c.cab && c.cab.uasg) || "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)) + (i.nomeUasg ? " - " + i.nomeUasg : ""), objeto: i.objeto || i.objetoCompra || "",
         itens: (c.itens || []).map((it) => { const disp = (c.disputa || {})[String(it.n)] || null; return Object.assign({}, it, {disp}, disp ? {pos: posOk(disp) ? disp.pos : null} : {}); }), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
     // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
@@ -3697,7 +3697,7 @@ async function paginaMensagens() {
     await Promise.all(LIC.filter((l) => /^UASG \d{6}$/.test(l.orgao)).map(async (l) => {
       const cod = l.orgao.slice(5);
       if (NOMES_UASG[cod] === undefined) { try { NOMES_UASG[cod] = (await (await fetch("/api/uasg?c=" + cod)).json()).nome || ""; } catch (e) { NOMES_UASG[cod] = ""; } }
-      if (NOMES_UASG[cod]) l.orgao = NOMES_UASG[cod];
+      if (NOMES_UASG[cod]) l.orgao += " - " + NOMES_UASG[cod];
     }));
     VISITADAS = LIC.filter((l) => !l.participa).length;
     if (!verVisitadas) LIC = LIC.filter((l) => l.participa || l.id === sel);
