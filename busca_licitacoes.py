@@ -3931,7 +3931,9 @@ async function paginaRobo() {
   const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
   const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
   let ROBO = null, LIC = [], montado = "";
+  let salvos = 0;  // conta os salvamentos: uma atualização que começou antes de um salvamento não desfaz o que a pessoa acabou de mudar
   async function salvar(extra) {
+    salvos++;
     Object.assign(ROBO, extra || {});
     await pedirExtensao({pedido: "roboSalvar", robo: {cfg: ROBO.cfg, modo: ROBO.modo, pausado: ROBO.pausado, intervalo: ROBO.intervalo}});
     atualizar();
@@ -3989,7 +3991,9 @@ async function paginaRobo() {
     });
   }
   async function atualizar() {
+    const ver = salvos;
     const [r, d] = await Promise.all([pedirExtensao({pedido: "robo"}), pedirExtensao({pedido: "dados"})]);
+    if (ver !== salvos) return;  // a pessoa mudou algo enquanto esperava: o salvamento já chama outra atualização
     if (!r || !d) {
       alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão (versão 0.16 ou mais nova)</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p><p class="txt">É <b>a mesma extensão</b> das Mensagens do pregoeiro: se já instalou, só atualize para a versão nova. <a href="/tutorial">Ver como instalar →</a></p></section>`;
       montado = ""; return;
