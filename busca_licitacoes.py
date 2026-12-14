@@ -3699,7 +3699,11 @@ async function paginaMensagens() {
       const cid = String(c.id || ""), porId = /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
       return {id: c.id, chave: String(i.chaveCompraPncp || ""), novas: c.novas || 0, titulo: i.numero ? `${MOD_CN[i.modalidade] || "Compra"} ${i.numero}/${i.ano}` : porId,
         fimPer: fimPeriodo((c.cab || {}).periodo), orgao: (c.cab && c.cab.uasg) || "UASG " + (i.numeroUasg || String(c.id).slice(0, 6)) + (i.nomeUasg ? " - " + i.nomeUasg : ""), objeto: i.objeto || i.objetoCompra || "",
-        itens: (c.itens || []).map((it) => { const disp = (c.disputa || {})[String(it.n)] || null; return Object.assign({}, it, {disp}, disp ? {pos: disp.pos || null, posHora: disp.pos && disp.posQ && !posOk(disp) ? new Date(disp.posQ).toLocaleTimeString("pt-BR").slice(0, 5) : ""} : {}); }), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
+        itens: (c.itens || []).map((it) => { const disp = (c.disputa || {})[String(it.n)] || null;
+          // disputa encerrada: vale a classificação oficial do Compras.gov.br (muda depois do fim, com desempate e recusas)
+          const fimP = fimPeriodo((c.cab || {}).periodo), acabou = disp && (dispAcabou(disp) || (disp.fim && Date.now() > new Date(disp.fim).getTime()) || (fimP && Date.now() > fimP));
+          if (acabou && it.pos) return Object.assign({}, it, {disp, posHora: ""});
+          return Object.assign({}, it, {disp}, disp ? {pos: disp.pos || null, posHora: disp.pos && disp.posQ && !posOk(disp) ? new Date(disp.posQ).toLocaleTimeString("pt-BR").slice(0, 5) : ""} : {}); }), meus: (c.meusItens || []).map(String), msgs, prazo: prazos.sort((a, b) => a.fim - b.fim)[0] || null};
     }).sort((a, b) => ((b.msgs[0] || {}).quando || "") > ((a.msgs[0] || {}).quando || "") ? 1 : -1);
     // se a licitação está nas Oportunidades com os itens escolhidos, já marca esses itens sozinho
     for (const l of LIC) {
