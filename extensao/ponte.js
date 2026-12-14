@@ -111,6 +111,24 @@ window.addEventListener("message", (e) => {
     }
     el.click();
   }
+  // janela (modal) aberta que fala de lance/valor, com botão Sim / Confirmar / OK
+  function janelas() {
+    return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], .modal.show, .modal.in, mat-dialog-container, .p-dialog, .br-modal, .cdk-overlay-pane, .swal2-popup, ngb-modal-window'))
+      .filter((j) => visivel(j) && /lance|valor/i.test(j.innerText || ""));
+  }
+  function botaoConfirmar() {
+    for (const j of janelas()) {
+      const b = Array.from(j.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"]'))
+        .find((x) => visivel(x) && !x.disabled && /^(sim|confirmar|confirmo|ok|enviar|enviar lance|confirmar lance)$/i.test((x.value || x.textContent || "").trim()));
+      if (b) return b;
+    }
+    return null;
+  }
+  // mensagem que a tela mostrou depois do clique (erro ou sucesso), para aparecer em "O que o robô fez"
+  function avisoTela() {
+    const el = Array.from(document.querySelectorAll('[role="alert"], .br-message, .alert, .toast, .p-toast-message, .mat-snack-bar-container, .swal2-popup, .br-modal, [role="dialog"]')).find((x) => visivel(x) && (x.innerText || "").trim());
+    return el ? el.innerText.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  }
   const captcha = () => Array.from(document.querySelectorAll('iframe[src*="hcaptcha"], iframe[src*="recaptcha"], iframe[title*="captcha" i]')).some((f) => visivel(f) && f.getBoundingClientRect().height > 60);
   try {
     chrome.runtime.onMessage.addListener((m, quem, responder) => {
@@ -125,7 +143,14 @@ window.addEventListener("message", (e) => {
       if (!m.enviar) { marcar(t.campo, "🤖 NaMiraRobô · próximo lance: R$ " + fmt(m.valor) + " · envie pelo MiraRobô"); responder({ ok: true }); return true; }
       marcar(t.campo, "🤖 NaMiraRobô · enviando R$ " + fmt(m.valor));
       clicar(t.campo, t.bt);
-      setTimeout(() => responder(captcha() ? { ok: false, captcha: true, motivo: "o Compras.gov.br pediu captcha depois do clique" } : { ok: true }), 1500);
+      // se o Compras.gov.br abrir uma janela de confirmação do lance, confirma (a pessoa já decidiu: clicou Enviar ou ligou o automático)
+      let tent = 0;
+      const conf = setInterval(() => {
+        tent++;
+        const b = botaoConfirmar();
+        if (b) { clearInterval(conf); clicar(b, b); }
+        if (b || tent >= 12) { clearInterval(conf); setTimeout(() => responder(captcha() ? { ok: false, captcha: true, motivo: "o Compras.gov.br pediu captcha depois do clique" } : { ok: true, confirmou: !!b, aviso: avisoTela() }), 1200); }
+      }, 250);
       return true;
     });
   } catch (e) {}

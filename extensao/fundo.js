@@ -281,7 +281,7 @@ async function roboAvaliar(c, n, x) {
     if (r && r.captcha) { robo.pausado = true; await chrome.storage.local.set({ robo }); roboAvisar(c, n, "⛔ Robô pausado: o Compras.gov.br pediu captcha", "Resolva o captcha na tela e ligue o robô de novo."); }
     return;
   }
-  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (melhor era ${brlx(melhor)})` : `✎ Manual: preenchi ${brlx(novo)} no campo do Compras.gov.br. Para enviar, clique em Enviar no MiraRobô.`, c.id, n, enviar ? "lance" : "ensaio");
+  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (melhor era ${brlx(melhor)})${r.aviso ? " · a tela disse: " + r.aviso : ""}` : `✎ Manual: preenchi ${brlx(novo)} no campo do Compras.gov.br. Para enviar, clique em Enviar no MiraRobô.`, c.id, n, enviar ? "lance" : "ensaio");
 }
 // Modo manual: a pessoa clicou em "Enviar" no MiraRobô. Mesmas travas: nunca abaixo do piso, só com a tela de lances aberta.
 async function roboLancar(compra, n, valor) {
@@ -301,7 +301,7 @@ async function roboLancar(compra, n, valor) {
   const est = roboEst[key] || (roboEst[key] = { n: 0, rej: 0 });
   est.ult = Date.now(); est.pend = { valor, ts: Date.now() };
   await chrome.storage.local.set({ roboEst });
-  await roboAnota(`➤ Lance enviado por você: ${brlx(valor)}`, c.id, n, "lance");
+  await roboAnota(`➤ Lance enviado por você: ${brlx(valor)}${r.confirmou ? " (confirmei a janela do Compras.gov.br)" : ""}${r.aviso ? " · a tela disse: " + r.aviso : ""}`, c.id, n, "lance");
   return { ok: true };
 }
 async function roboDeNovo(compra, n) {
