@@ -100,14 +100,14 @@ section.alt+section.alt{border-top:0}
 .passo h3{margin:0 0 6px;font-size:18px}.passo p{margin:0;color:var(--muted);font-size:15px}
 /* preços */
 .precos{display:grid;grid-template-columns:repeat(3,minmax(0,360px));gap:20px;justify-content:center;align-items:start}
-.plano.blk{background:linear-gradient(180deg,#0a0a0a,#15120a);border:1px solid rgba(212,175,55,.55);box-shadow:0 20px 60px rgba(212,175,55,.08)}
+.plano.blk{background:linear-gradient(180deg,#0a0a0a,#15120a);border:2px solid #D4AF37;box-shadow:0 20px 60px rgba(212,175,55,.08)}
 .plano.blk h3{color:#D4AF37}
 .plano.blk .fita{background:#0a0a0a;color:#D4AF37;border:1px solid #D4AF37}
 .plano.blk .bt.sec{border-color:#D4AF37;color:#D4AF37}
 .plano.blk .bt.sec:hover{background:rgba(212,175,55,.1)}
 @media (max-width:1100px){.precos{grid-template-columns:repeat(2,minmax(0,380px))}}
 .plano{background:var(--surf);border:1px solid var(--line2);border-radius:20px;padding:30px 28px;position:relative}
-.plano.top{border:2px solid #C9907A;box-shadow:0 20px 60px rgba(232,185,160,.12)}.plano.top h3{color:#E8B9A0}.plano.top .fita{background:linear-gradient(135deg,#F6D3C2,#C9907A);color:#1A1517}.plano .bt.azul{border-color:#E8B9A0;color:#E8B9A0;background:transparent}.plano .bt.azul:hover{background:rgba(232,185,160,.1)}.plano.blk h3 .ia{display:inline-block;margin-left:8px;vertical-align:2px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#D4AF37;border:1px solid rgba(212,175,55,.6);background:rgba(212,175,55,.12);border-radius:999px;padding:3px 10px}
+.plano.slv{border:2px solid #AEB6C2;box-shadow:0 20px 60px rgba(174,182,194,.08)}.plano.slv h3{color:#D5DAE1}.plano.slv .bt.sec{border-color:#AEB6C2;color:#E6E9EE}.plano.slv .bt.sec:hover{background:rgba(174,182,194,.1)}.plano.top{border:2px solid #C9907A;box-shadow:0 20px 60px rgba(232,185,160,.12)}.plano.top h3{color:#E8B9A0}.plano.top .fita{background:linear-gradient(135deg,#F6D3C2,#C9907A);color:#1A1517}.plano .bt.azul{border-color:#E8B9A0;color:#E8B9A0;background:transparent}.plano .bt.azul:hover{background:rgba(232,185,160,.1)}.plano.blk h3 .ia{display:inline-block;margin-left:8px;vertical-align:2px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#D4AF37;border:1px solid rgba(212,175,55,.6);background:rgba(212,175,55,.12);border-radius:999px;padding:3px 10px}
 .plano .fita{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--gold);color:#241a00;font-weight:800;font-size:12.5px;border-radius:999px;padding:5px 14px;white-space:nowrap}
 .plano h3{margin:0 0 4px;font-size:17px;color:var(--muted);font-weight:700}
 .plano .val{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -227,7 +227,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
 <section id="precos"><div class="c">
   <div class="tit"><small>Preços</small><h2>Simples e sem surpresa</h2><p>Teste o Premium 7 dias grátis. Depois, escolha o plano.</p></div>
   <div class="precos">
-    <div class="plano"><h3>Silver</h3><div class="val">{{STD}}<small>/mês</small></div><div class="de">{{STD_DE}}</div>
+    <div class="plano slv"><h3>Silver</h3><div class="val">{{STD}}<small>/mês</small></div><div class="de">{{STD_DE}}</div>
       <ul><li>Busca em todo o Brasil</li><li>Alertas diários no e-mail</li><li>Oportunidades salvas</li><li>Documentos do edital em um clique</li><li>Atendimento pelo MiraChat</li><li class="cert">🔐 Certificado e-CNPJ A1 <b>válido por 1 ano</b>: <b>R$&nbsp;149,90</b></li></ul>
       <a class="bt sec" href="/criar-conta">Testar 7 dias grátis</a></div>
     <div class="plano top">{{FITA}}<h3>Premium</h3><div class="val">{{MENSAL}}<small>/mês</small></div><div class="de">{{DE}}</div>
