@@ -100,12 +100,28 @@ window.addEventListener("message", (e) => {
         if (!n || vistos.has(n)) continue;
         vistos.add(n);
         const tc = txtCard.replace(/\s+/g, " ");
-        disp.push({ numero: +n, melhorValorGeral: { valorCalculado: melhor }, melhorValorFornecedor: meu > 0 ? { valorCalculado: meu } : null,
+        // posição: pela tabela "Melhores valores por fornecedor" (quando essa aba está aberta no item)
+        let posicao = null;
+        if (meu > 0) {
+          let area = card || bloco;
+          for (let i = 0; i < 6 && area && area.parentElement; i++) {
+            if (Array.from(area.querySelectorAll("table")).some(vis)) break;
+            const p = area.parentElement; if (((p.innerText || "").match(/melhor valor\s*\(?unit/gi) || []).length > 1) break; area = p;
+          }
+          const aba = area && Array.from(area.querySelectorAll("*")).find((e) => /^\s*melhores valores por fornecedor\s*$/i.test(e.textContent || "") && vis(e));
+          const ativa = aba && [aba, aba.parentElement, aba.parentElement && aba.parentElement.parentElement].some((x) => x && (x.getAttribute("aria-selected") === "true" || /\b(active|is-active|selected|ativo|ativa)\b/i.test(String(x.className || ""))));
+          const tab = ativa && Array.from(area.querySelectorAll("table")).find(vis);
+          if (tab) {
+            const vals = Array.from(tab.querySelectorAll("tbody tr")).map((tr) => (tr.innerText.match(/R\$\s*([\d.,]+)/) || [])[1]).filter(Boolean).map(vBR);
+            if (vals.length) posicao = 1 + vals.filter((v) => v < meu - 1e-6).length;
+          }
+        }
+        disp.push({ numero: +n, posicao, melhorValorGeral: { valorCalculado: melhor }, melhorValorFornecedor: meu > 0 ? { valorCalculado: meu } : null,
           fase: /lances abert/i.test(tc) || /lances abert/i.test(document.body.innerText || "") && rot.length === 1 ? "LA" : /encerrad|fechad/i.test(tc) ? "E" : "" });
       }
       if (!disp.length) { leitura("achei " + rot.length + " \"Melhor valor\", mas não consegui ler o item. Trecho: " + ((rot[0].parentElement && rot[0].parentElement.parentElement || rot[0]).innerText || "").replace(/\s+/g, " ").slice(0, 160) + " · números na página: " + Array.from(numsPag).join(",")); return; }
       const compra = compraDaTela(document.body.innerText || "");
-      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.fase ? " (" + x.fase + ")" : "")).join(" · "));
+      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.posicao ? ", " + x.posicao + "º" : "") + (x.fase ? " (" + x.fase + ")" : "")).join(" · "));
       if (!compra) return;
       ultCompra = compra;
       const k = compra + JSON.stringify(disp);

@@ -111,13 +111,15 @@ async function processar(m) {
         const pos = x.posicao || x.classificacao || x.posicaoFornecedor || null;
         const ganhando = x.situacaoParticipanteDisputa === "G" || (meu != null && melhor != null && meu <= melhor);
         const d = Object.assign({}, ant || {}, { melhor, meu, ganhando, fase: x.fase || "", fim: x.dataHoraFimContagem || "", sit: x.situacaoParticipanteDisputa || "", quando: Date.now() });
-        if (pos) d.pos = pos;
+        if (pos) { d.pos = pos; d.posQ = Date.now(); } else if (ganhando) { d.pos = 1; d.posQ = Date.now(); }
+        if (d.posQ === Date.now() && ant && ant.posQ && ant.pos && d.pos !== ant.pos && d.pos > 1 && ant.pos > 1)
+          aviso(c, d.pos > ant.pos ? `⬇ Você caiu para ${d.pos}º no item ${n}` : `⬆ Você subiu para ${d.pos}º no item ${n}`, `${titulo(c)} · melhor valor: ${brlx(melhor)} · o seu: ${brlx(meu)}`, d.pos > ant.pos);
         c.disputa[n] = d;
         // aparece nos itens: participo e posição
         const it = (c.itens || []).find((i) => String(i.n) === n);
         if (it) { it.participo = true; if (meu != null) it.meuLance = meu; }
         else (c.itens = c.itens || []).push({ n, descricao: "", participo: true, pos: null, meuLance: meu });
-        if (!pos) calcPos(c, n); else if (it) it.pos = pos;
+        if (pos) { if (it) it.pos = pos; } else if (!("posicao" in x)) calcPos(c, n);  // leitura da tela sem a tabela aberta: não inventa posição
         if (!c.meusItensManual) c.meusItens = Array.from(new Set((c.meusItens || []).concat(n)));
         if (ant && ant.ganhando && !ganhando) aviso(c, `⚠ Você perdeu o 1º lugar no item ${n}`, `${titulo(c)} · melhor valor agora: ${brlx(melhor)} · o seu: ${brlx(meu)}`, true);
         if (ant && !ant.ganhando && ganhando) aviso(c, `🥇 Você voltou para o 1º lugar no item ${n}!`, `${titulo(c)} · seu valor: ${brlx(meu)}`, false);
