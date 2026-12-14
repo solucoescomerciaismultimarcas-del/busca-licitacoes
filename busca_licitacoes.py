@@ -3951,7 +3951,7 @@ async function paginaRobo() {
     const chave = LIC.map((l) => l.id + (l.acabou ? "!" : "") + ":" + l.itens.map((i) => i.n).join(",")).join("|");
     if (chave === montado && alvo.querySelector(".rb-tab, .rb-vazio")) return;
     montado = chave;
-    const secao = (l) => `<section class="secao"><div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b></p>` : ""}</div><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
+    const secao = (l) => `<section class="secao"><div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b>${l.intMin ? ` · Intervalo mínimo entre lances: <b>${l.intMin.pct ? l.intMin.v.toLocaleString("pt-BR", {minimumFractionDigits: 2}) + "%" : brl4(l.intMin.v)}</b>` : ""}</p>` : ""}</div><button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div>
         <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th>Situação</th><th>Piso (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th>Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit"></td>
@@ -4008,7 +4008,7 @@ async function paginaRobo() {
         const cab = c.cab || {}, cid = String(c.id || ""), mel = (m) => { const t = MOD_CN[m] || "Compra"; return t + (/^(Pregão|Leilão|Concurso)$/.test(t) ? " Eletrônico" : " Eletrônica"); }, lei = (cab.titulo || "").match(/\(lei[^)]*\)/i);
         const porId = /^\d{17}$/.test(cid) ? `${mel(+cid.slice(6, 8))} Nº ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
         return {id: c.id, visto: c.visto || 0, titulo: (cab.titulo || "").replace(/\s*\(lei[^)]*\)/i, "") || (i.numero ? `${mel(i.modalidade)} Nº ${i.numero}/${i.ano}` : porId), lei: lei ? lei[0] : "",
-          uasg: cab.uasg || (i.nomeUasg ? `UASG ${i.numeroUasg || cid.slice(0, 6)} - ${i.nomeUasg}` : (/^\d{17}$/.test(cid) ? "UASG " + cid.slice(0, 6) : "")), periodo: cab.periodo || "", itens, acabou: itens.every((x) => dispAcabou(x.disp))};
+          uasg: cab.uasg || (i.nomeUasg ? `UASG ${i.numeroUasg || cid.slice(0, 6)} - ${i.nomeUasg}` : (/^\d{17}$/.test(cid) ? "UASG " + cid.slice(0, 6) : "")), periodo: cab.periodo || "", intMin: cab.intMin || null, itens, acabou: itens.every((x) => dispAcabou(x.disp))};
       });
     for (const l of LIC) {  // sem o nome do órgão: busca pelo código da UASG
       const m = /^UASG (\d{6})$/.exec(l.uasg || "");
@@ -4033,7 +4033,8 @@ async function paginaRobo() {
       tr.querySelector(".meu").textContent = dp.meu != null ? brl4(dp.meu) : "—";
       const enc = dispAcabou(dp);
       tr.querySelector(".sit").innerHTML = enc ? "Encerrado" : dp.ganhando ? `<span class="rb-g">🥇 Ganhando</span>` : `<span class="rb-p">Perdendo${dp.pos ? " · " + dp.pos + "º" : ""}</span>`;
-      const passo = c.passo || 0.01, prox = dp.melhor != null ? Math.round((dp.melhor - passo) * 10000) / 10000 : null;
+      const passo = c.passo || 0.01, im = l.intMin, dmin = im && dp.melhor != null ? (im.pct ? dp.melhor * im.v / 100 : im.v) : 0;
+      const prox = dp.melhor != null ? Math.floor((dp.melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100 : null;  // nunca menos que o intervalo mínimo do Compras.gov.br
       tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)">no piso</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
       const ch = tr.querySelector(".lig"); if (document.activeElement !== ch) ch.checked = !!c.ligado;
     }

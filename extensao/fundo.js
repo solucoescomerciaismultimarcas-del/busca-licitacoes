@@ -251,7 +251,9 @@ async function roboAvaliar(c, n, x) {
   }
   if (x.podeEnviarLances === false || (d.fase && d.fase !== "LA") || d.ganhando || melhor == null) { await salvar(); return; }
   const passo = Number(cfg.passo) > 0 ? Number(cfg.passo) : 0.01, piso = Number(cfg.piso);
-  const novo = Math.round((melhor - passo) * 10000) / 10000;
+  // respeita o intervalo mínimo do Compras.gov.br (ex.: 1% abaixo do melhor valor) e baixa pelo menos o que a pessoa escolheu
+  const im = (c.cab || {}).intMin, dmin = im ? (im.pct ? melhor * im.v / 100 : im.v) : 0;
+  const novo = Math.floor((melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100;  // em centavos, para baixo: fica sempre dentro do mínimo
   if (!(piso > 0)) { await salvar(); return; }
   if (novo < piso) {
     if (!est.noPiso) { est.noPiso = true; await roboAnota(`🛑 Parei: o próximo lance (${brlx(novo)}) ficaria abaixo do seu piso (${brlx(piso)})`, c.id, n, "piso"); roboAvisar(c, n, "🛑 Robô chegou no seu piso · item " + n, `Melhor valor: ${brlx(melhor)} · seu piso: ${brlx(piso)}. Ele não vai abaixo disso.`); }

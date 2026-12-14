@@ -32,6 +32,9 @@ window.addEventListener("message", (e) => {
       const uasg = linhas.find((t) => t.length < 200 && /^uasg\s+\d+/i.test(t)) || "";
       const dados = { titulo: tit, uasg, periodo: per.replace(/^per[ií]odo para envio de lances\s*:?\s*/i, "") };
       // descrição de cada item, como aparece na disputa: "9 COLHER MESA" (número e nome em maiúsculas)
+      // intervalo mínimo exigido entre lances: "1,00%" ou "R$ 0,10"
+      const im = linhas.map((t) => t.match(/intervalo m[ií]nimo entre lances\s*:?\s*(R\$\s*)?([\d.,]+)\s*(%?)/i)).find(Boolean);
+      if (im) { const v = Number(im[2].replace(/\./g, "").replace(",", ".")); if (v > 0) dados.intMin = { pct: im[3] === "%" || !im[1], v }; }
       dados.itens = {};
       linhas.forEach((t) => { const m = t.match(/^(\d{1,4})\s+([A-ZÀ-Ý0-9][^a-z]{2,90})$/); if (m && /[A-ZÀ-Ý]{3}/.test(m[2])) dados.itens[m[1]] = m[2]; });
       if (!dados.uasg && !compra) return;
