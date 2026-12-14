@@ -3644,7 +3644,7 @@ function relogios() {
 setInterval(relogios, 1000);
 // celular/tablet: a extensão do Chrome não roda neles (Mensagens e MiraRobô são no computador)
 const NO_CELULAR = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-const avisoCelular = (oque) => `<section class="secao"><h3>💻 ${oque} funciona no computador</h3><p class="txt">${oque} usa a extensão do NaMiraPregão, que só roda no <b>Google Chrome do computador</b>. No celular não dá para instalar extensões.</p><p class="txt">Abra o NaMiraPregão no computador, com o Chrome e a sala de disputa do Compras.gov.br abertos.</p></section>`;
+const avisoCelular = (oque) => `<section class="secao"><h3>💻 ${oque} funciona somente no computador</h3><p class="txt">${oque} usa a extensão do NaMiraPregão, que só roda no <b>Google Chrome do computador</b>. No celular não dá para instalar extensões.</p><p class="txt">Abra o NaMiraPregão no computador, com o Chrome e a sala de disputa do Compras.gov.br abertos.</p></section>`;
 const posOk = (d) => !!(d && d.pos && d.posQ && (Date.now() - d.posQ < 180000 || dispAcabou(d)));
 const brl4 = (v) => "R$\u00a0" + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});  // lances têm até 4 casas
 const MOD_CN = {5: "Pregão", 6: "Dispensa", 7: "Concorrência", 4: "Concorrência", 3: "Concurso", 2: "Leilão"};
