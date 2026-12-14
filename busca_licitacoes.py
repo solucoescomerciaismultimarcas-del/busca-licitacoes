@@ -6166,10 +6166,10 @@ def pagina_landing():
          .replace("{{MENSAL}}", _brl(mensal)).replace("{{ANUAL}}", _brl(PRECO_ANUAL)).replace("{{ANUAL_MES}}", _brl(PRECO_ANUAL / 12))
          .replace("{{STD}}", _brl(std_m)).replace("{{STD_DE}}", f"<s>{_brl(PRECO_STD)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_STD_ANUAL_FUNDADOR)}/ano" if fundador else f"ou {_brl(PRECO_STD_ANUAL)}/ano · cancele quando quiser")
          .replace("{{BLACK}}", _brl(PRECO_BLACK_FUNDADOR if blk_f else PRECO_BLACK))
-         .replace("{{BLACK_FITA}}", f"🎁 Só {VAGAS_BLACK_FUNDADOR} vagas com preço de fundador" if blk_f else "🤖 Com IA")
+         .replace("{{BLACK_FITA}}", f"🏷️ Só {VAGAS_BLACK_FUNDADOR} vagas com preço de fundador" if blk_f else "🤖 Com IA")
          .replace("{{BLACK_DE}}", f"<s>{_brl(PRECO_BLACK)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano" if blk_f else f"ou {_brl(PRECO_BLACK_ANUAL)}/ano · cancele quando quiser").replace("{{BLACK_ANUAL}}", _brl(PRECO_BLACK_ANUAL))
          .replace("{{LEITURAS}}", str(LIMITES_IA["leitura"])).replace("{{MANIFS}}", str(LIMITES_IA["manifestacao"]))
-         .replace("{{FITA}}", f'<div class="fita">🎁 Valor especial para os primeiros assinantes</div>' if fundador else '<div class="fita">⭐ Mais completo</div>')
+         .replace("{{FITA}}", f'<div class="fita">🏷️ Valor especial para os primeiros assinantes</div>' if fundador else '<div class="fita">⭐ Mais completo</div>')
          .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_ANUAL_FUNDADOR)}/ano" if fundador else f"ou {_brl(PRECO_ANUAL)}/ano · cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
     return h
