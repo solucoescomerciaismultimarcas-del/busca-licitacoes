@@ -108,7 +108,7 @@ window.addEventListener("message", (e) => {
       }
       if (captcha()) { responder({ ok: false, captcha: true, motivo: "o Compras.gov.br está pedindo captcha" }); return true; }
       if (!preencher(t.campo, m.valor)) { responder({ ok: false, motivo: "o campo \"Novo lance\" não aceitou o valor (ficou " + t.campo.value + ")" }); return true; }
-      if (!m.enviar) { marcar(t.campo, "🤖 NaMiraRobô · ensaio: R$ " + fmt(m.valor) + " · confira e clique em Enviar lance"); responder({ ok: true }); return true; }
+      if (!m.enviar) { marcar(t.campo, "🤖 NaMiraRobô · próximo lance: R$ " + fmt(m.valor) + " · envie pelo MiraRobô"); responder({ ok: true }); return true; }
       marcar(t.campo, "🤖 NaMiraRobô · enviando R$ " + fmt(m.valor));
       t.bt.click();
       setTimeout(() => responder(captcha() ? { ok: false, captcha: true, motivo: "o Compras.gov.br pediu captcha depois do clique" } : { ok: true }), 1500);

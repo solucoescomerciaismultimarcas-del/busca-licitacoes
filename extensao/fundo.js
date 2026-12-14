@@ -213,10 +213,11 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
       // item ligado de novo: zera as travas dele (piso, limite, confirmações)
       for (const k of Object.keys(novo.cfg || {})) if (novo.cfg[k].ligado && !((robo.cfg || {})[k] || {}).ligado) roboEst[k] = { n: 0, rej: 0 };
       await chrome.storage.local.set({ robo: novo, roboEst });
-      if (robo.pausado !== novo.pausado || robo.modo !== novo.modo) await roboAnota(novo.pausado ? "⏸ Robô pausado (Parar tudo)" : "▶ Robô " + (novo.modo === "auto" ? "no AUTOMÁTICO" : "no ENSAIO"));
+      if (robo.pausado !== novo.pausado || robo.modo !== novo.modo) await roboAnota(novo.pausado ? "⏸ Robô pausado (Parar tudo)" : "▶ Robô " + (novo.modo === "auto" ? "no AUTOMÁTICO" : "no MANUAL"));
       responder(true);
     }); return true;
   }
+  if (m && m.pedido === "roboLancar") { roboLancar(m.compra, String(m.item), Number(m.valor)).then(responder); return true; }
   if (m && m.pedido === "roboLimparLog") { chrome.storage.local.set({ roboLog: [] }).then(() => responder(true)); return true; }
 });
 // ===================== NaMiraRobô =====================
@@ -278,7 +279,28 @@ async function roboAvaliar(c, n, x) {
     if (r && r.captcha) { robo.pausado = true; await chrome.storage.local.set({ robo }); roboAvisar(c, n, "⛔ Robô pausado: o Compras.gov.br pediu captcha", "Resolva o captcha na tela e ligue o robô de novo."); }
     return;
   }
-  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (melhor era ${brlx(melhor)})` : `✎ Ensaio: preenchi ${brlx(novo)} no campo. Confira e clique em "Enviar lance".`, c.id, n, enviar ? "lance" : "ensaio");
+  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (melhor era ${brlx(melhor)})` : `✎ Manual: preenchi ${brlx(novo)} no campo do Compras.gov.br. Para enviar, clique em Enviar no MiraRobô.`, c.id, n, enviar ? "lance" : "ensaio");
+}
+// Modo manual: a pessoa clicou em "Enviar" no MiraRobô. Mesmas travas: nunca abaixo do piso, só com a tela de lances aberta.
+async function roboLancar(compra, n, valor) {
+  const { compras } = await ler(); const c = compras[compra];
+  if (!c) return { ok: false, motivo: "não achei esta disputa na extensão" };
+  if (c.aba == null) return { ok: false, motivo: "a sala de disputa do Compras.gov.br não está aberta neste Chrome" };
+  if (!(valor > 0)) return { ok: false, motivo: "valor inválido" };
+  const key = c.id + "|" + n, { robo, roboEst } = await roboLer(), cfg = robo.cfg[key] || {};
+  if (Number(cfg.piso) > 0 && valor < Number(cfg.piso)) return { ok: false, motivo: `o valor ${brlx(valor)} está abaixo do seu piso (${brlx(Number(cfg.piso))})` };
+  let r = null;
+  try { r = await chrome.tabs.sendMessage(c.aba, { robo: "lance", item: n, valor, enviar: true }); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    const motivo = r && r.motivo ? r.motivo : "não achei a tela de lances aberta (a aba do Compras.gov.br foi fechada?)";
+    await roboAnota(`⚠ Não consegui dar o lance de ${brlx(valor)}: ${motivo}`, c.id, n, "erro");
+    return { ok: false, motivo };
+  }
+  const est = roboEst[key] || (roboEst[key] = { n: 0, rej: 0 });
+  est.ult = Date.now(); est.pend = { valor, ts: Date.now() };
+  await chrome.storage.local.set({ roboEst });
+  await roboAnota(`➤ Lance enviado por você: ${brlx(valor)}`, c.id, n, "lance");
+  return { ok: true };
 }
 async function roboDeNovo(compra, n) {
   const { compras } = await ler(); const c = compras[compra];
