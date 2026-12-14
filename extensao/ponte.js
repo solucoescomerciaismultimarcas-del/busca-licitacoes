@@ -128,7 +128,7 @@ window.addEventListener("message", (e) => {
       }
       if (!disp.length) { leitura("achei " + rot.length + " \"Melhor valor\", mas não consegui ler o item. Trecho: " + ((rot[0].parentElement && rot[0].parentElement.parentElement || rot[0]).innerText || "").replace(/\s+/g, " ").slice(0, 160) + " · números na página: " + Array.from(numsPag).join(",")); return; }
       const compra = compraDaTela(document.body.innerText || "");
-      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.posicao ? ", " + x.posicao + "º" : "") + (x.fase ? " (" + x.fase + ")" : "")).join(" · ") + (motivosPos.length ? " · " + motivosPos.join(" · ") : ""));
+      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.posicao ? ", " + x.posicao + "º" : "") + (x.fase ? " (" + x.fase + ")" : "")).join(" · ") + (motivosPos.length ? " · " + motivosPos.join(" · ") : "") + (msgSt ? " · " + msgSt : ""));
       if (!compra) return;
       ultCompra = compra;
       const k = compra + JSON.stringify(disp);
@@ -137,6 +137,31 @@ window.addEventListener("message", (e) => {
       chrome.runtime.sendMessage({ tipo: "disputa", compra, dados: disp, pagina: location.href }).catch(() => {});
     } catch (e) {}
   }, 1500);
+  // Mensagens do pregoeiro e do sistema na sala de disputa: a extensão PEDE ao Compras.gov.br (a cada 20 s), com o login que já está
+  // aberto nesta página, em vez de mexer nas conexões da página (isso atrapalhava o lance). Só leitura.
+  let msgSt = "", msgEspera = 0;
+  function tokenDaPagina() {
+    for (const st of [window.sessionStorage, window.localStorage]) {
+      try { for (let i = 0; i < st.length; i++) { const m = String(st.getItem(st.key(i)) || "").match(/eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}/); if (m) return m[0]; } } catch (e) {}
+    }
+    return "";
+  }
+  setInterval(async () => {
+    try {
+      if (window.top !== window || !/disputa/i.test(location.href) || Date.now() < msgEspera || !chrome.runtime || !chrome.runtime.id) return;
+      const compra = compraDaTela(document.body ? document.body.innerText || "" : "");
+      if (!compra) return;
+      const tok = tokenDaPagina();
+      if (!tok) { msgSt = "mensagens: não achei o login da página"; return; }
+      const r = await fetch(location.origin + "/comprasnet-mensagem/api/v2/fornecedor/chat/" + compra, { headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, credentials: "include" });
+      if (r.status === 429) { msgEspera = Date.now() + 120e3; msgSt = "mensagens: o Compras.gov.br pediu para esperar"; return; }
+      if (!r.ok) { msgSt = "mensagens: erro " + r.status; return; }
+      const dados = await r.json();
+      const lista = Array.isArray(dados) ? dados : (dados && (dados.content || dados.mensagens || dados.itens)) || [];
+      msgSt = "mensagens: " + lista.length + " lidas às " + new Date().toLocaleTimeString("pt-BR").slice(0, 5);
+      chrome.runtime.sendMessage({ tipo: "mensagens", compra, dados: lista, pagina: location.href }).catch(() => {});
+    } catch (e) { msgSt = "mensagens: " + String(e && e.message || e).slice(0, 60); }
+  }, 20000);
 })();
 // ===================== NaMiraRobô: preenche (e, no automático, envia) o lance na própria tela =====================
 (function () {

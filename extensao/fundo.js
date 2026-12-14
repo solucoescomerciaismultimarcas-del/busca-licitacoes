@@ -259,7 +259,7 @@ async function roboAvaliar(c, n, x) {
   const novo = Math.floor((melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100;  // em centavos, para baixo: fica sempre dentro do mínimo
   if (!(piso > 0)) { await salvar(); return; }
   if (novo < piso) {
-    if (!est.noPiso) { est.noPiso = true; await roboAnota(`🛑 Parei: o próximo lance (${brlx(novo)}) ficaria abaixo do seu piso (${brlx(piso)})`, c.id, n, "piso"); roboAvisar(c, n, "🛑 Robô chegou no seu piso · item " + n, `Melhor valor: ${brlx(melhor)} · seu piso: ${brlx(piso)}. Ele não vai abaixo disso.`); }
+    if (!est.noPiso) { est.noPiso = true; await roboAnota(`🛑 Parei: o próximo lance (${brlx(novo)}) ficaria abaixo do seu Stop (${brlx(piso)})`, c.id, n, "piso"); roboAvisar(c, n, "🛑 Robô chegou no seu Stop · item " + n, `Melhor valor: ${brlx(melhor)} · seu Stop: ${brlx(piso)}. Ele não vai abaixo disso.`); }
     await salvar(); return;
   }
   est.noPiso = false;
@@ -293,7 +293,7 @@ async function roboLancar(compra, n, valor) {
   if (c.aba == null) return { ok: false, motivo: "a sala de disputa do Compras.gov.br não está aberta neste Chrome" };
   if (!(valor > 0)) return { ok: false, motivo: "valor inválido" };
   const key = c.id + "|" + n, { robo, roboEst } = await roboLer(), cfg = robo.cfg[key] || {};
-  if (Number(cfg.piso) > 0 && valor < Number(cfg.piso)) return { ok: false, motivo: `o valor ${brlx(valor)} está abaixo do seu piso (${brlx(Number(cfg.piso))})` };
+  if (Number(cfg.piso) > 0 && valor < Number(cfg.piso)) return { ok: false, motivo: `o valor ${brlx(valor)} está abaixo do seu Stop (${brlx(Number(cfg.piso))})` };
   let r = null;
   try { r = await chrome.tabs.sendMessage(c.aba, { robo: "lance", item: n, valor, enviar: true }); } catch (e) { r = null; }
   if (!r || !r.ok) {
