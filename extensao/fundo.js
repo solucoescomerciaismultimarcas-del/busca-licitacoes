@@ -207,7 +207,7 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
   if (m && m.pedido === "remover") { ler().then(({ compras }) => { delete compras[m.compra]; return chrome.storage.local.set({ compras }); }).then(() => { atualizarSelo(); responder(true); }); return true; }
   if (m && m.pedido === "meusItens") { ler().then(({ compras }) => { if (compras[m.compra]) compras[m.compra].meusItens = (m.itens || []).map(String); if (!m.auto) compras[m.compra].meusItensManual = true; return chrome.storage.local.set({ compras }); }).then(() => responder(true)); return true; }
   if (m && m.pedido === "config") { chrome.storage.local.set({ config: m.config }).then(() => responder(true)); return true; }
-  if (m && m.pedido === "robo") { roboLer().then(responder); return true; }
+  if (m && m.pedido === "robo") { roboLer().then((r) => responder(Object.assign(r, { versao: chrome.runtime.getManifest().version }))); return true; }
   if (m && m.pedido === "roboSalvar") {
     roboLer().then(async ({ robo, roboEst }) => {
       const novo = Object.assign({}, robo, m.robo || {});

@@ -2323,7 +2323,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-con{display:inline-flex;align-items:center;gap:7px;margin-left:10px;padding:4px 11px;border-radius:999px;font:600 12.5px var(--font);letter-spacing:0;text-transform:none;vertical-align:middle;color:var(--muted);background:var(--surf2)}.rb-con i{width:10px;height:10px;border-radius:50%;background:var(--muted)}.rb-con.ok{color:var(--good);background:var(--good-bg)}.rb-con.ok i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent);animation:pisca 2s infinite}.rb-con.off{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.rb-con.off i{background:var(--bad)}.rb-con.net{color:var(--gold);background:var(--gold-soft)}.rb-con.net i{background:var(--gold)}.rb-st{font-size:13px;color:var(--muted)}.rb-st b{color:var(--ink)}
 .rb-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid var(--line)}.rb-id{min-width:0}.rb-id h3{margin:0;font-size:18px}.rb-id h3 small{font-size:12.5px;font-weight:500;color:var(--muted)}.rb-org{margin:5px 0 0;font-size:13.5px;font-weight:600;color:var(--ink)}.rb-per{margin:5px 0 0;font-size:12.5px;color:var(--muted)}.rb-per b{color:var(--ink);font-weight:600}.rb-tira{flex:none;font:600 12px var(--font);padding:6px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.rb-tira:hover{color:var(--rm);border-color:var(--rm-ln)}.lista-de{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin:-4px 0 12px}.mini-spin{width:11px;height:11px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:g .8s linear infinite}.rb-tab{width:100%;border-collapse:collapse;font-size:13px}.rb-tab th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .rb-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.rb-tab input[type=text]{width:92px;font:600 13px var(--mono);padding:6px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
-.rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-leit{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}.rb-leit b{color:var(--ink)}.rb-prox{font-family:var(--mono);font-weight:700;white-space:nowrap}.rb-env{margin-left:8px;font:700 12px var(--font);padding:6px 12px;border-radius:8px;border:0;background:#D4AF37;color:#1A1405;cursor:pointer;vertical-align:middle}.rb-env:hover{filter:brightness(1.08)}.rb-env:disabled{opacity:.6;cursor:wait}
+.rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-velha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);font-size:13.5px;line-height:1.5}.rb-velha[hidden]{display:none}.rb-velha-bts{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rb-velha-bts a:not(.tut-bt){font-size:13px;font-weight:600}.rb-leit{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}.rb-leit b{color:var(--ink)}.rb-prox{font-family:var(--mono);font-weight:700;white-space:nowrap}.rb-env{margin-left:8px;font:700 12px var(--font);padding:6px 12px;border-radius:8px;border:0;background:#D4AF37;color:#1A1405;cursor:pointer;vertical-align:middle}.rb-env:hover{filter:brightness(1.08)}.rb-env:disabled{opacity:.6;cursor:wait}
 .rb-sw{position:relative;width:42px;height:24px;display:inline-block}.rb-sw input{opacity:0;width:0;height:0}.rb-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.2s}.rb-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.rb-sw input:checked+span{background:var(--good)}.rb-sw input:checked+span:before{transform:translateX(18px)}
 .rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
 .rb-aviso{font-size:13px;line-height:1.5;color:var(--muted);background:var(--surf2);border-radius:10px;padding:10px 12px}.rb-aviso b{color:var(--ink)}
@@ -3962,6 +3962,7 @@ async function paginaRobo() {
         </tbody></table></div></section>`;
     const ATIVAS = LIC.filter((l) => !l.acabou), ENCERRADAS = LIC.filter((l) => l.acabou);
     alvo.innerHTML = topo + `
+      <div class="rb-velha" id="rb-velha" hidden></div>
       <section class="secao"><div class="rb-ctl">
         <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Manual</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
         <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
@@ -3995,7 +3996,7 @@ async function paginaRobo() {
     const [r, d] = await Promise.all([pedirExtensao({pedido: "robo"}), pedirExtensao({pedido: "dados"})]);
     if (ver !== salvos) return;  // a pessoa mudou algo enquanto esperava: o salvamento já chama outra atualização
     if (!r || !d) {
-      alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão (versão 0.16 ou mais nova)</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p><p class="txt">É <b>a mesma extensão</b> das Mensagens do pregoeiro: se já instalou, só atualize para a versão nova. <a href="/tutorial">Ver como instalar →</a></p></section>`;
+      alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p><p class="txt">É <b>a mesma extensão</b> das Mensagens do pregoeiro: se já instalou, só atualize para a versão nova. <a href="/tutorial">Ver como instalar →</a></p><p><a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v__EXT_VER__</a></p></section>`;
       montado = ""; return;
     }
     ROBO = r.robo; ROBO.cfg = ROBO.cfg || {};
@@ -4038,8 +4039,12 @@ async function paginaRobo() {
       tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)">no piso</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
       const ch = tr.querySelector(".lig"); if (document.activeElement !== ch) ch.checked = !!c.ligado;
     }
+    // extensão desatualizada: avisa e oferece o download da versão nova
+    const nv = (v) => String(v || "0").split(".").map(Number).reduce((a, x) => a * 1000 + (x || 0), 0), vNova = "__EXT_VER__", vInst = r.versao || "";
+    const velha = $("#rb-velha");
+    if (velha) { const ant = nv(vInst || "0") < nv(vNova); velha.hidden = !ant; if (ant) velha.innerHTML = `<div><b>⚠ Sua extensão está desatualizada</b>${vInst ? ` (versão ${esc(vInst)})` : ""}. A versão nova é a <b>${vNova}</b>, com as correções do robô.</div><div class="rb-velha-bts"><a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v${vNova}</a><a href="/tutorial">Como atualizar →</a></div>`; }
     const lt = r.leitura, ltEl = $("#rb-leit");
-    if (ltEl) ltEl.innerHTML = lt ? `Última leitura da sala de disputa: <b>${new Date(lt.q).toLocaleTimeString("pt-BR")}</b> · ${esc(lt.txt)}` : "Última leitura da sala de disputa: <b>nenhuma ainda</b> (extensão 0.28 ou mais nova, com a sala de disputa aberta)";
+    if (ltEl) ltEl.innerHTML = lt ? `Última leitura da sala de disputa: <b>${new Date(lt.q).toLocaleTimeString("pt-BR")}</b> · ${esc(lt.txt)}` : "Última leitura da sala de disputa: <b>nenhuma ainda</b> (abra a sala de disputa no Compras.gov.br com a extensão atualizada)";
     const nomes = {}; LIC.forEach((l) => { nomes[l.id] = l.titulo; });
     $("#rb-log").innerHTML = (r.roboLog || []).slice(0, 40).map((x) => `<div class="${x.tipo || ""}"><small>${new Date(x.q).toLocaleTimeString("pt-BR")}</small>${x.item ? `<b>${esc(nomes[x.compra] || "")} · item ${esc(x.item)}:</b> ` : ""}${esc(x.txt)}</div>`).join("") || `<div style="color:var(--dim)">Nada ainda.</div>`;
   }
@@ -4064,7 +4069,7 @@ async function paginaRobo() {
     if (!confirm(`Enviar o lance de ${vt} no item ${b.dataset.n}?\n\n${b.dataset.tit}\n\nO lance vale de verdade.`)) return;
     b.disabled = true; b.textContent = "Enviando…";
     const r = await pedirExtensao({pedido: "roboLancar", compra: b.dataset.id, item: b.dataset.n, valor: v});
-    if (r == null) alert("Não consegui falar com a extensão. Atualize a extensão do NaMiraPregão para a versão 0.23 ou mais nova (chrome://extensions) e tente de novo.");
+    if (r == null) alert("Não consegui falar com a extensão. Baixe a versão nova da extensão (botão Baixar extensão), troque a pasta, recarregue em chrome://extensions e tente de novo.");
     else if (!r.ok) alert("O lance não foi enviado: " + (r.motivo || "erro desconhecido"));
     atualizar();
   });
