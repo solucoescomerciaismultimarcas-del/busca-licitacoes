@@ -1073,8 +1073,26 @@ def _lista_env(nome, padrao=""):
     return [x.strip() for x in os.environ.get(nome, padrao).split(",") if x.strip()]
 
 
+_UASG = {}
+
+
+def nome_uasg(cod):
+    """Nome da UASG (órgão comprador) pelo código, nos Dados Abertos do Compras.gov.br. Guarda na memória."""
+    cod = re.sub(r"\D", "", str(cod or ""))[:6]
+    if not cod:
+        return ""
+    if cod not in _UASG:
+        try:
+            r = http_get(COMPRAS_DADOS_UASG + "?statusUasg=true&codigoUasg=" + cod, timeout=20) or {}
+            _UASG[cod] = ((r.get("resultado") or [{}])[0].get("nomeUasg") or "").strip()
+        except Exception:
+            return ""
+    return _UASG[cod]
+
+
 # ===== Gastos do governo por produto (Dados Abertos do Compras.gov.br, pesquisa de preços) =====
 COMPRAS_DADOS = "https://dadosabertos.compras.gov.br"
+COMPRAS_DADOS_UASG = COMPRAS_DADOS + "/modulo-uasg/1_consultarUasg"
 _PDM = None
 
 
@@ -3918,6 +3936,7 @@ async function paginaRobo() {
     await pedirExtensao({pedido: "roboSalvar", robo: {cfg: ROBO.cfg, modo: ROBO.modo, pausado: ROBO.pausado, intervalo: ROBO.intervalo}});
     atualizar();
   }
+  const NOME_UASG = {};
   function lerLinha(k) {
     const tr = alvo.querySelector(`tr[data-k="${k}"]`); if (!tr) return;
     const c = ROBO.cfg[k] = ROBO.cfg[k] || {};
@@ -3987,6 +4006,12 @@ async function paginaRobo() {
         return {id: c.id, visto: c.visto || 0, titulo: (cab.titulo || "").replace(/\s*\(lei[^)]*\)/i, "") || (i.numero ? `${mel(i.modalidade)} Nº ${i.numero}/${i.ano}` : porId), lei: lei ? lei[0] : "",
           uasg: cab.uasg || (i.nomeUasg ? `UASG ${i.numeroUasg || cid.slice(0, 6)} - ${i.nomeUasg}` : (/^\d{17}$/.test(cid) ? "UASG " + cid.slice(0, 6) : "")), periodo: cab.periodo || "", itens, acabou: itens.every((x) => dispAcabou(x.disp))};
       });
+    for (const l of LIC) {  // sem o nome do órgão: busca pelo código da UASG
+      const m = /^UASG (\d{6})$/.exec(l.uasg || "");
+      if (!m) continue;
+      if (NOME_UASG[m[1]] === undefined) { NOME_UASG[m[1]] = ""; fetch("/api/uasg?c=" + m[1]).then((r) => r.json()).then((j) => { if (j.nome) { NOME_UASG[m[1]] = j.nome; montado = null; atualizar(); } }).catch(() => {}); }
+      if (NOME_UASG[m[1]]) l.uasg += " - " + NOME_UASG[m[1]];
+    }
     montar();
     // controles
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.classList.toggle("on", b.dataset.modo === (ROBO.modo || "ensaio")));
@@ -6476,6 +6501,9 @@ class Handler(BaseHTTPRequestHandler):
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or (not _situacao(c)["bloqueado"] and _nivel(c) == "gold"))
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
+        if u.path == "/api/uasg":  # nome do órgão pelo código da UASG (para o MiraRobô)
+            q = urllib.parse.parse_qs(u.query)
+            return self._send(200, json.dumps({"nome": nome_uasg((q.get("c") or [""])[0])}), "application/json; charset=utf-8")
         if u.path == "/api/ia/ok":
             return self._send(200, json.dumps({"ok": pode_ferramentas_black(_conta(self)) and ia_ligada()}), "application/json; charset=utf-8")
         if u.path in ("/painel", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor") and not pode_ferramentas_black(_conta(self)):

@@ -25,13 +25,13 @@ window.addEventListener("message", (e) => {
       if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
       let compra = ultCompra;
       try { const q = new URLSearchParams(location.search).get("compra"); if (q && /^\d{10,20}$/.test(q)) compra = q; } catch (e) {}
-      if (!compra) return;
       const linhas = (document.body.innerText || "").split("\n").map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
       const per = linhas.find((t) => /^per[ií]odo para envio de lances/i.test(t));
       if (!per) return;
       const tit = linhas.find((t) => t.length < 120 && /^(preg[aã]o|dispensa|concorr[eê]ncia|leil[aã]o|concurso|inexigibilidade|compra)\b.*\bn\s*[º°o.]?\s*\d+\s*\/\s*\d{4}/i.test(t)) || "";
       const uasg = linhas.find((t) => t.length < 200 && /^uasg\s+\d+/i.test(t)) || "";
       const dados = { titulo: tit, uasg, periodo: per.replace(/^per[ií]odo para envio de lances\s*:?\s*/i, "") };
+      if (!dados.uasg && !compra) return;
       const k = compra + JSON.stringify(dados);
       if (k === enviado) return;
       enviado = k;

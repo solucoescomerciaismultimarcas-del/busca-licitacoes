@@ -46,6 +46,16 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
     }).catch(() => {});
     return;
   }
+  if (m.tipo === "cabec" && !m.compra && m.dados) {  // o cabeçalho veio de outro quadro da tela: acha a compra pela UASG + número/ano
+    const ua = (String(m.dados.uasg).match(/uasg\s+(\d{6})/i) || [])[1], nu = String(m.dados.titulo).match(/(\d+)\s*\/\s*(\d{4})/);
+    if (!ua || !nu) return;
+    fila = fila.then(async () => {
+      const { compras } = await ler();
+      const id = Object.keys(compras).find((k) => k.length === 17 && k.startsWith(ua) && +k.slice(8, 13) === +nu[1] && k.slice(13) === nu[2]);
+      if (id) await processar(Object.assign({}, m, { compra: id }));
+    }).catch(() => {});
+    return;
+  }
   if (!m.compra) return;
   if (quem && quem.tab) m.aba = quem.tab.id;
   fila = fila.then(() => processar(m)).catch(() => {});  // um de cada vez, para não perder dados
