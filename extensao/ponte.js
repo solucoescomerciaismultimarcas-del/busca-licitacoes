@@ -78,7 +78,7 @@ window.addEventListener("message", (e) => {
       const reNum = /(?:^|\n)\s*(?:item\s*:?\s*)?(\d{1,4})\s*(?:\n\s*)?[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,.\/-]{2,}/;
       // números de item na página toda ("9 COLHER MESA"): se só houver um, é ele
       const numsPag = new Set(((document.body.innerText || "").match(/(?:^|\n)\s*\d{1,4}\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,.\/-]{2,}(?=\n|$)/g) || []).map((t) => t.trim().split(/\s+/)[0]));
-      const disp = [], vistos = new Set();
+      const disp = [], vistos = new Set(), motivosPos = [];
       for (const r of rot) {
         // bloco dos valores: rótulos e valores podem estar em colunas separadas ("Melhor valor  Meu valor  R$ 2,82  R$ 3,32")
         let bloco = r.parentElement;
@@ -101,27 +101,34 @@ window.addEventListener("message", (e) => {
         vistos.add(n);
         const tc = txtCard.replace(/\s+/g, " ");
         // posição: pela tabela "Melhores valores por fornecedor" (quando essa aba está aberta no item)
-        let posicao = null;
+        let posicao = null, porque = "";
         if (meu > 0) {
           let area = card || bloco;
-          for (let i = 0; i < 6 && area && area.parentElement; i++) {
-            if (Array.from(area.querySelectorAll("table")).some(vis)) break;
+          if (rot.length === 1) area = document.body;  // um item só na tela: procura na página toda
+          else for (let i = 0; i < 8 && area && area.parentElement; i++) {
             const p = area.parentElement; if (((p.innerText || "").match(/melhor valor\s*\(?unit/gi) || []).length > 1) break; area = p;
           }
-          const aba = area && Array.from(area.querySelectorAll("*")).find((e) => /^\s*melhores valores por fornecedor\s*$/i.test(e.textContent || "") && vis(e));
-          const ativa = aba && [aba, aba.parentElement, aba.parentElement && aba.parentElement.parentElement].some((x) => x && (x.getAttribute("aria-selected") === "true" || /\b(active|is-active|selected|ativo|ativa)\b/i.test(String(x.className || ""))));
-          const tab = ativa && Array.from(area.querySelectorAll("table")).find(vis);
-          if (tab) {
-            const vals = Array.from(tab.querySelectorAll("tbody tr")).map((tr) => (tr.innerText.match(/R\$\s*([\d.,]+)/) || [])[1]).filter(Boolean).map(vBR);
+          const abas = Array.from(area.querySelectorAll("*")).filter((e) => /^\s*melhores valores por fornecedor\s*$/i.test(e.textContent || "") && vis(e));
+          const ativa = (e) => { for (let x = e, i = 0; x && i < 5; x = x.parentElement, i++) { if (x.getAttribute("aria-selected") === "true" || x.getAttribute("aria-current") === "true" || x.getAttribute("aria-pressed") === "true" || /(^|[\s_-])(active|is-active|selected|ativo|ativa|current)([\s_-]|$)/i.test(String(x.className && x.className.baseVal !== undefined ? x.className.baseVal : x.className || ""))) return true; } return false; };
+          const tabs = Array.from(area.querySelectorAll("table, [role='table'], [role='grid']")).filter(vis);
+          if (!abas.length) porque = "posição: não achei a aba \"Melhores valores por fornecedor\"";
+          else if (!abas.some(ativa)) porque = "posição: a aba \"Melhores valores por fornecedor\" não parece aberta (" + String(abas[0].className || abas[0].tagName).slice(0, 40) + " / " + String((abas[0].parentElement || {}).className || "").slice(0, 40) + ")";
+          else if (!tabs.length) porque = "posição: aba aberta, mas não achei a tabela";
+          else {
+            const tab = tabs.find((t) => /valor do lance/i.test(t.innerText || "")) || tabs[0];
+            const linhas = Array.from(tab.querySelectorAll("tbody tr, [role='row']")).filter((tr) => !/data\/hora/i.test(tr.innerText || ""));
+            const vals = linhas.map((tr) => ((tr.innerText || "").match(/R\$\s*([\d.,]+)/) || [])[1]).filter(Boolean).map(vBR);
             if (vals.length) posicao = 1 + vals.filter((v) => v < meu - 1e-6).length;
+            else porque = "posição: tabela sem valores (" + linhas.length + " linhas)";
           }
         }
+        if (porque) motivosPos.push("item " + n + ": " + porque);
         disp.push({ numero: +n, posicao, melhorValorGeral: { valorCalculado: melhor }, melhorValorFornecedor: meu > 0 ? { valorCalculado: meu } : null,
           fase: /lances abert/i.test(tc) || /lances abert/i.test(document.body.innerText || "") && rot.length === 1 ? "LA" : /encerrad|fechad/i.test(tc) ? "E" : "" });
       }
       if (!disp.length) { leitura("achei " + rot.length + " \"Melhor valor\", mas não consegui ler o item. Trecho: " + ((rot[0].parentElement && rot[0].parentElement.parentElement || rot[0]).innerText || "").replace(/\s+/g, " ").slice(0, 160) + " · números na página: " + Array.from(numsPag).join(",")); return; }
       const compra = compraDaTela(document.body.innerText || "");
-      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.posicao ? ", " + x.posicao + "º" : "") + (x.fase ? " (" + x.fase + ")" : "")).join(" · "));
+      leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.posicao ? ", " + x.posicao + "º" : "") + (x.fase ? " (" + x.fase + ")" : "")).join(" · ") + (motivosPos.length ? " · " + motivosPos.join(" · ") : ""));
       if (!compra) return;
       ultCompra = compra;
       const k = compra + JSON.stringify(disp);
