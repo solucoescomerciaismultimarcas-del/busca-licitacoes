@@ -1,5 +1,8 @@
 // Roda dentro da página do Compras.gov.br e só LÊ o que a própria página recebe (mensagens, itens e dados da compra).
 (function () {
+  // Na sala de disputa (onde se dá o lance) a extensão NÃO mexe em nada da página: lá ela só lê a tela (ponte.js).
+  // Mexer nas conexões da página nessa tela atrapalhava o envio do lance.
+  try { let u = location.href; try { u = window.top.location.href; } catch (e) {} if (/disputa/i.test(u)) return; } catch (e) {}
   const RE = [
     [/\/comprasnet-disputa\/api\/v\d+\/compras\/(\d{10,20})\/itens\/(\d+)\/lances\/por-participante/, "ranking"],  // melhor valor de cada fornecedor, em ordem
     [/\/comprasnet-disputa\/api\/v\d+\/compras\/(\d{10,20})\/itens\/(\d+)\/lances(?:\?|$)/, "lances"],  // todos os lances (não usado)

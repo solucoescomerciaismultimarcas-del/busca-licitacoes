@@ -19,7 +19,7 @@ window.addEventListener("message", (e) => {
 });
 // Cabeçalho da disputa (modalidade e número, UASG e órgão, período de lances): lê o texto que a própria tela mostra
 (function () {
-  let enviado = "";
+  let enviado = "", enviadoDisp = "";
   setInterval(() => {
     try {
       if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
@@ -38,12 +38,30 @@ window.addEventListener("message", (e) => {
       dados.itens = {};
       linhas.forEach((t) => { const m = t.match(/^(\d{1,4})\s+([A-ZÀ-Ý0-9][^a-z]{2,90})$/); if (m && /[A-ZÀ-Ý]{3}/.test(m[2])) dados.itens[m[1]] = m[2]; });
       if (!dados.uasg && !compra) return;
+      // número da compra pelo cabeçalho (UASG + modalidade + número/ano), quando a tela não disse
+      if (!compra) {
+        const ua = (uasg.match(/uasg\s+(\d{6})/i) || [])[1], nu = tit.match(/(\d+)\s*\/\s*(\d{4})/), md = /^preg/i.test(tit) ? "05" : /^dispensa/i.test(tit) ? "06" : "";
+        if (ua && nu && md) compra = ua + md + String(+nu[1]).padStart(5, "0") + nu[2];
+      }
+      if (compra) ultCompra = compra;
+      // valores de cada item, como estão na tela: melhor valor, meu valor e a fase (no formato que a extensão já entende)
+      const disp = [], nums = []; linhas.forEach((t, i) => { const m = t.match(/^(\d{1,4})\s+([A-ZÀ-Ý0-9][^a-z]{2,90})$/); if (m && /[A-ZÀ-Ý]{3}/.test(m[2])) nums.push([i, m[1]]); });
+      const vBR = (t) => Number(String(t).replace(/\./g, "").replace(",", "."));
+      nums.forEach(([i, n], j) => {
+        const seg = linhas.slice(i, j + 1 < nums.length ? nums[j + 1][0] : i + 40).join(" ");
+        const mel = seg.match(/melhor valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i), meu = seg.match(/meu valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i);
+        if (!mel) return;
+        disp.push({ numero: +n, melhorValorGeral: { valorCalculado: vBR(mel[1]) }, melhorValorFornecedor: meu ? { valorCalculado: vBR(meu[1]) } : null,
+          fase: /fase de lances aberta|lances abert/i.test(seg) ? "LA" : /encerrad|fechad/i.test(seg) ? "E" : "" });
+      });
+      const kd = compra + JSON.stringify(disp);
+      if (compra && disp.length && kd !== enviadoDisp) { enviadoDisp = kd; chrome.runtime.sendMessage({ tipo: "disputa", compra, dados: disp, pagina: location.href }).catch(() => {}); }
       const k = compra + JSON.stringify(dados);
       if (k === enviado) return;
       enviado = k;
       chrome.runtime.sendMessage({ tipo: "cabec", compra, dados, pagina: location.href }).catch(() => {});
     } catch (e) {}
-  }, 4000);
+  }, 2000);
 })();
 // ===================== NaMiraRobô: preenche (e, no automático, envia) o lance na própria tela =====================
 (function () {
