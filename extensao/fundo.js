@@ -15,7 +15,8 @@ function praMim(texto, cfg) {
 // mensagem para outro fornecedor: o pregoeiro cita um CNPJ que não é o seu
 function tipoMsg(msg) {
   if (msg.paraMim) return "mim";
-  if (/desclassific|inabilit|recusad|nao aceit|rejeitad|nao atende/.test(semAc(msg.texto))) return "desclass";
+  const tx = semAc(msg.texto).replace(/sob pena de[^.;]*/g, "");  // "sob pena de não aceitação" é aviso da convocação, não desclassificação
+  if (/desclassific|inabilit|recusad|rejeitad/.test(tx) || (!/convocad/.test(tx) && /nao aceit|nao atende/.test(tx))) return "desclass";
   if (msg.remetente === "0") return "sistema";
   if (/\b\d{2}\.?\d{3}\.?\d{3}\b/.test(msg.texto)) return "outro";
   return "geral";

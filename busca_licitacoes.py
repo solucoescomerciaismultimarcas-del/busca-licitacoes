@@ -3750,7 +3750,9 @@ async function paginaMensagens() {
     }
     const urg = LIC.filter((l) => l.prazo).sort((a, b) => a.prazo.fim - b.prazo.fim)[0];
     const l = LIC.find((x) => x.id === sel);
-    const ehDesc = (m) => m.tipo === "desclass" || /desclassific|inabilit/.test(semAc(m.texto));
+    // desclassificação de verdade (o aviso "sob pena de não aceitação" da convocação não conta)
+    const ehDesc = (m) => { const t = semAc(m.texto).replace(/sob pena de[^.;]*/g, ""); return /desclassific|inabilit|recusad|rejeitad/.test(t) || (!/convocad/.test(t) && /nao aceit|nao atende/.test(t)); };
+    const ehConv = (m) => /convocad/.test(semAc(m.texto));
     const doMeu = (m) => !m.item || l.meus.includes(String(m.item)) || m.paraMim;
     const meusN = l.meus.length ? l.msgs.filter(doMeu).length : 0;
     const f = l.meus.length || filtro !== "meus" ? filtro : "todas";
@@ -3786,7 +3788,7 @@ async function paginaMensagens() {
             const dia = m.quando.slice(0, 10), ant = k ? lista[k - 1].quando.slice(0, 10) : "";
             const quem = remetente(m);
             return (dia !== ant ? `<span class="mg-dia">${esc(dia.split("-").reverse().join("/"))}</span>` : "") +
-              `<div class="bal${quem === "Pregoeiro" ? " pre" : quem === "Fornecedor" ? " voce" : ""}${m.paraMim ? " mim" : ""}"><span class="de">${quem === "Pregoeiro" ? "👤 Pregoeiro" : quem === "Fornecedor" ? "Fornecedor" : "⚙ Mensagem do sistema"}${m.paraMim ? `<b class="pm">📣 Para você</b>` : ehDesc(m) ? `<b class="pm" style="background:var(--bad);color:#fff">❌ Desclassificação</b>` : ""}${m.item ? `<i>Item ${esc(m.item)}</i>` : ""}</span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11, 16))}</small></div>`;
+              `<div class="bal${quem === "Pregoeiro" ? " pre" : quem === "Fornecedor" ? " voce" : ""}${m.paraMim ? " mim" : ""}"><span class="de">${quem === "Pregoeiro" ? "👤 Pregoeiro" : quem === "Fornecedor" ? "Fornecedor" : "⚙ Mensagem do sistema"}${m.paraMim ? `<b class="pm">📣 Para você</b>` : ehDesc(m) ? `<b class="pm" style="background:var(--bad);color:#fff">❌ Desclassificação</b>` : ehConv(m) ? `<b class="pm" style="background:var(--gold-soft);color:var(--gold)">📣 Convocação</b>` : ""}${m.item ? `<i>Item ${esc(m.item)}</i>` : ""}</span><p>${esc(m.texto)}</p><small>${esc(m.quando.slice(11, 16))}</small></div>`;
           }).join("") : `<p class="g-nota">Nenhuma mensagem ${f === "mim" ? "para você " : f === "desc" ? "de desclassificação " : f === "meus" ? "nos seus itens " : ""}ainda.${f === "meus" && l.msgs.length ? " Clique em <b>Todas</b> para ver as dos outros itens." : ""}</p>`}</div></section></div>`;
   }
   alvo.addEventListener("click", async (e) => {
