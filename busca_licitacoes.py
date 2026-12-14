@@ -4035,10 +4035,10 @@ async function paginaRobo() {
       tr.querySelector(".mel").textContent = dp.melhor != null ? brl4(dp.melhor) : "—";
       tr.querySelector(".meu").textContent = dp.meu != null ? brl4(dp.meu) : "—";
       const enc = dispAcabou(dp);
-      tr.querySelector(".sit").innerHTML = enc ? "Encerrado" : dp.ganhando ? `<span class="rb-g">🥇 Ganhando</span>` : `<span class="rb-p">Perdendo${posOk(dp) ? " · " + dp.pos + "º" : ""}</span>`;
+      tr.querySelector(".sit").innerHTML = enc ? "Encerrado" : dp.ganhando ? `<span class="rb-g">🥇 Ganhando</span>` : `<span class="rb-p">${posOk(dp) ? dp.pos + "º" : "Perdendo"}</span>`;
       const passo = c.passo || 0.01, im = l.intMin, dmin = im && dp.melhor != null ? (im.pct ? dp.melhor * im.v / 100 : im.v) : 0;
       const prox = dp.melhor != null ? Math.floor((dp.melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100 : null;  // nunca menos que o intervalo mínimo do Compras.gov.br
-      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)">no piso</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
+      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)" title="O próximo lance ficaria abaixo do seu piso: o robô parou neste item">Stop</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
       const ch = tr.querySelector(".lig"); if (document.activeElement !== ch) ch.checked = !!c.ligado;
     }
     // extensão desatualizada: avisa e oferece o download da versão nova
