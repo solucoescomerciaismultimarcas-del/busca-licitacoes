@@ -71,25 +71,39 @@ window.addEventListener("message", (e) => {
   setInterval(() => {
     try {
       if (!document.body || !chrome.runtime || !chrome.runtime.id) return;
-      const rot = Array.from(document.querySelectorAll("body *")).filter((e) => e.children.length <= 2 && /^\s*melhor valor/i.test(e.textContent || "") && (e.textContent || "").length < 60 && vis(e));
+      // rótulos "Melhor valor": só o elemento mais de dentro de cada um
+      let rot = Array.from(document.querySelectorAll("body *")).filter((e) => /^\s*melhor valor/i.test(e.textContent || "") && (e.textContent || "").trim().length < 40 && vis(e));
+      rot = rot.filter((e) => !rot.some((o) => o !== e && e.contains(o)));
       if (!rot.length) { if (/disputa/i.test(location.href)) leitura("não achei \"Melhor valor\" nesta tela (" + location.pathname.split("/").slice(-2).join("/") + ")"); return; }
+      const reNum = /(?:^|\n)\s*(?:item\s*:?\s*)?(\d{1,4})\s*(?:\n\s*)?[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,.\/-]{2,}/;
+      // números de item na página toda ("9 COLHER MESA"): se só houver um, é ele
+      const numsPag = new Set(((document.body.innerText || "").match(/(?:^|\n)\s*\d{1,4}\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,.\/-]{2,}(?=\n|$)/g) || []).map((t) => t.trim().split(/\s+/)[0]));
       const disp = [], vistos = new Set();
       for (const r of rot) {
-        let card = r.parentElement, ok = null;
-        for (let i = 0; i < 12 && card; i++, card = card.parentElement) {
+        // bloco dos valores: rótulos e valores podem estar em colunas separadas ("Melhor valor  Meu valor  R$ 2,82  R$ 3,32")
+        let bloco = r.parentElement;
+        for (let i = 0; i < 6 && bloco; i++, bloco = bloco.parentElement) { const t = bloco.innerText || ""; if ((t.match(/R\$\s*[\d.,]+/g) || []).length >= ((/meu valor/i.test(t) ? 2 : 1))) break; }
+        if (!bloco) continue;
+        const tb = (bloco.innerText || "").replace(/\s+/g, " ");
+        const rots = (tb.match(/melhor valor|meu valor/gi) || []).map((x) => x.toLowerCase()), vals = (tb.match(/R\$\s*[\d.,]+/g) || []).map((x) => vBR(x.replace(/R\$\s*/, "")));
+        const iMel = rots.indexOf("melhor valor"), iMeu = rots.indexOf("meu valor");
+        const melhor = vals[iMel], meu = iMeu >= 0 ? vals[iMeu] : null;
+        if (!(melhor > 0)) continue;
+        // número do item: sobe a partir do bloco até achar "9 COLHER MESA", sem englobar outro item
+        let n = null, card = bloco, txtCard = "";
+        for (let i = 0; i < 25 && card; i++, card = card.parentElement) {
           const t = card.innerText || "";
-          if ((t.match(/melhor valor/gi) || []).length > 1) break;  // já pegou outro item
-          const n = t.match(/(?:^|\n)\s*(?:item\s*:?\s*)?(\d{1,4})\s*(?:\n\s*)?[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,.\/-]{2,}/);
-          if (n) { ok = { card, n: n[1], t: t.replace(/\s+/g, " ") }; }
+          if ((t.match(/melhor valor\s*\(?unit/gi) || []).length > 1) break;
+          txtCard = t; const m = t.match(reNum); if (m) { n = m[1]; break; }
         }
-        if (!ok || vistos.has(ok.n)) continue;
-        vistos.add(ok.n);
-        const mel = ok.t.match(/melhor valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i), meu = ok.t.match(/meu valor\s*(?:\(unit[aá]rio\))?\s*:?\s*R\$\s*([\d.,]+)/i);
-        if (!mel) continue;
-        disp.push({ numero: +ok.n, melhorValorGeral: { valorCalculado: vBR(mel[1]) }, melhorValorFornecedor: meu ? { valorCalculado: vBR(meu[1]) } : null,
-          fase: /lances abert/i.test(ok.t) ? "LA" : /encerrad|fechad/i.test(ok.t) ? "E" : "" });
+        if (!n && rot.length === 1 && numsPag.size === 1) n = Array.from(numsPag)[0];
+        if (!n || vistos.has(n)) continue;
+        vistos.add(n);
+        const tc = txtCard.replace(/\s+/g, " ");
+        disp.push({ numero: +n, melhorValorGeral: { valorCalculado: melhor }, melhorValorFornecedor: meu > 0 ? { valorCalculado: meu } : null,
+          fase: /lances abert/i.test(tc) || /lances abert/i.test(document.body.innerText || "") && rot.length === 1 ? "LA" : /encerrad|fechad/i.test(tc) ? "E" : "" });
       }
-      if (!disp.length) { leitura("achei " + rot.length + " \"Melhor valor\", mas não o número do item. Trecho: " + ((rot[0].parentElement && rot[0].parentElement.parentElement || rot[0]).innerText || "").replace(/\s+/g, " ").slice(0, 160)); return; }
+      if (!disp.length) { leitura("achei " + rot.length + " \"Melhor valor\", mas não consegui ler o item. Trecho: " + ((rot[0].parentElement && rot[0].parentElement.parentElement || rot[0]).innerText || "").replace(/\s+/g, " ").slice(0, 160) + " · números na página: " + Array.from(numsPag).join(",")); return; }
       const compra = compraDaTela(document.body.innerText || "");
       leitura((compra ? "compra " + compra : "SEM o número da compra") + " · " + disp.map((x) => "item " + x.numero + ": melhor " + x.melhorValorGeral.valorCalculado + ", meu " + (x.melhorValorFornecedor ? x.melhorValorFornecedor.valorCalculado : "—") + (x.fase ? " (" + x.fase + ")" : "")).join(" · "));
       if (!compra) return;
