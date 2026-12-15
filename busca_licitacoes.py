@@ -5158,9 +5158,45 @@ def pagina_minha_conta(u, aviso=""):
 <a class="bt2" href="/assinar">{'Assinar agora' if st["cod"] in ("teste", "bloqueado") or (st["cod"] == "cancelado") else 'Pagar / 2ª via'}</a>
 {'<a class="bt2 sec" href="/assinar?trocar=1">Mudar de plano</a>' if st["cod"] in ("ativo", "atrasado") and _asaas_ligado() else ''}
 {'<form method="post" action="/assinar" onsubmit="return confirm(&quot;Cancelar a assinatura? Você continua usando até o fim do período já pago.&quot;)"><input type="hidden" name="acao" value="cancelar"><button type="submit" class="cancelar">Cancelar assinatura</button></form>' if st["cod"] in ("ativo", "atrasado") and _asaas_ligado() else ''}
+{'<a class="bt2 sec" href="/certificado">🔐 Quero meu certificado digital</a>' if st["cod"] in ("ativo", "atrasado") else ''}
 {'' if st["bloqueado"] else '<a class="bt2 sec" href="/">Voltar para o NaMiraPregão</a>'}
 <p class="pe"><a href="/sair">Sair</a></p>"""
     return _pagina_simples("Minha conta", corpo)
+
+
+def pagina_certificado(u, erro="", d=None, dona=False):
+    """Pedido do certificado digital e-CNPJ A1: preço do plano, dados para agendar e pagamento pelo Asaas."""
+    from html import escape as e
+    d = d or {}
+    preco = None if dona else _cert_preco(u)
+    v = lambda k, padrao="": e(str(d.get(k) if d.get(k) is not None else padrao))
+    tabela = ('<table class="cert-tab"><tr><td>Black anual</td><td><b>Grátis</b></td></tr><tr><td>Black mensal</td><td>R$&nbsp;89,90</td></tr>'
+              '<tr><td>Premium</td><td>R$&nbsp;99,90</td></tr><tr><td>Silver</td><td>R$&nbsp;149,90</td></tr></table>')
+    topo = f"""<style>.cert-tab{{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:14.5px}}.cert-tab td{{padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}}.cert-tab td:last-child{{text-align:right}}.cert-tab b{{color:#D4AF37}}
+.cert-preco{{margin:4px 0 18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08);font-size:15px}}.cert-preco b{{color:#D4AF37;font-size:22px}}
+.cert-passos{{margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.55;color:#B0B8C4}}.cert-passos b{{color:#F3F4F6}}form.cert label{{margin-top:12px}}</style>
+<h2>🔐 Certificado digital e-CNPJ A1</h2><p class="sub">O certificado da sua empresa, válido por <b>1 ano</b>, com emissão por <b>videoconferência</b>, sem sair de casa.</p>"""
+    passos = """<ol class="cert-passos"><li>Preencha os dados abaixo e faça o pagamento.</li><li>Entramos em contato pelo <b>WhatsApp</b> para agendar a <b>videoconferência</b>.</li>
+<li>No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido.</li></ol>"""
+    if dona:
+        return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
+                               + "<a class='bt2 sec' href='/minha-conta'>Voltar</a>", 480)
+    if preco is None:
+        return _pagina_simples("Certificado digital", topo + tabela
+                               + '<div class="erro">O certificado com preço de assinante é para quem tem um <b>plano em dia</b>. Assine um plano para pedir o seu.</div>'
+                               + "<a class='bt2' href='/assinar'>Ver os planos</a><a class='bt2 sec' href='/minha-conta'>Voltar</a>", 480)
+    form = f"""<div class="cert-preco">No seu plano: <b>{'Grátis' if not preco else 'R$&nbsp;' + f'{preco:.2f}'.replace('.', ',')}</b>{'<br><small>Incluso no Black anual (1 por ano de assinatura).</small>' if not preco else ''}</div>
+{passos}{f'<div class="erro">{e(erro)}</div>' if erro else ''}
+<form class="cert" method="post" action="/certificado">
+<label for="razao">Razão social da empresa</label><input id="razao" name="razao" value="{v('razao', u.get('empresa') or '')}" required>
+<label for="cnpj">CNPJ</label><input id="cnpj" name="cnpj" inputmode="numeric" value="{v('cnpj', _cnpj_fmt(u.get('cnpj')) if len(_so_numeros(u.get('cnpj'))) == 14 else '')}" placeholder="00.000.000/0000-00" required>
+<label for="resp">Nome do responsável pela empresa</label><input id="resp" name="resp" value="{v('resp', u.get('nome') or '')}" required>
+<label for="fone">Celular com DDD (WhatsApp)</label><input id="fone" name="fone" inputmode="tel" value="{v('fone')}" placeholder="(61) 99999-9999" required>
+<label for="email">E-mail</label><input id="email" name="email" type="email" value="{v('email', u.get('email') or '')}" required>
+<button type="submit">{'Pedir meu certificado' if not preco else 'Ir para o pagamento'}</button></form>
+<p class="pe" style="font-size:12.5px">Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p>
+<a class="bt2 sec" href="/minha-conta">Voltar</a>"""
+    return _pagina_simples("Certificado digital", topo + form, 480)
 
 
 def _cnpj_fmt(c):
@@ -5585,6 +5621,106 @@ def _asaas_registrar(txt):
     del _asaas_log[30:]
 
 
+# ===== Certificado digital e-CNPJ A1 (vale 1 ano): o assinante compra pelo site; a emissão é feita pela certificadora parceira
+_cert_avisados = set()  # o Asaas manda CONFIRMED e RECEIVED: avisa uma vez só
+CERT_PRECOS = {"std": 149.90, "gold": 99.90, "blk": 89.90, "blk-anual": 0.0}
+
+
+def _cert_preco(u):
+    """Preço do certificado para o plano da conta; None se não tem assinatura em dia (teste ou bloqueado)."""
+    if not u or u.get("status") not in ("ativo", "atrasado"):
+        return None
+    pl = str(u.get("plano") or "")
+    if pl == "blk-anual":
+        return CERT_PRECOS["blk-anual"]
+    return CERT_PRECOS["std" if pl.startswith("std") else "blk" if pl.startswith("blk") else "gold"]
+
+
+def _cert_dados(d, u):
+    """Confere os dados do pedido (só o necessário para agendar: sem documentos, como pede a certificadora)."""
+    cnpj = _so_numeros(d.get("cnpj"))
+    dados = {"razao": str(d.get("razao") or "").strip()[:120], "cnpj": cnpj, "resp": str(d.get("resp") or "").strip()[:80],
+             "fone": _so_numeros(d.get("fone"))[:13], "email": str(d.get("email") or u.get("email") or "").strip().lower()[:120]}
+    if not dados["razao"] or not dados["resp"]:
+        raise ValueError("Preencha a razão social e o nome do responsável pela empresa.")
+    if len(cnpj) != 14 or not _doc_valido(cnpj):
+        raise ValueError("Confira o CNPJ: são 14 números.")
+    if len(dados["fone"]) < 10:
+        raise ValueError("Informe um celular com DDD (WhatsApp), para combinarmos a videoconferência.")
+    if "@" not in dados["email"]:
+        raise ValueError("Informe um e-mail válido.")
+    return dados
+
+
+def _cert_texto(dd):
+    return (f"Razão social: {dd['razao']} | CNPJ: {_cnpj_fmt(dd['cnpj'])} | Responsável: {dd['resp']} | "
+            f"WhatsApp: {dd['fone']} | E-mail: {dd['email']}")
+
+
+def cert_comprar(u, d):
+    """Cria a cobrança avulsa do certificado no Asaas e devolve o link para pagar (ou "" quando é grátis no Black anual)."""
+    preco = _cert_preco(u)
+    if preco is None:
+        raise ValueError("O certificado com preço de assinante é para quem tem um plano em dia. Assine um plano primeiro.")
+    dd = _cert_dados(d, u)
+    if not preco:  # Black anual: grátis, avisa a dona direto
+        _em_fundo(email_cert_dona, u, dd, 0.0)
+        _em_fundo(email_cert_cliente, u, dd)
+        return ""
+    r = _asaas("GET", "/customers?externalReference=" + urllib.parse.quote(u["email"]))
+    cid = r["data"][0]["id"] if r.get("data") else _asaas("POST", "/customers", {
+        "name": dd["razao"], "cpfCnpj": dd["cnpj"], "email": u["email"], "externalReference": u["email"]})["id"]
+    pg = _asaas("POST", "/payments", {"customer": cid, "billingType": "UNDEFINED", "value": preco,
+                                      "dueDate": time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 3600 + 2 * 86400)),
+                                      "description": ("NaMiraPregão - Certificado digital e-CNPJ A1 (1 ano) | " + _cert_texto(dd))[:500],
+                                      "externalReference": "cert|" + u["email"]})
+    if not pg.get("invoiceUrl"):
+        raise ValueError("A cobrança foi criada, mas o link ainda não apareceu. Tente de novo em 1 minuto.")
+    return pg["invoiceUrl"]
+
+
+def email_cert_dona(u, dd, valor):
+    """Aviso para a dona: pedido pago (ou grátis do Black anual), com os dados para agendar na certificadora."""
+    from html import escape as e
+    lin = "".join(f'<tr><td style="padding:6px 12px 6px 0;font:bold 13px Arial,sans-serif;color:{_EM["cinza"]};white-space:nowrap">{a}</td>'
+                  f'<td style="padding:6px 0;font:15px Arial,sans-serif;color:{_EM["txt"]}">{e(b)}</td></tr>'
+                  for a, b in (("Razão social", dd["razao"]), ("CNPJ", _cnpj_fmt(dd["cnpj"])), ("Responsável", dd["resp"]),
+                               ("WhatsApp", dd["fone"]), ("E-mail", dd["email"]), ("Conta no site", u.get("email", "")),
+                               ("Valor", "Grátis (Black anual)" if not valor else _brl(valor))))
+    html = _em_casca("Novo pedido de certificado 🔐", [
+        _em_p("Um assinante comprou o <b>certificado digital e-CNPJ A1</b>. Agende a emissão na plataforma da certificadora com os dados abaixo:").replace("margin:0 0 14px", "margin:0"),
+        f'<table role="presentation" cellpadding="0" cellspacing="0" border="0">{lin}</table>',
+        _em_nota("📌 Black anual: o certificado é grátis <b>uma vez por ano de assinatura</b>. Confira se ele ainda não pediu neste ano." if not valor
+                 else "💳 O pagamento já foi confirmado pelo Asaas.", tracejada=False),
+    ])
+    enviar_email("NaMiraPregão: novo pedido de certificado — " + dd["razao"][:60], html, _email_dono())
+
+
+def email_cert_cliente(u, dd):
+    nome = _primeiro_nome(u)
+    html = _em_casca("Pedido do certificado recebido 🔐", [
+        _em_p(f"Olá{', ' + nome if nome else ''}! Recebemos o seu pedido do <b>certificado digital e-CNPJ A1</b> para <b>{dd['razao']}</b>.").replace("margin:0 0 14px", "margin:0"),
+        _em_nota("📅 <b>Próximo passo:</b> vamos entrar em contato pelo WhatsApp ou e-mail informados para agendar a <b>videoconferência</b> de emissão.<br>"
+                 "🪪 No dia, tenha em mãos o documento com foto do responsável pela empresa.<br>"
+                 "🔐 O certificado vale por <b>1 ano</b>.", tracejada=False),
+    ])
+    enviar_email("NaMiraPregão: pedido do certificado recebido", html, dd["email"])
+
+
+def _cert_do_pagamento(p):
+    """Lê de volta os dados do pedido gravados na descrição da cobrança."""
+    dd = {"razao": "", "cnpj": "", "resp": "", "fone": "", "email": ""}
+    for parte in str(p.get("description") or "").split("|"):
+        k, _, v = parte.partition(":")
+        k, v = k.strip().lower(), v.strip()
+        if k == "razão social": dd["razao"] = v
+        elif k == "cnpj": dd["cnpj"] = _so_numeros(v)
+        elif k == "responsável": dd["resp"] = v
+        elif k == "whatsapp": dd["fone"] = v
+        elif k == "e-mail": dd["email"] = v
+    return dd
+
+
 def asaas_aviso(evento, corpo):
     """Recebe os avisos do Asaas (webhook). Confere tudo direto no Asaas antes de mudar a conta."""
     pg = corpo.get("payment") or {}
@@ -5594,6 +5730,15 @@ def asaas_aviso(evento, corpo):
             return
         email = _asaas_email(p["customer"])
         u = conta_buscar(email, fresco=True)
+        if str(p.get("externalReference") or "").startswith("cert|"):  # certificado: avisa a dona e o cliente; o plano não muda
+            if p["id"] in _cert_avisados:
+                return
+            _cert_avisados.add(p["id"])
+            dd = _cert_do_pagamento(p)
+            _em_fundo(email_cert_dona, u or {"email": email}, dd, float(p.get("value") or 0))
+            if dd["email"]:
+                _em_fundo(email_cert_cliente, u or {"email": email}, dd)
+            return _asaas_registrar(f"certificado pago: {email} ({_brl(float(p.get('value') or 0))})")
         if not u:
             return _asaas_registrar(f"pagamento de {email} sem conta no site")
         anual, tipo = False, "gold"
@@ -6201,7 +6346,7 @@ def _tratar_contas(handler):
     caminho = urllib.parse.urlparse(handler.path).path
     if caminho in ("/esqueci", "/nova-senha") and _sb_ligado():
         return _tratar_senha(handler)
-    if caminho not in ("/criar-conta", "/minha-conta", "/assinar", "/admin", "/termos", "/privacidade"):
+    if caminho not in ("/criar-conta", "/minha-conta", "/assinar", "/admin", "/termos", "/privacidade", "/certificado"):
         return False
     if caminho in ("/termos", "/privacidade"):
         _html(handler, pagina_termos() if caminho == "/termos" else pagina_privacidade())
@@ -6256,8 +6401,30 @@ def _tratar_contas(handler):
                     aviso = f"{email}: liberado."
         _html(handler, pagina_admin(aviso))
         return True
+    if caminho == "/certificado":
+        if c.get("dona"):
+            _html(handler, pagina_certificado(c, dona=True))
+            return True
+        u = conta_buscar(c["email"], fresco=True) or c
+        if handler.command == "POST":
+            d = _ler_form(handler)
+            try:
+                link = cert_comprar(u, d)
+            except ValueError as ex:
+                _html(handler, pagina_certificado(u, str(ex), d))
+                return True
+            except Exception:
+                _html(handler, pagina_certificado(u, "Não consegui falar com o sistema de pagamento agora. Tente de novo em instantes.", d))
+                return True
+            if link:
+                _redirecionar(handler, link)
+            else:
+                _html(handler, pagina_minha_conta(u, "Pedido do certificado recebido! Vamos entrar em contato pelo WhatsApp para agendar a videoconferência."))
+            return True
+        _html(handler, pagina_certificado(u))
+        return True
     if c.get("dona"):
-        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>Você é a dona do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
+        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>Você é a dona do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
         return True
     if caminho == "/assinar":
         if not _asaas_ligado():
