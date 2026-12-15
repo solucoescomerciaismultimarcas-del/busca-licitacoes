@@ -6683,7 +6683,11 @@ class Handler(BaseHTTPRequestHandler):
             if _senha_site():
                 exp = str(int(time.time()) + 120)
                 q["passe"] = exp + "." + hmac.new(_token_site().encode(), ("score-passe|" + exp).encode(), hashlib.sha256).hexdigest()
-                if not pode_ferramentas_black(_conta(self) or {}):  # o MiraScore usa as cores do plano (Premium grafite, Black preto)
+                c = _conta(self) or {}  # o MiraScore usa as cores do plano (Silver grafite, Premium grafite e rosé, Black preto)
+                ver = _ver_como(self) if c.get("dona") else ""  # a dona vendo como Premium/Silver vê as cores deles
+                if ver == "std" or (not c.get("dona") and _nivel(c) == "standard"):
+                    q["plano"] = "silver"
+                elif ver or not pode_ferramentas_black(c):
                     q["plano"] = "premium"
             return _redirecionar(self, SCORE_URL + "/" + ("?" + urllib.parse.urlencode(q) if q else ""))
         if u.path in ("/logo-email.png", "/logo-email-escura.png"):
