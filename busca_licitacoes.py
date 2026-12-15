@@ -5197,9 +5197,9 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
 <label for="resp">Nome do responsável pela empresa</label><input id="resp" name="resp" value="{v('resp', u.get('nome') or '')}" required>
 <label for="fone">Celular com DDD (WhatsApp)</label><input id="fone" name="fone" inputmode="tel" value="{v('fone')}" placeholder="(61) 99999-9999" required>
 <label for="email">E-mail</label><input id="email" name="email" type="email" value="{v('email', u.get('email') or '')}" required>
-<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Escolha o dia e o horário de sua preferência (segunda a sexta).</small>
+<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Escolha o dia e o horário que ficam melhor para você, de manhã ou à tarde.</small>
 <div class="cert-2"><div><label for="dia">Dia</label><input id="dia" name="dia" type="date" min="{_cert_dia_min()}" max="{_cert_dia_max()}" value="{v('dia')}" required></div>
-<div><label for="hora">Horário</label><select id="hora" name="hora" required><option value="">Escolha</option>{''.join(f'<option{" selected" if d.get("hora") == h else ""}>{h}</option>' for h in CERT_HORAS)}</select></div></div></div>
+<div><label for="hora">Horário</label><select id="hora" name="hora" required><option value="">Escolha</option>{''.join(f'<optgroup label="{nome}">' + ''.join(f'<option{" selected" if d.get("hora") == h else ""}>{h}</option>' for h in hs) + '</optgroup>' for nome, hs in (("Manhã", CERT_HORAS[:8]), ("Tarde", CERT_HORAS[8:])))}</select></div></div></div>
 <button type="submit">{'Pedir meu certificado' if not preco else 'Ir para o pagamento'}</button></form>
 <p class="pe" style="font-size:12.5px">Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p>
 <a class="bt2 sec" href="/minha-conta">Voltar</a>"""
@@ -5631,7 +5631,7 @@ def _asaas_registrar(txt):
 # ===== Certificado digital e-CNPJ A1 (vale 1 ano): o assinante compra pelo site; a emissão é feita pela certificadora parceira
 _cert_avisados = set()  # o Asaas manda CONFIRMED e RECEIVED: avisa uma vez só
 CERT_PRECOS = {"std": 149.90, "gold": 99.90, "blk": 89.90, "blk-anual": 0.0}
-CERT_HORAS = [f"{h:02d}:{m:02d}" for h in range(8, 18) for m in (0, 30)]  # 08:00 a 17:30
+CERT_HORAS = [f"{h:02d}:{m:02d}" for h in (8, 9, 10, 11, 13, 14, 15, 16, 17) for m in (0, 30)][:-1]  # manhã 08:00-11:30, tarde 13:00-17:00
 _DIAS_SEM = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
 
@@ -5642,15 +5642,12 @@ def _cert_hoje():
 
 def _cert_dia_min():
     import datetime
-    d = _cert_hoje() + datetime.timedelta(days=1)  # a partir de amanhã (dá tempo de pagar e agendar)
-    while d.weekday() > 4:
-        d += datetime.timedelta(days=1)
-    return d.isoformat()
+    return _cert_hoje().isoformat()  # o cliente escolhe qualquer dia, a partir de hoje
 
 
 def _cert_dia_max():
     import datetime
-    return (_cert_hoje() + datetime.timedelta(days=30)).isoformat()
+    return (_cert_hoje() + datetime.timedelta(days=90)).isoformat()
 
 
 def _fone_fmt(f):
@@ -5696,12 +5693,10 @@ def _cert_dados(d, u):
         dia = datetime.date.fromisoformat(str(d.get("dia") or ""))
     except ValueError:
         raise ValueError("Escolha o dia da videoconferência.")
-    if dia.weekday() > 4:
-        raise ValueError("A videoconferência é de segunda a sexta. Escolha outro dia.")
     if dia.isoformat() < _cert_dia_min() or dia.isoformat() > _cert_dia_max():
-        raise ValueError("Escolha um dia a partir de amanhã e em até 30 dias.")
+        raise ValueError("Escolha um dia a partir de hoje e em até 90 dias.")
     if d.get("hora") not in CERT_HORAS:
-        raise ValueError("Escolha o horário da videoconferência.")
+        raise ValueError("Escolha o horário da videoconferência (manhã ou tarde).")
     dados["dia"], dados["hora"] = dia.isoformat(), d["hora"]
     return dados
 
