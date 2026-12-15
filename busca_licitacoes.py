@@ -5170,8 +5170,8 @@ def pagina_certificado(u, erro="", d=None, dona=False):
     d = d or {}
     preco = None if dona else _cert_preco(u)
     v = lambda k, padrao="": e(str(d.get(k) if d.get(k) is not None else padrao))
-    tabela = ('<table class="cert-tab"><tr><td>Black anual</td><td><b>Grátis</b></td></tr><tr><td>Black mensal</td><td>R$&nbsp;89,90</td></tr>'
-              '<tr><td>Premium</td><td>R$&nbsp;99,90</td></tr><tr><td>Silver</td><td>R$&nbsp;149,90</td></tr></table>')
+    tabela = ('<table class="cert-tab"><tr><td>Black anual</td><td><b>Grátis</b></td></tr><tr><td>Black mensal</td><td>R$&nbsp;94,90</td></tr>'
+              '<tr><td>Premium</td><td>R$&nbsp;104,90</td></tr><tr><td>Silver</td><td>R$&nbsp;154,90</td></tr></table>')
     topo = f"""<style>.cert-tab{{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:14.5px}}.cert-tab td{{padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}}.cert-tab td:last-child{{text-align:right}}.cert-tab b{{color:#D4AF37}}
 .cert-preco{{margin:4px 0 18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08);font-size:15px}}.cert-preco b{{color:#D4AF37;font-size:22px}}
 .cert-passos{{margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.55;color:#B0B8C4}}.cert-passos b{{color:#F3F4F6}}form.cert label{{margin-top:12px}}
@@ -5180,7 +5180,7 @@ def pagina_certificado(u, erro="", d=None, dona=False):
 form.cert select{{padding:12px 14px;border-radius:10px;font:inherit;font-size:15px;background:inherit;color:inherit;border:1px solid rgba(255,255,255,.14)}}
 form.cert input[type=date]{{color-scheme:dark}}</style>
 <h2>🔐 Certificado digital e-CNPJ A1</h2><p class="sub">O certificado da sua empresa, válido por <b>1 ano</b>, com emissão por <b>videoconferência</b>, sem sair de casa.</p>"""
-    passos = """<ol class="cert-passos"><li>Preencha os dados abaixo e faça o pagamento.</li><li>Escolha o <b>dia e o horário</b> da <b>videoconferência</b>. Confirmamos pelo <b>WhatsApp</b>.</li>
+    passos = """<ol class="cert-passos"><li>Preencha os dados abaixo e faça o pagamento.</li><li>Escolha o <b>dia e o horário</b> da <b>videoconferência</b>: a partir de <b>2 dias úteis</b> depois do pagamento. Confirmamos pelo <b>WhatsApp</b>.</li>
 <li>No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido.</li></ol>"""
     if dona:
         return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
@@ -5197,7 +5197,7 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
 <label for="resp">Nome do responsável pela empresa</label><input id="resp" name="resp" value="{v('resp', u.get('nome') or '')}" required>
 <label for="fone">Celular com DDD (WhatsApp)</label><input id="fone" name="fone" inputmode="tel" value="{v('fone')}" placeholder="(61) 99999-9999" required>
 <label for="email">E-mail</label><input id="email" name="email" type="email" value="{v('email', u.get('email') or '')}" required>
-<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Escolha o dia e o horário que ficam melhor para você. Atendimento das 18:30 às 19:40.</small>
+<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Você paga hoje e a videoconferência pode ser marcada <b>a partir de 2 dias úteis depois do pagamento</b>. Atendimento das 18:30 às 19:40.</small>
 <div class="cert-2"><div><label for="dia">Dia</label><input id="dia" name="dia" type="date" min="{_cert_dia_min()}" max="{_cert_dia_max()}" value="{v('dia')}" required></div>
 <div><label for="hora">Horário</label><select id="hora" name="hora" required><option value="">Escolha</option>{''.join(f'<option{" selected" if d.get("hora") == h else ""}>{h}</option>' for h in CERT_HORAS)}</select></div></div></div>
 <button type="submit">{'Pedir meu certificado' if not preco else 'Ir para o pagamento'}</button></form>
@@ -5630,7 +5630,7 @@ def _asaas_registrar(txt):
 
 # ===== Certificado digital e-CNPJ A1 (vale 1 ano): o assinante compra pelo site; a emissão é feita pela certificadora parceira
 _cert_avisados = set()  # o Asaas manda CONFIRMED e RECEIVED: avisa uma vez só
-CERT_PRECOS = {"std": 149.90, "gold": 99.90, "blk": 89.90, "blk-anual": 0.0}
+CERT_PRECOS = {"std": 154.90, "gold": 104.90, "blk": 94.90, "blk-anual": 0.0}  # já cobrem a taxa do cartão + antecipação
 CERT_HORAS = ["18:30", "18:40", "18:50", "19:00", "19:10", "19:20", "19:30", "19:40"]  # atendimento da certificadora: 18:30 às 19:40
 _DIAS_SEM = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
@@ -5642,7 +5642,12 @@ def _cert_hoje():
 
 def _cert_dia_min():
     import datetime
-    return _cert_hoje().isoformat()  # o cliente escolhe qualquer dia, a partir de hoje
+    d, uteis = _cert_hoje(), 0  # 2 dias úteis depois do pagamento: dá tempo de o dinheiro do cartão (antecipado) cair
+    while uteis < 2:
+        d += datetime.timedelta(days=1)
+        if d.weekday() < 5:
+            uteis += 1
+    return d.isoformat()
 
 
 def _cert_dia_max():
@@ -5694,7 +5699,8 @@ def _cert_dados(d, u):
     except ValueError:
         raise ValueError("Escolha o dia da videoconferência.")
     if dia.isoformat() < _cert_dia_min() or dia.isoformat() > _cert_dia_max():
-        raise ValueError("Escolha um dia a partir de hoje e em até 90 dias.")
+        raise ValueError("A videoconferência pode ser marcada a partir de " + datetime.date.fromisoformat(_cert_dia_min()).strftime("%d/%m/%Y")
+                         + " (2 dias úteis depois do pagamento) e em até 90 dias.")
     if d.get("hora") not in CERT_HORAS:
         raise ValueError("Escolha o horário da videoconferência (das 18:30 às 19:40).")
     dados["dia"], dados["hora"] = dia.isoformat(), d["hora"]
@@ -5728,7 +5734,20 @@ def cert_comprar(u, d):
     return pg["invoiceUrl"]
 
 
-def email_cert_dona(u, dd, valor):
+def _cert_pago(u, dd, p):
+    """Certificado pago: no cartão, pede a antecipação dessa cobrança (a dona paga a certificadora antes dos 32 dias); depois avisa a dona."""
+    ant = ""
+    if p.get("billingType") == "CREDIT_CARD":
+        try:
+            _asaas("POST", "/anticipations", {"payment": p["id"]})
+            ant = "ok"
+        except Exception as ex:
+            ant = str(ex)[:200] or "erro"
+            _asaas_registrar(f"antecipação do certificado não foi pedida ({p.get('id')}): {ant}")
+    email_cert_dona(u, dd, float(p.get("value") or 0), ant)
+
+
+def email_cert_dona(u, dd, valor, ant=""):
     """Aviso para a dona: pedido pago (ou grátis do Black anual), com os dados para agendar na certificadora."""
     from html import escape as e
     lin = "".join(f'<tr><td style="padding:6px 12px 6px 0;font:bold 13px Arial,sans-serif;color:{_EM["cinza"]};white-space:nowrap">{a}</td>'
@@ -5740,7 +5759,10 @@ def email_cert_dona(u, dd, valor):
         _em_p("Um assinante comprou o <b>certificado digital e-CNPJ A1</b>. Agende a emissão na plataforma da certificadora no <b>dia e horário escolhidos</b>, com os dados abaixo:").replace("margin:0 0 14px", "margin:0"),
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0">{lin}</table>',
         _em_nota("📌 Black anual: o certificado é grátis <b>uma vez por ano de assinatura</b>. Confira se ele ainda não pediu neste ano." if not valor
-                 else "💳 O pagamento já foi confirmado pelo Asaas.", tracejada=False),
+                 else "💳 O pagamento já foi confirmado pelo Asaas."
+                 + ("<br>⚡ Pago no cartão: a <b>antecipação</b> já foi pedida ao Asaas. O dinheiro cai em até 2 dias úteis." if ant == "ok" else
+                    f"<br>⚠️ Pago no cartão, mas a antecipação automática não deu certo ({e(ant)}). Peça a antecipação no Asaas, em Antecipações." if ant else ""),
+                 tracejada=False),
     ])
     enviar_email("NaMiraPregão: novo pedido de certificado — " + dd["razao"][:60] + " — " + _cert_quando(dd), html, _email_dono())
 
@@ -5785,7 +5807,7 @@ def asaas_aviso(evento, corpo):
                 return
             _cert_avisados.add(p["id"])
             dd = _cert_do_pagamento(p)
-            _em_fundo(email_cert_dona, u or {"email": email}, dd, float(p.get("value") or 0))
+            _em_fundo(_cert_pago, u or {"email": email}, dd, p)
             if dd["email"]:
                 _em_fundo(email_cert_cliente, u or {"email": email}, dd)
             return _asaas_registrar(f"certificado pago: {email} ({_brl(float(p.get('value') or 0))})")
@@ -5875,7 +5897,7 @@ def pagina_assinar(u, erro=""):
 {_op_plano("std-mensal", "Silver mensal", atual == 'std-mensal')}
 {_op_plano("std-anual", "Silver anual", atual == 'std-anual')}
 <div class="cert-box"><b>🔐 Certificado digital e-CNPJ A1</b> <small>(vale 1 ano)</small>
-<table><tr><td>Black anual</td><td><b>Grátis</b></td></tr><tr><td>Black mensal</td><td>R$ 89,90</td></tr><tr><td>Premium</td><td>R$ 99,90</td></tr><tr><td>Silver</td><td>R$ 149,90</td></tr></table></div>
+<table><tr><td>Black anual</td><td><b>Grátis</b></td></tr><tr><td>Black mensal</td><td>R$ 94,90</td></tr><tr><td>Premium</td><td>R$ 104,90</td></tr><tr><td>Silver</td><td>R$ 154,90</td></tr></table></div>
 <label for="doc" style="margin-top:14px">CPF ou CNPJ para a cobrança</label>
 <input id="doc" name="doc" inputmode="numeric" value="{e(doc)}" placeholder="000.000.000-00 ou 00.000.000/0000-00" required>
 <div class="pix-dica" style="display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;padding:13px 15px;border-radius:12px;border:1px solid rgba(50,188,173,.55);background:rgba(50,188,173,.12)">
@@ -6469,7 +6491,7 @@ def _tratar_contas(handler):
             if link:
                 _redirecionar(handler, link)
             else:
-                _html(handler, pagina_minha_conta(u, "Pedido do certificado recebido! Vamos entrar em contato pelo WhatsApp para agendar a videoconferência."))
+                _html(handler, pagina_minha_conta(u, "Pedido do certificado recebido! Vamos confirmar a videoconferência pelo WhatsApp."))
             return True
         _html(handler, pagina_certificado(u))
         return True
