@@ -6683,6 +6683,8 @@ class Handler(BaseHTTPRequestHandler):
             if _senha_site():
                 exp = str(int(time.time()) + 120)
                 q["passe"] = exp + "." + hmac.new(_token_site().encode(), ("score-passe|" + exp).encode(), hashlib.sha256).hexdigest()
+                if not pode_ferramentas_black(_conta(self) or {}):  # o MiraScore usa as cores do plano (Premium grafite, Black preto)
+                    q["plano"] = "premium"
             return _redirecionar(self, SCORE_URL + "/" + ("?" + urllib.parse.urlencode(q) if q else ""))
         if u.path in ("/logo-email.png", "/logo-email-escura.png"):
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_email_escura.png" if "escura" in u.path else "logo_email.png"), "rb") as f:
