@@ -4711,7 +4711,7 @@ button{{width:100%;margin-top:14px;font:inherit;font-weight:800;padding:12px;bor
 
 # ===== Contas de assinantes (guardadas no Supabase, tabela usuarios) =====
 COOKIE_CONTA = "sl_conta"
-SCORE_URL = os.environ.get("SCORE_URL", "https://score.sigalicita.com.br").rstrip("/")
+SCORE_URL = (os.environ.get("SCORE_URL", "").strip() or "https://consulta-orgaos.onrender.com").rstrip("/")  # depois do DNS: SCORE_URL=https://score.namirapregao.com.br no Render
 DIAS_TESTE = int(os.environ.get("DIAS_TESTE", "7") or 7)
 DIAS_TOLERANCIA = int(os.environ.get("DIAS_TOLERANCIA", "3") or 3)
 _contas_cache = {}
