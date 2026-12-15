@@ -1308,7 +1308,7 @@ def _html_email(novas, urgentes, ufs, portais, palavras, filtro_txt=None):
                 f'<div class="nm-t" style="font-size:17px;font-weight:700;color:#0c326f;margin-bottom:6px">Nenhuma licitação nova nos seus alertas hoje</div>'
                 f'<div class="nm-m" style="color:#5a6b80;font-size:14px">{e(filtro)}</div>'
                 f'<div class="nm-t" style="color:#14202e;font-size:14px;margin-top:12px">Dica: se isso acontecer sempre, acrescente estados vizinhos ou mais palavras nos seus alertas.</div>'
-                f'<a href="{SITE}/alertas" style="display:inline-block;margin-top:14px;background:#1351b4;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px">Ajustar meus alertas</a></div>'
+                f'<a href="{SITE}/alertas" style="display:inline-block;margin-top:14px;background:#D4AF37;color:#0c1730;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px">Ajustar meus alertas</a></div>'
                 f'<p class="nm-m" style="font-size:12px;color:#5a6b80;margin-top:14px">Dados do PNCP. Você recebe este e-mail porque tem alertas ligados no NaMiraPregão.</p></div></div>')
     return (_EMAIL_ESCURO + f'<div class="nm-bg" style="font-family:Arial,sans-serif;background:#f3f5f9;padding:20px;color:#14202e">'
             f'<div style="max-width:720px;margin:auto">' +
@@ -1367,14 +1367,22 @@ def enviar_email(assunto, html, para=None):
     para = para or os.environ.get("ALERTA_EMAIL", "")
     if not chave or not para:
         raise RuntimeError("Faltam RESEND_API_KEY ou ALERTA_EMAIL nas configurações do Render.")
-    remetente = os.environ.get("EMAIL_REMETENTE", "NaMiraPregão <onboarding@resend.dev>")  # para assinantes: domínio verificado no Resend
-    corpo = json.dumps({"from": remetente, "to": [x.strip() for x in str(para).split(",") if x.strip()],
-                        "subject": assunto, "html": html}).encode("utf-8")
-    req = urllib.request.Request("https://api.resend.com/emails", data=corpo, method="POST",
-                                 headers={"Authorization": "Bearer " + chave, "Content-Type": "application/json",
-                                          "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.status
+    remetente = os.environ.get("EMAIL_REMETENTE", "").strip() or "NaMiraPregão <contato@namirapregao.com.br>"  # domínio verificado no Resend
+
+    def mandar(de):
+        corpo = json.dumps({"from": de, "to": [x.strip() for x in str(para).split(",") if x.strip()],
+                            "subject": assunto, "html": html}).encode("utf-8")
+        req = urllib.request.Request("https://api.resend.com/emails", data=corpo, method="POST",
+                                     headers={"Authorization": "Bearer " + chave, "Content-Type": "application/json",
+                                              "User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status
+    try:
+        return mandar(remetente)
+    except urllib.error.HTTPError as ex:
+        if ex.code not in (401, 403, 422) or "resend.dev" in remetente:
+            raise
+        return mandar("NaMiraPregão <onboarding@resend.dev>")  # domínio não liberado nesta chave: usa o remetente de teste
 
 
 # ===== Banco de dados (Supabase). No Render: SUPABASE_URL e SUPABASE_KEY (chave secreta, só no servidor).
@@ -5689,7 +5697,7 @@ Aprovado em segundos e o acesso é liberado na hora. Na próxima tela, escolha <
 def _email_modelo(titulo, paragrafos, botao=None, rodape=""):
     from html import escape as e
     ps = "".join(f'<p style="font-size:15px;line-height:1.55;margin:0 0 14px">{x}</p>' for x in paragrafos)
-    bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#1a3f9e;color:#fff;text-decoration:none;font-weight:bold;'
+    bt = (f'<p style="margin:22px 0"><a href="{e(botao[1])}" style="background:#D4AF37;color:#0c1730;text-decoration:none;font-weight:bold;'
           f'padding:12px 22px;border-radius:8px;display:inline-block">{e(botao[0])}</a></p>') if botao else ""
     return f"""<div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;color:#132033">
 <img src="{SITE_PUBLICO}/logo-email.png?v=12" alt="NaMiraPregão" width="240" style="display:block;margin:10px 0 20px">
@@ -5707,13 +5715,13 @@ def _em_fundo(func, *args):
 
 
 # Visual dos e-mails da conta: cartão branco com a logo, título, conteúdo e rodapé da equipe
-_EM = {"az": "#1a5fd6", "navy": "#0c1730", "ouro": "#f0b429", "cinza": "#5b6b82", "borda": "#e3e9f2", "txt": "#24324a"}
+_EM = {"az": "#1a5fd6", "botao": "#D4AF37", "navy": "#0c1730", "ouro": "#f0b429", "cinza": "#5b6b82", "borda": "#e3e9f2", "txt": "#24324a"}
 
 
 def _em_botao(txt, link, cor=None):
     from html import escape as e
-    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr><td style="border-radius:10px;background:{cor or _EM["az"]}">'
-            f'<a href="{e(link)}" style="display:inline-block;padding:14px 30px;font:bold 16px Arial,sans-serif;color:#fff;text-decoration:none;border-radius:10px">{txt}</a></td></tr></table>')
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr><td style="border-radius:10px;background:{cor or _EM["botao"]}">'
+            f'<a href="{e(link)}" style="display:inline-block;padding:14px 30px;font:bold 16px Arial,sans-serif;color:{"#fff" if cor else _EM["navy"]};text-decoration:none;border-radius:10px">{txt}</a></td></tr></table>')
 
 
 def _em_p(html):
