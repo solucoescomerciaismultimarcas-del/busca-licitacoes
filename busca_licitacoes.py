@@ -5180,7 +5180,7 @@ def pagina_certificado(u, erro="", d=None, dona=False):
 form.cert select{{padding:12px 14px;border-radius:10px;font:inherit;font-size:15px;background:inherit;color:inherit;border:1px solid rgba(255,255,255,.14)}}
 form.cert input[type=date]{{color-scheme:dark}}</style>
 <h2>🔐 Certificado digital e-CNPJ A1</h2><p class="sub">O certificado da sua empresa, válido por <b>1 ano</b>, com emissão por <b>videoconferência</b>, sem sair de casa.</p>"""
-    passos = """<ol class="cert-passos"><li>Preencha os dados abaixo e faça o pagamento.</li><li>Escolha o <b>dia e o horário</b> da <b>videoconferência</b>: a partir de <b>2 dias úteis</b> depois do pagamento. Confirmamos pelo <b>WhatsApp</b>.</li>
+    passos = """<ol class="cert-passos"><li>Preencha os dados da empresa e escolha o <b>dia e o horário</b> da <b>videoconferência</b>.</li><li>Faça o pagamento. Você recebe a confirmação e o link da videoconferência pelo <b>WhatsApp</b>.</li>
 <li>No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido.</li></ol>"""
     if dona:
         return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
@@ -5197,7 +5197,7 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
 <label for="resp">Nome do responsável pela empresa</label><input id="resp" name="resp" value="{v('resp', u.get('nome') or '')}" required>
 <label for="fone">Celular com DDD (WhatsApp)</label><input id="fone" name="fone" inputmode="tel" value="{v('fone')}" placeholder="(61) 99999-9999" required>
 <label for="email">E-mail</label><input id="email" name="email" type="email" value="{v('email', u.get('email') or '')}" required>
-<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Você paga hoje e a videoconferência pode ser marcada <b>a partir de 2 dias úteis depois do pagamento</b>. Atendimento das 18:30 às 19:40.</small>
+<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Datas disponíveis a partir de 2 dias úteis. Horários das 18:30 às 19:40.</small>
 <div class="cert-2"><div><label for="dia">Dia</label><input id="dia" name="dia" type="date" min="{_cert_dia_min()}" max="{_cert_dia_max()}" value="{v('dia')}" required></div>
 <div><label for="hora">Horário</label><select id="hora" name="hora" required><option value="">Escolha</option>{''.join(f'<option{" selected" if d.get("hora") == h else ""}>{h}</option>' for h in CERT_HORAS)}</select></div></div></div>
 <button type="submit">{'Pedir meu certificado' if not preco else 'Ir para o pagamento'}</button></form>
@@ -5699,8 +5699,7 @@ def _cert_dados(d, u):
     except ValueError:
         raise ValueError("Escolha o dia da videoconferência.")
     if dia.isoformat() < _cert_dia_min() or dia.isoformat() > _cert_dia_max():
-        raise ValueError("A videoconferência pode ser marcada a partir de " + datetime.date.fromisoformat(_cert_dia_min()).strftime("%d/%m/%Y")
-                         + " (2 dias úteis depois do pagamento) e em até 90 dias.")
+        raise ValueError("Escolha uma data a partir de " + datetime.date.fromisoformat(_cert_dia_min()).strftime("%d/%m/%Y") + ".")
     if d.get("hora") not in CERT_HORAS:
         raise ValueError("Escolha o horário da videoconferência (das 18:30 às 19:40).")
     dados["dia"], dados["hora"] = dia.isoformat(), d["hora"]
