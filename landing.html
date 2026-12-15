@@ -136,13 +136,33 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)
 footer .lk{margin-left:auto;display:flex;gap:18px}
 @media (max-width:900px){.grade,.passos{grid-template-columns:1fr 1fr}.dest{grid-template-columns:1fr}}
 @media (max-width:640px){.grade,.passos,.precos{grid-template-columns:1fr}section{padding:60px 0}.hero{padding-top:44px}.nav nav a.so-pc{display:none}.nav .logo{height:27px}.nav nav{gap:2px}.nav nav a{padding:8px 10px}.tela{margin-top:36px;border-radius:12px}footer .lk{margin-left:0}}
+/* certificado */
+.aviso{display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#1A1508,#2A2312,#1A1508);border-bottom:1px solid #594919;color:var(--ink);font-size:14px;padding:9px 16px;line-height:1.4}
+.aviso b{color:var(--gold)}.aviso span{color:var(--gold);font-weight:800;white-space:nowrap}.aviso:hover span{text-decoration:underline}
+.cert-s{padding:34px 0 64px;scroll-margin-top:70px}
+.cert-box{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center;max-width:1000px;margin:0 auto;border-radius:24px;padding:40px 42px;background:radial-gradient(520px 260px at 0% 0%,rgba(212,175,55,.16),transparent 70%),linear-gradient(135deg,#14120C,var(--surf));border:2px solid #8A7224;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 50px rgba(212,175,55,.08)}
+.cert-box .novo{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#241a00;background:var(--gold);border-radius:999px;padding:4px 12px;margin-bottom:14px}
+.cert-box h2{margin:0 0 12px}.cert-box h2 em{font-style:normal;color:var(--gold)}
+.cert-box p{color:var(--muted);font-size:16.5px;margin:0 0 16px}
+.cert-box ul{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:10px}
+.cert-box li{display:flex;gap:10px;color:var(--muted);font-size:15.5px}.cert-box li b{color:var(--ink)}
+.cert-box li:before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;font-weight:800;font-size:12px;margin-top:1px}
+.cert-precos{background:rgba(0,0,0,.35);border:1px solid var(--line2);border-radius:18px;padding:22px 22px 18px}
+.cert-precos .ic{font-size:40px;line-height:1;margin-bottom:8px}
+.cert-precos h3{margin:0 0 4px;font-size:18px}.cert-precos small{display:block;color:var(--dim);font-size:13px;margin-bottom:12px}
+.cert-precos table{width:100%;border-collapse:collapse;font-size:15px}
+.cert-precos td{padding:9px 0;border-top:1px solid var(--line)}.cert-precos td:last-child{text-align:right;font-weight:800}
+.cert-precos tr.gr td{color:var(--gold)}.cert-precos tr.gr td:last-child{font-size:17px}
+@media (max-width:860px){.cert-box{grid-template-columns:1fr;gap:26px;padding:28px 22px}}
 </style>
 </head>
 <body>
 
+<a class="aviso" href="#certificado">🔐 <b>Novidade:</b> certificado digital e-CNPJ para assinantes, <b>grátis no Black anual</b>. <span>Saiba mais →</span></a>
 <header class="nav"><div class="c">
   <a href="/" aria-label="NaMiraPregão"><img class="logo" src="{{LOGO}}" alt="NaMiraPregão"></a>
   <nav>
+    <a class="so-pc" href="#certificado">Certificado digital</a>
     <a class="so-pc" href="#recursos">Recursos</a>
     <a class="so-pc" href="#precos">Preços</a>
     <a href="/entrar">Entrar</a>
@@ -159,6 +179,31 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
   <ul class="confia"><li>Dados oficiais do PNCP e dos principais portais</li><li>Alertas diários por e-mail</li><li>7 dias grátis, sem cartão de crédito</li></ul>
   <div class="tela-luz"><div class="tela"><div class="barra"><i></i><i></i><i></i><span>namirapregao.com.br</span></div><img src="/lp-busca.jpg?v=3" alt="Tela de busca do NaMiraPregão mostrando licitações de material de escritório abertas no Distrito Federal" width="2040" height="1230"></div></div>
 </div></div>
+
+<section id="certificado" class="cert-s"><div class="c"><div class="cert-box">
+  <div>
+    <span class="novo">Novidade</span>
+    <h2>Agora o NaMiraPregão tem <em>certificado digital</em> para a sua empresa</h2>
+    <p>Quem vende para o governo precisa do certificado digital no dia a dia. Assinante do NaMiraPregão tem preço especial e emite sem sair de casa.</p>
+    <ul>
+      <li><span><b>Assine notas de empenho</b>, contratos, atas e propostas</span></li>
+      <li><span><b>e-CNPJ A1</b>, válido por <b>1 ano</b>, de certificadora credenciada ICP-Brasil</span></li>
+      <li><span>Emissão por <b>videoconferência</b>, no dia e horário que você escolher</span></li>
+      <li><span>Peça direto em <b>Minha conta</b>, sem burocracia</span></li>
+    </ul>
+    <a class="bt" href="/criar-conta">Quero meu certificado →</a>
+  </div>
+  <div class="cert-precos">
+    <div class="ic">🔐</div>
+    <h3>Preço para assinantes</h3><small>Certificado e-CNPJ A1 · 1 ano</small>
+    <table>
+      <tr class="gr"><td>Black anual</td><td>GRÁTIS</td></tr>
+      <tr><td>Black mensal</td><td>R$&nbsp;89,90</td></tr>
+      <tr><td>Premium</td><td>R$&nbsp;99,90</td></tr>
+      <tr><td>Silver</td><td>R$&nbsp;149,90</td></tr>
+    </table>
+  </div>
+</div></div></section>
 
 <section class="dor alt"><div class="c">
   <div class="tit"><small>O problema</small><h2>Quanto tempo sua empresa perde procurando licitações?</h2><p>Quem vende para o governo conhece a rotina: abrir portal por portal, todo dia, com medo de deixar passar alguma coisa.</p></div>
@@ -255,7 +300,7 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
     <details><summary>Como funcionam as mensagens do pregoeiro?</summary><p>Você instala a extensão gratuita do NaMiraPregão no Chrome. Quando abre suas disputas no Compras.gov.br, ela organiza as mensagens e mostra tudo na aba Mensagens do NaMiraPregão. Durante a disputa, deixe aberto o quadro Mensagens na tela do Compras.gov.br: é de lá que a extensão lê as mensagens.</p></details>
     <details><summary>Funciona no celular?</summary><p>Sim, em parte. A busca, os alertas, as Oportunidades, Meus Documentos e o Painel do Licitante funcionam no celular. As Mensagens do pregoeiro e o MiraRobô funcionam somente no computador, no Google Chrome, porque usam a extensão do NaMiraPregão.</p></details>
     <details><summary>Posso cancelar quando quiser?</summary><p>Sim. Em Minha conta, com um clique, sem multa e sem fidelidade. Você continua usando até o fim do período já pago e não há novas cobranças.</p></details>
-    <details><summary>Como funciona o certificado digital?</summary><p>O certificado e-CNPJ A1 vale por 1 ano e é exclusivo para assinantes: R$ 149,90 no Silver, R$ 99,90 no Premium, R$ 89,90 no Black mensal e grátis no Black anual. Para pedir o seu, fale com a gente pelo MiraChat, dentro do site.</p></details>
+    <details><summary>Como funciona o certificado digital?</summary><p>O certificado e-CNPJ A1 vale por 1 ano e é exclusivo para assinantes: R$ 149,90 no Silver, R$ 99,90 no Premium, R$ 89,90 no Black mensal e grátis no Black anual. Para pedir o seu, entre em Minha conta e clique em "Quero meu certificado digital": você preenche os dados da empresa, escolhe o dia e o horário da videoconferência e paga por Pix, boleto ou cartão.</p></details>
     <details><summary>Vocês emitem nota fiscal?</summary><p>Emitimos recibo de pagamento, enviado pelo Asaas, nosso sistema de cobrança.</p></details>
   </div>
 </div></section>
