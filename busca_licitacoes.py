@@ -4100,7 +4100,7 @@ async function paginaMeuDia() {
         <div class="md-card"><span>Disputas hoje</span><b>${deHoje.length}</b></div>
         <div class="md-card"><span>Próximos 7 dias</span><b>${proximas.length}</b></div>
         <div class="md-card${av.length ? " at" : ""}"><span>Avisos</span><b>${av.length}</b></div>
-        ${P ? `<a class="md-card${P.dias != null && P.dias <= 5 ? " at" : ""}" href="/minha-conta"><span>${esc(P.nome)}</span><b>${P.dias != null ? P.dias + (P.dias === 1 ? " dia" : " dias") : "✓"}</b><small>${esc(P.texto)}</small></a>` : ""}
+        ${P ? `<a class="md-card${P.dias != null && P.dias <= 5 ? " at" : ""}" href="/minha-conta"><span>${esc(P.nome)}</span><b>${P.dias != null ? P.dias + (P.dias === 1 ? " dia" : " dias") : P.plano ? esc(P.plano) : "✓"}</b><small>${esc(P.texto)}</small></a>` : ""}
       </div>${semExt}
       <section class="secao"><h3>⚠ Avisos</h3>${av.length ? `<div class="md-av">${av.map((a) => `<a class="md-a md-a-${a.k}" href="${a.href}"><span class="md-at">${a.txt}</span><span>→</span></a>`).join("")}</div>`
         : `<p class="txt md-ok">✅ Nada pendente. Sem convocações, sem prazos abertos e seus documentos estão em dia.</p>`}</section>
@@ -7500,6 +7500,9 @@ class Handler(BaseHTTPRequestHandler):
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
                     plano = {"nome": "Seu plano" if c.get("dona") else _plano_txt(c), "dias": dias,
                              "texto": "Dona do NaMiraPregão" if c.get("dona") else (("restante" if dias == 1 else "restantes") + (" do teste" if s["cod"] == "teste" else "")) if dias else s["texto"]}
+                    if c.get("dona"):  # a dona tem o Black, sem vencimento (ou o plano que está vendo em "ver como")
+                        vc = _ver_como(self)
+                        plano.update({"plano": {"std": "Silver", "gold": "Premium"}.get(vc, "Black"), "texto": "Sem vencimento · conta da dona"})
                     pagina = pagina.replace("</head>", "<script>window.NM_PLANO=" + json.dumps(plano, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if _sb_ligado():  # MiraChat: suporte para todos os planos
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
