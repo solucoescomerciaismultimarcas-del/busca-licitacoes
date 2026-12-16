@@ -2339,7 +2339,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
 .rb-res:empty,.rb-atl:empty{display:none}.rb-abas{margin:0 0 14px}.rb-abas-m,.rb-abas-c{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 2px}.rb-abas-m button{font-size:14.5px!important;padding:10px 18px!important}.rb-abas-c{margin-top:8px;padding-left:14px;border-left:2px solid var(--line2)}.rb-abas-n{margin:10px 0 0;font-size:13.5px;color:var(--muted)}.rb-abas-n b{color:var(--ink)}.rb-abas button{position:relative;flex:none;font:700 13.5px var(--font);padding:9px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--muted);cursor:pointer;white-space:nowrap}.rb-abas button:hover{color:var(--ink)}.rb-abas button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.rb-abas button i{position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
 .rb-res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rb-res span{font:700 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf2);color:var(--muted)}.rb-res span b{color:var(--ink)}.rb-res .at{background:rgba(239,68,68,.12);color:var(--bad)}.rb-res .at b{color:var(--bad)}.rb-res .g{background:rgba(16,185,129,.12);color:var(--good)}.rb-res .g b{color:var(--good)}
-.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.ct-cx{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px;min-width:0}.ct-h{margin:4px 0 0;font-size:15px}.ct-preco{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08)}.ct-preco span{font-size:13px;font-weight:700;color:var(--muted)}.ct-preco>b{font-size:30px;color:#D4AF37;line-height:1.1}.ct-preco>b small{font-size:14px;color:var(--muted)}.ct-up{font-size:13px;color:var(--muted)}.ct-up b{color:var(--ink)}.ct-up a{color:#D4AF37}.ct-f{display:grid;gap:10px}.ct-f label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}.ct-f input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--field,transparent);color:var(--ink);font:inherit;font-size:15px;font-weight:400}.ct-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ct-nota{margin:0;font-size:12.5px;color:var(--muted)}.ct-cal{display:grid;gap:8px}.ct-cal-topo{display:flex;align-items:center;justify-content:space-between}.ct-cal-topo b{font-size:17px}.ct-cal-topo button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;cursor:pointer}.ct-cal-topo button:disabled{opacity:.25;cursor:default}.ct-sem,.ct-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.ct-sem span{font-size:12px;font-weight:800;color:var(--muted)}.ct-d{aspect-ratio:1;border-radius:12px;border:1px solid rgba(212,175,55,.35);background:rgba(212,175,55,.06);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}.ct-d:hover:not(:disabled){background:rgba(212,175,55,.2)}.ct-d:disabled{border-color:transparent;background:transparent;color:var(--muted);opacity:.35;font-weight:400;cursor:default}.ct-d.sel{background:#D4AF37;color:#0B0E11;border-color:#D4AF37}.ct-leg{font-size:12px;color:var(--muted)}.ct-horas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ct-hr{padding:11px 0;border-radius:10px;border:1px solid rgba(212,175,55,.35);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.ct-hr:disabled{opacity:.3;cursor:default}.ct-hr.sel{background:#D4AF37;color:#0B0E11;border-color:#D4AF37}.ct-res{font-size:14.5px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)}.ct-erro{color:var(--bad,#f87171);font-size:14px;font-weight:700}.ct-pagar{padding:15px;border-radius:12px;border:0;background:#D4AF37;color:#0B0E11;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.ct-pagar:disabled{opacity:.55;cursor:default}.ct-passos{margin:0;padding-left:20px;font-size:13px;line-height:1.55;color:var(--muted)}.ct-passos b{color:var(--ink)}.ct-ok{font-size:16px;font-weight:700}
+.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.ct-cx{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px;min-width:0}.ct-h{margin:4px 0 0;font-size:15px}.ct-preco{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08)}.ct-preco span{font-size:13px;font-weight:700;color:var(--muted)}.ct-preco>b{font-size:30px;color:#D4AF37;line-height:1.1}.ct-preco>b small{font-size:14px;color:var(--muted)}.ct-up{font-size:13px;color:var(--muted)}.ct-up b{color:var(--ink)}.ct-up a{color:#D4AF37}.ct-f{display:grid;gap:10px}.ct-f label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}.ct-f input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--field,transparent);color:var(--ink);font:inherit;font-size:15px;font-weight:400}.ct-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ct-nota{margin:0;font-size:12.5px;color:var(--muted)}.ct-cal{display:grid;gap:8px}.ct-cal-topo{display:flex;align-items:center;justify-content:space-between}.ct-cal-topo b{font-size:17px}.ct-cal-topo button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;cursor:pointer}.ct-cal-topo button:disabled{opacity:.25;cursor:default}.ct-sem,.ct-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.ct-sem span{font-size:12px;font-weight:800;color:var(--muted)}.ct-d{aspect-ratio:1;border-radius:12px;border:1px solid rgba(212,175,55,.35);background:rgba(212,175,55,.06);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}.ct-d:hover:not(:disabled){background:rgba(212,175,55,.2)}.ct-d:disabled{border-color:transparent;background:transparent;color:var(--muted);opacity:.35;font-weight:400;cursor:default}.ct-d.sel{background:#D4AF37;color:#0B0E11;border-color:#D4AF37}.ct-d.cheio,.ct-hr.oc{text-decoration:line-through}.ct-hr.oc{border-style:dashed}.ct-leg{font-size:12px;color:var(--muted)}.ct-horas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ct-hr{padding:11px 0;border-radius:10px;border:1px solid rgba(212,175,55,.35);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.ct-hr:disabled{opacity:.3;cursor:default}.ct-hr.sel{background:#D4AF37;color:#0B0E11;border-color:#D4AF37}.ct-res{font-size:14.5px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)}.ct-erro{color:var(--bad,#f87171);font-size:14px;font-weight:700}.ct-pagar{padding:15px;border-radius:12px;border:0;background:#D4AF37;color:#0B0E11;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.ct-pagar:disabled{opacity:.55;cursor:default}.ct-passos{margin:0;padding-left:20px;font-size:13px;line-height:1.55;color:var(--muted)}.ct-passos b{color:var(--ink)}.ct-ok{font-size:16px;font-weight:700}
 .md-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.md-card{display:grid;gap:2px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);text-decoration:none}.md-card span{font-size:12.5px;font-weight:700;color:var(--muted)}.md-card b{font-size:26px;line-height:1.15}.md-card small{font-size:12px;color:var(--muted)}.md-card.at{border-color:rgba(239,68,68,.55)}.md-card.at b{color:var(--bad)}.md-card.g b{color:var(--good)}.md-selo{margin:4px 0 2px}.md-selo .nm-selo{margin:0;font-size:15px;padding:7px 18px 7px 7px;gap:10px}.md-selo .nm-selo i{width:30px;height:30px}.md-selo .nm-selo svg{width:18px;height:18px}.md-selo-p{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.md-selo-p .nm-selo{margin-right:6px}
 .md-aviso{background:var(--surf2);border-radius:12px;padding:10px 14px;margin:0}.md-ok{color:var(--muted);margin:0}.md-lista,.md-av{display:grid;gap:8px}.md-ev{display:flex;gap:14px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;border-left:4px solid var(--line2)}.md-ev:hover{background:var(--surf2)}.md-ev.md-andamento{border-left-color:var(--good)}.md-ev.md-salva{border-left-color:var(--warn)}.md-ev.md-encerrada{opacity:.75}
 .md-h{font:800 17px var(--font);min-width:64px;display:grid}.md-h small{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize}.md-c{display:grid;gap:2px;min-width:0}.md-c small{color:var(--muted);font-size:12.5px}.md-obj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.md-i{font-size:13px;margin-top:2px}.md-ao{color:var(--good)}
@@ -4041,6 +4041,7 @@ function paginaCertificado() {
   const deIso = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
   const min = deIso(C.min), max = deIso(C.max);
   let mes = new Date(min.getFullYear(), min.getMonth(), 1), dia = "", hora = "";
+  const ocup = new Set(C.ocupados || []);
   const precoTxt = C.dona ? "Prévia da dona" : real(C.preco);
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
   <div><h2 class="g-tit"><span class="g-ico">${icone}</span><span>Certificado Digital <span style="text-transform:none">e-CNPJ</span> A1</span></h2>
@@ -4078,19 +4079,21 @@ function paginaCertificado() {
       <div class="ct-sem">${["D", "S", "T", "Q", "Q", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div><div class="ct-dias">`;
     for (let i = 0; i < primeiro; i++) h += "<span></span>";
     for (let d = 1; d <= nDias; d++) {
-      const dt = new Date(ano, m, d), k = iso(dt), fds = dt.getDay() === 0 || dt.getDay() === 6, ok = dt >= min && dt <= max && !fds;
-      h += `<button type="button" class="ct-d${k === dia ? " sel" : ""}${fds ? " fds" : ""}" data-d="${k}" ${ok ? "" : "disabled"}>${d}</button>`;
+      const dt = new Date(ano, m, d), k = iso(dt), fds = dt.getDay() === 0 || dt.getDay() === 6, cheio = (C.horas || []).every((x) => ocup.has(k + " " + x));
+      const ok = dt >= min && dt <= max && !fds && !cheio;
+      h += `<button type="button" class="ct-d${k === dia ? " sel" : ""}${cheio && !fds && dt >= min ? " cheio" : ""}" data-d="${k}" ${ok ? "" : "disabled"} title="${cheio ? "Dia lotado" : ""}">${d}</button>`;
     }
-    cal.innerHTML = h + `</div><small class="ct-leg">De segunda a sexta, a partir de 2 dias úteis.</small>`;
+    cal.innerHTML = h + `</div><small class="ct-leg">De segunda a sexta, a partir de 2 dias úteis. Dias e horários riscados já estão reservados.</small>`;
   }
   function desenharHoras() {
-    horas.innerHTML = (C.horas || []).map((x) => `<button type="button" class="ct-hr${x === hora ? " sel" : ""}" data-h="${x}" ${dia ? "" : "disabled"}>${x}</button>`).join("");
+    horas.innerHTML = (C.horas || []).map((x) => { const oc = dia && ocup.has(dia + " " + x);
+      return `<button type="button" class="ct-hr${x === hora ? " sel" : ""}${oc ? " oc" : ""}" data-h="${x}" ${dia && !oc ? "" : "disabled"} title="${oc ? "Horário já reservado" : ""}">${x}</button>`; }).join("");
     res.innerHTML = dia ? `📅 <b>${SEM[deIso(dia).getDay()]}, ${deIso(dia).toLocaleDateString("pt-BR")}</b>${hora ? ` às <b>${hora}</b>` : " · escolha o horário"}` : "Escolha um dia no calendário.";
   }
   cal.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b || b.disabled) return;
     if (b.dataset.n) mes = new Date(mes.getFullYear(), mes.getMonth() + Number(b.dataset.n), 1);
-    else { dia = b.dataset.d; }
+    else { dia = b.dataset.d; if (ocup.has(dia + " " + hora)) hora = ""; }
     desenharCal(); desenharHoras();
   });
   horas.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b || b.disabled) return; hora = b.dataset.h; desenharHoras(); });
@@ -4107,6 +4110,7 @@ function paginaCertificado() {
       if (r.link) { location.href = r.link; return; }
       if (r.ok) { alvo.querySelector(".ct-grade").innerHTML = `<section class="ct-cx ct-ok">✅ ${esc(r.ok)}</section>`; return; }
       erro.textContent = r.erro || "Não deu certo. Tente de novo."; erro.hidden = false;
+      if (/reservad/.test(r.erro || "")) { ocup.add(dia + " " + hora); hora = ""; desenharCal(); desenharHoras(); }
     } catch (e) { erro.textContent = "Sem conexão. Tente de novo em instantes."; erro.hidden = false; }
     bt.disabled = false; bt.textContent = txt;
   });
@@ -6102,6 +6106,59 @@ CERT_HORAS = ["18:30", "18:40", "18:50", "19:00", "19:10", "19:20", "19:30", "19
 _DIAS_SEM = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
 
+_CERT_AGENDA = "cert:agenda"  # horários já reservados: guardados na tabela "fotos", como o uso da IA da dona
+import threading as _th
+_agenda_trava = _th.Lock()
+
+
+def _agenda_ler():
+    """{"aaaa-mm-dd HH:MM": {"quem", "pid", "pago", "ate"}} sem as reservas vencidas (não pagas no prazo) nem os dias que já passaram."""
+    try:
+        r = _sb("GET", "fotos?email=eq." + urllib.parse.quote(_CERT_AGENDA) + "&select=img")
+        a = json.loads(r[0]["img"]) if r else {}
+    except Exception:
+        a = {}
+    hoje = _cert_hoje().isoformat()
+    return {k: v for k, v in (a if isinstance(a, dict) else {}).items()
+            if k[:10] >= hoje and isinstance(v, dict) and (v.get("pago") or float(v.get("ate") or 0) > time.time())}
+
+
+def _agenda_gravar(a):
+    _sb("POST", "fotos?on_conflict=email", {"email": _CERT_AGENDA, "img": json.dumps(a)}, "resolution=merge-duplicates,return=minimal")
+
+
+def cert_ocupados():
+    return sorted(_agenda_ler())
+
+
+def _agenda_conferir(dd, email):
+    if (_agenda_ler().get(dd["dia"] + " " + dd["hora"]) or {}).get("quem", email) != email:
+        raise ValueError("Esse dia e horário já foram reservados por outra pessoa. Escolha outro horário.")
+
+
+def _agenda_reservar(dd, email, pid="", pago=False):
+    """Reserva o horário. Sem pagamento, ele fica guardado por 3 dias (o prazo do boleto/Pix); pago, fica de vez."""
+    k = dd["dia"] + " " + dd["hora"]
+    with _agenda_trava:
+        a = _agenda_ler()
+        if (a.get(k) or {}).get("quem", email) != email:
+            raise ValueError("Esse dia e horário acabaram de ser reservados por outra pessoa. Escolha outro horário.")
+        for kk in [kk for kk, v in a.items() if v.get("quem") == email and not v.get("pago")]:
+            del a[kk]  # a mesma pessoa trocou de horário antes de pagar: solta o anterior
+        a[k] = {"quem": email, "pid": pid, "pago": pago, "ate": time.time() + 3 * 86400}
+        _agenda_gravar(a)
+
+
+def _agenda_pago(pid):
+    with _agenda_trava:
+        a = _agenda_ler()
+        for v in a.values():
+            if v.get("pid") == pid:
+                v["pago"] = True
+                _agenda_gravar(a)
+                return
+
+
 def _cert_hoje():
     import datetime
     return (datetime.datetime.utcnow() - datetime.timedelta(hours=3)).date()
@@ -6184,7 +6241,9 @@ def cert_comprar(u, d):
     """Cria a cobrança avulsa do certificado no Asaas e devolve o link para pagar (ou "" quando é grátis no Black anual)."""
     preco = _cert_preco(u)
     dd = _cert_dados(d, u)
+    _agenda_conferir(dd, u["email"])
     if not preco:  # Black anual: grátis, avisa a dona direto
+        _agenda_reservar(dd, u["email"], pago=True)
         _em_fundo(email_cert_dona, u, dd, 0.0)
         _em_fundo(email_cert_cliente, u, dd)
         return ""
@@ -6197,6 +6256,7 @@ def cert_comprar(u, d):
                                       "externalReference": "cert|" + u["email"]})
     if not pg.get("invoiceUrl"):
         raise ValueError("A cobrança foi criada, mas o link ainda não apareceu. Tente de novo em 1 minuto.")
+    _agenda_reservar(dd, u["email"], pg.get("id", ""))
     return pg["invoiceUrl"]
 
 
@@ -6272,6 +6332,10 @@ def asaas_aviso(evento, corpo):
             if p["id"] in _cert_avisados:
                 return
             _cert_avisados.add(p["id"])
+            try:
+                _agenda_pago(p["id"])  # o horário fica reservado de vez
+            except Exception:
+                pass
             dd = _cert_do_pagamento(p)
             _em_fundo(_cert_pago, u or {"email": email}, dd, p)
             if dd["email"]:
@@ -7599,7 +7663,7 @@ class Handler(BaseHTTPRequestHandler):
                     uc = c if c.get("dona") else (conta_buscar(c.get("email"), fresco=True) or c)
                     pr = _cert_preco(uc)
                     cd = {"dona": bool(c.get("dona")), "preco": pr, "avulso": CERT_PRECOS["avulso"], "eAvulso": pr == CERT_PRECOS["avulso"] and not c.get("dona"),
-                          "plano": "" if pr == CERT_PRECOS["avulso"] else _plano_txt(uc), "min": _cert_dia_min(), "max": _cert_dia_max(), "horas": CERT_HORAS,
+                          "plano": "" if pr == CERT_PRECOS["avulso"] else _plano_txt(uc), "min": _cert_dia_min(), "max": _cert_dia_max(), "horas": CERT_HORAS, "ocupados": cert_ocupados(),
                           "precos": [["Black anual", CERT_PRECOS["blk-anual"]], ["Black mensal", CERT_PRECOS["blk"]], ["Premium", CERT_PRECOS["gold"]], ["Silver", CERT_PRECOS["std"]]],
                           "razao": uc.get("empresa") or "", "cnpj": _cnpj_fmt(uc.get("cnpj")) if len(_so_numeros(uc.get("cnpj"))) == 14 else "",
                           "resp": "" if c.get("dona") else (uc.get("nome") or ""), "email": "" if c.get("dona") else (uc.get("email") or "")}
