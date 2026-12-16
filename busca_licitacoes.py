@@ -2294,17 +2294,17 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .pg .acoes{border-top:0;padding-top:0}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
-.dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:600 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line)}
+.dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
 .dc-grupo h3{margin:6px 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.dc{background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:14px;padding:14px 16px;display:grid;gap:10px;align-content:start;transition:opacity .2s}
-.dc.ok{border-left-color:var(--line)}.dc.aviso{border-left-color:var(--gold)}.dc.venc{border-left-color:var(--bad)}.dc.falta{border-style:dashed;border-left-style:solid}
+.dc{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px;align-content:start;transition:opacity .2s}
+.dc.ok{border-left-color:var(--line)}.dc.falta{border-style:dashed;border-left-style:solid}
 .dc.ocupado{opacity:.5;pointer-events:none}.dc.ocupado:has(.lendo){opacity:1}.dc .lendo{opacity:.85}.dc .lendo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite}
 .dc-top{display:flex;gap:12px;align-items:flex-start}.dc-ico{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--font);background:var(--surf2);color:var(--muted)}
 .dc.venc .dc-ico{background:var(--bad-bg);color:var(--bad)}.dc.aviso .dc-ico{background:var(--gold-soft);color:var(--gold)}
 .dc-tit{flex:1;min-width:0}.dc-tit b{display:block;font-size:14.5px;color:var(--ink)}.dc-tit small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
 .dc-st{flex:none;font:700 11.5px var(--font);padding:4px 9px;border-radius:999px;background:var(--surf2);color:var(--muted);white-space:nowrap}
-.dc.ok .dc-st{color:var(--good)}.dc.aviso .dc-st{color:var(--gold);background:var(--gold-soft)}.dc.venc .dc-st{color:var(--bad);background:var(--bad-bg)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc.aviso{border-left-color:var(--gold)!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc.venc{border-left-color:var(--bad)!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc input{background:#22272E!important;color:#F3F4F6!important;border-color:#444C57!important;color-scheme:dark}
+.dc.ok .dc-st{color:var(--muted)}.dc.aviso .dc-st{color:var(--ink);background:var(--surf2)}.dc.venc .dc-st{color:var(--ink);background:var(--surf2)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc input{background:#22272E!important;color:#F3F4F6!important;border-color:#444C57!important;color-scheme:dark}
 .dc-arq{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dc-arq span{color:var(--dim)}
 .dc-val{display:flex;align-items:center;gap:10px;font:600 13px var(--font);color:var(--muted)}.dc-val input{font:600 13.5px var(--font);padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);color-scheme:dark}
 :root[data-theme="light"] .dc-val input{color-scheme:light}
@@ -4724,7 +4724,7 @@ async function paginaDocumentos() {
       <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Documentos</h2>
       <p class="g-nota" style="margin:6px 0 0">Tudo o que o pregoeiro pode pedir, num lugar só. Avisamos por e-mail 7 dias antes de uma certidão vencer.</p></div>
       ${D.docs.length ? `<a class="dc-zip" href="/api/docs/zip">⬇ Baixar todos (.zip)</a>` : ""}</div>
-      <div class="dc-res"><span class="ok">🟢 ${conta.ok} em dia</span><span class="aviso">🟡 ${conta.aviso} atenção</span><span class="venc">🔴 ${conta.venc} vencida${conta.venc === 1 ? "" : "s"}</span><span class="falta">⚪ ${conta.falta} faltando</span></div>
+      <div class="dc-res"><span><b>${conta.ok}</b> em dia</span><span${conta.aviso ? ' class="r-av"' : ""}><b>${conta.aviso}</b> atenção</span><span${conta.venc ? ' class="r-vc"' : ""}><b>${conta.venc}</b> vencida${conta.venc === 1 ? "" : "s"}</span><span><b>${conta.falta}</b> faltando</span></div>
       ${grupos.map((g) => `<section class="dc-grupo"><h3>${esc(g)}</h3><div class="dc-grade">
         ${D.tipos.filter((t) => t.grupo === g).map((t) => (porTipo[t.id] || [null]).map((d) => cartao(t, d)).join("")
           + (t.id === "atestado" && porTipo.atestado ? `<button type="button" class="dc-mais" data-tipo="atestado">+ Adicionar outro atestado</button>` : "")).join("")}
