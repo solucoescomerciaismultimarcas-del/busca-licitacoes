@@ -3994,11 +3994,13 @@ function comprasLidas(r) {  // as licitações que a extensão acompanhou, com o
     const meusItens = itens.filter((x) => x.participo).length ? itens.filter((x) => x.participo) : itens.filter((x) => x.d);
     const comD = meusItens.filter((x) => x.d), fins = comD.map((x) => x.fim).filter(Boolean);
     // sem leitura da disputa (você não abriu a sala): pela data, já passou? conta como encerrada, com o resultado oficial do PNCP
-    const semDados = !comD.length && (!!c.encerradaGov || (fimP ? fimP < agora - 6 * 3600e3 : (c.visto || agora) < agora - 2 * 86400000));
-    const st = comD.some((x) => !x.acabou) ? "andamento" : comD.length || semDados ? "encerrada" : "aguardando";
-    const quando = fins.length ? Math.max(...fins) : fimP || (c.encerradaGov ? 0 : c.visto || 0);
+    // veio da lista "Minhas participações" do Compras.gov.br e ainda não encerrou (ex.: etapa "Seleção de fornecedores"): aguardando resultado
+    const analise = !comD.length && !c.encerradaGov && !!c.minhaPart;
+    const semDados = !comD.length && !analise && (fimP ? fimP < agora - 6 * 3600e3 : (c.visto || agora) < agora - 2 * 86400000);
+    const st = comD.some((x) => !x.acabou) ? "andamento" : comD.length || semDados || c.encerradaGov ? "encerrada" : analise ? "analise" : "aguardando";
+    const quando = fins.length ? Math.max(...fins) : fimP || (c.encerradaGov || analise ? 0 : c.visto || 0);
     return {id: cid, chave: String(i.chaveCompraPncp || ""), titulo, orgao: cab.uasg || (i.nomeUasg ? i.nomeUasg : "UASG " + (i.numeroUasg || cid.slice(0, 6))),
-      objeto: i.objeto || i.objetoCompra || "", participa, itens: meusItens.length ? meusItens : semDados ? itens : meusItens, semDados, st, quando, fimP, msgs, visto: c.visto || 0};
+      objeto: i.objeto || i.objetoCompra || "", participa, itens: meusItens.length ? meusItens : semDados ? itens : meusItens, semDados: semDados || !!c.encerradaGov && !comD.length, st, quando, fimP, msgs, visto: c.visto || 0};
   });
 }
 const diaDe = (t) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -4032,7 +4034,7 @@ async function paginaMeuDia() {
     const ev = [];
     for (const l of L) {
       const t = l.st === "aguardando" ? l.fimP : l.quando;
-      if (!t || (l.st === "encerrada" && diaDe(t) !== hj)) continue;
+      if (!t || l.st === "analise" || (l.st === "encerrada" && diaDe(t) !== hj)) continue;
       const nIt = l.itens.length, ok = l.itens.filter((x) => x.d && !x.acabou && x.d.ganhando).length;
       ev.push({t, titulo: l.titulo, orgao: l.orgao, href: "/mensagens", st: l.st,
         info: l.st === "andamento" ? `<b class="md-ao">● Ao vivo</b> · ${ok ? `🥇 em 1º em ${ok} de ${nIt} ite${nIt > 1 ? "ns" : "m"}` : `${nIt} ite${nIt > 1 ? "ns" : "m"}`}`
@@ -4167,6 +4169,7 @@ async function paginaParticipacoes() {
   function resultado(l) {
     const g = l.itens.filter((x) => x.ganhou).length, cv = l.itens.filter((x) => x.conv).length, n = l.itens.length;
     if (l.st === "andamento") return `<span class="pt-r and">● Em andamento</span>`;
+    if (l.st === "analise") return `<span class="pt-r and">⏳ Aguardando resultado</span><small class="pt-v">Ainda não encerrada no Compras.gov.br</small>`;
     if (g) return `<span class="pt-r g">🏆 Ganhou ${n > 1 ? g + " de " + n : ""}</span>`;
     if (cv) return `<span class="pt-r cv">📣 Convocada</span>`;
     if (l.semDados && !l.itens.length) return `<span class="pt-r p">Encerrada</span><small class="pt-v">${VIT && !VIT.erro && !VIT.semCnpj ? "Sem vitória registrada no governo" : "Buscando o resultado…"}</small>`;
@@ -4180,7 +4183,7 @@ async function paginaParticipacoes() {
     const P = TODAS.filter((l) => l.quando >= ini), enc = P.filter((l) => l.st === "encerrada");
     const itensEnc = enc.reduce((s, l) => s + l.itens.length, 0), ganhos = enc.reduce((s, l) => s + l.itens.filter((x) => x.ganhou).length, 0);
     const certGanhos = enc.filter((l) => l.itens.some((x) => x.ganhou)).length, convs = P.filter((l) => l.itens.some((x) => x.conv)).length;
-    const V = P.filter((l) => filtro === "todas" || (filtro === "andamento" ? l.st === "andamento" : filtro === "ganhas" ? l.itens.some((x) => x.ganhou) : filtro === "perdidas" ? l.st === "encerrada" && !l.itens.some((x) => x.ganhou) : l.st === "encerrada"));
+    const V = P.filter((l) => filtro === "todas" || (filtro === "andamento" ? l.st === "andamento" || l.st === "analise" : filtro === "ganhas" ? l.itens.some((x) => x.ganhou) : filtro === "perdidas" ? l.st === "encerrada" && !l.itens.some((x) => x.ganhou) : l.st === "encerrada"));
     const bt = (k, t, n) => `<button type="button" data-f="${k}" class="${filtro === k ? "on" : ""}">${t} <small>${n}</small></button>`;
     alvo.innerHTML = topo + `
       <div class="md-cards">
@@ -4190,7 +4193,7 @@ async function paginaParticipacoes() {
         <div class="md-card"><span>Taxa de vitória</span><b>${itensEnc ? Math.round(ganhos * 100 / itensEnc) + "%" : "—"}</b><small>dos itens encerrados</small></div>
         <div class="md-card"><span>📣 Convocações</span><b>${convs}</b></div>
       </div>
-      <div class="pt-barra"><div class="rb-abas pt-f">${bt("todas", "Todas", P.length)}${bt("andamento", "Em andamento", P.filter((l) => l.st === "andamento").length)}${bt("ganhas", "🏆 Ganhas", certGanhos)}${bt("perdidas", "Não ganhas", enc.length - certGanhos)}</div>
+      <div class="pt-barra"><div class="rb-abas pt-f">${bt("todas", "Todas", P.length)}${bt("andamento", "Em andamento", P.filter((l) => l.st === "andamento" || l.st === "analise").length)}${bt("ganhas", "🏆 Ganhas", certGanhos)}${bt("perdidas", "Não ganhas", enc.length - certGanhos)}</div>
         <select id="pt-per" aria-label="Período"><option value="tudo">Todo o período</option><option value="mes">Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
       ${VIT && VIT.semCnpj ? `<p class="txt pt-semcnpj">Para ver as vitórias registradas no governo, cadastre o CNPJ da empresa em <a href="/minha-conta">Minha conta</a>.</p>` : ""}
       <section class="secao" style="padding:0">${V.length ? `<div class="pt-tab"><table><thead><tr><th>Data</th><th>Certame</th><th>Itens</th><th>Resultado</th></tr></thead><tbody>
