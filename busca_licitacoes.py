@@ -5283,7 +5283,7 @@ def _situacao(u):
     agora = time.time()
     st = (u or {}).get("status") or "teste"
     if (u or {}).get("dona"):
-        return {"cod": "ativo", "texto": "Dona do NaMiraPregão", "bloqueado": False}
+        return {"cod": "ativo", "texto": "CEO do NaMiraPregão", "bloqueado": False}
     if st == "bloqueado":
         return {"cod": "bloqueado", "texto": "Bloqueado", "bloqueado": True}
     if st == "teste":
@@ -7499,10 +7499,10 @@ class Handler(BaseHTTPRequestHandler):
                     s = _situacao(c)
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
                     plano = {"nome": "Seu plano" if c.get("dona") else _plano_txt(c), "dias": dias,
-                             "texto": "Dona do NaMiraPregão" if c.get("dona") else (("restante" if dias == 1 else "restantes") + (" do teste" if s["cod"] == "teste" else "")) if dias else s["texto"]}
+                             "texto": "CEO do NaMiraPregão" if c.get("dona") else (("restante" if dias == 1 else "restantes") + (" do teste" if s["cod"] == "teste" else "")) if dias else s["texto"]}
                     if c.get("dona"):  # a dona tem o Black, sem vencimento (ou o plano que está vendo em "ver como")
                         vc = _ver_como(self)
-                        plano.update({"plano": {"std": "Silver", "gold": "Premium"}.get(vc, "Black"), "texto": "Sem vencimento · conta da dona"})
+                        plano.update({"plano": {"std": "Silver", "gold": "Premium"}.get(vc, "Black"), "texto": "Sem vencimento · CEO do NaMiraPregão"})
                     pagina = pagina.replace("</head>", "<script>window.NM_PLANO=" + json.dumps(plano, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if _sb_ligado():  # MiraChat: suporte para todos os planos
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
