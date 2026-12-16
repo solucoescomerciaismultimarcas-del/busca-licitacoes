@@ -2453,7 +2453,7 @@ footer{font-size:12px;color:var(--dim)}
     <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="MiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
     <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
     <a class="aba" id="aba-part" href="/participacoes" title="Histórico das disputas em que você participou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M16 6h3v1.5A3.5 3.5 0 0 1 15.6 11M8 6H5v1.5A3.5 3.5 0 0 0 8.4 11"/><path d="M12 13v4M8.5 20.5h7M10 17h4l.5 3.5h-5z"/></svg>Minhas participações</a>
-    <a class="aba" id="aba-cert" href="/certificado" title="Compre o certificado digital A1 da sua empresa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg>Certificado digital</a>
+    <a class="aba" id="aba-cert" style="white-space:normal;line-height:1.2" href="/certificado" title="Compre o certificado digital A1 da sua empresa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg><span>Certificado Digital<br>e&#8209;CNPJ&nbsp;A1</span></a>
     <!--PAINEL--><a class="aba" id="aba-tut" href="/tutorial" title="Como instalar e atualizar a extensão do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3a2 2 0 1 0 4 0V3"/><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M10 11.5l4 2.5-4 2.5z"/></svg>Tutorial da extensão</a>
     <a class="aba" id="aba-uso" href="/como-usar" title="Vídeos curtos ensinando a usar cada parte do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>Como usar</a>
     <span id="salva-slot"></span>
@@ -4032,7 +4032,7 @@ function iniciarPagina(id, titulo) {
   return {alvo, icone: aba ? aba.querySelector("svg").outerHTML : ""};
 }
 function paginaCertificado() {
-  const {alvo, icone} = iniciarPagina("aba-cert", "Certificado digital");
+  const {alvo, icone} = iniciarPagina("aba-cert", "Certificado Digital e-CNPJ A1");
   const C = window.NM_CERT || {preco: 179.9, avulso: 179.9, eAvulso: true, horas: [], precos: [], min: "", max: ""};
   const real = (v) => v ? "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2}) : "Grátis";
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -4043,8 +4043,8 @@ function paginaCertificado() {
   let mes = new Date(min.getFullYear(), min.getMonth(), 1), dia = "", hora = "";
   const precoTxt = C.dona ? "Prévia da dona" : real(C.preco);
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
-  <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Certificado digital A1</h2>
-  <p class="g-nota" style="margin:6px 0 0">e-CNPJ da sua empresa, válido por <b>1 ano</b>. Indispensável para <b>emitir nota fiscal</b> e para <b>assinar propostas e documentos</b> da licitação com validade jurídica. Emissão por <b>videoconferência</b>, sem sair de casa.</p></div>
+  <div><h2 class="g-tit"><span class="g-ico">${icone}</span><span>Certificado Digital <span style="text-transform:none">e-CNPJ</span> A1</span></h2>
+  <p class="g-nota" style="margin:6px 0 0">O certificado da sua empresa, válido por <b>1 ano</b>. Indispensável para <b>emitir nota fiscal</b> e para <b>assinar propostas e documentos</b> da licitação com validade jurídica. Emissão por <b>videoconferência</b>, sem sair de casa.</p></div>
   <div class="ct-grade">
     <section class="ct-cx">
       <div class="ct-preco"><span>${C.dona ? "Você é a CEO: esta é a página que os clientes veem" : C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${C.dona ? real(C.avulso) + " <small>avulso</small>" : precoTxt}</b>
