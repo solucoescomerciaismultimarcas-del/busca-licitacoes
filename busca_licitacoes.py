@@ -4059,12 +4059,12 @@ function paginaCertificado() {
     </section>
     <section class="ct-cx">
       ${C.semPlano ? `<h3 class="ct-h">1. Assine um plano</h3><p class="ct-txt">Escolha o plano que combina com você. O preço do certificado de cada plano está na tabela ao lado.</p>` : ""}
-      <h3 class="ct-h">2. Faça o pagamento</h3>
-      <p class="ct-txt">Pix, boleto ou cartão. Assim que o pagamento é confirmado, o seu pedido chega para nós.</p>
-      <h3 class="ct-h">3. Agende pelo MiraChat ${chat}</h3>
-      <p class="ct-txt">Depois de pagar, chame a gente no <b>MiraChat</b> (o botão redondo dourado no canto da tela). Passamos os <b>dias e horários com vaga</b> na agenda oficial da certificadora e você escolhe o melhor para você.</p>
-      <h3 class="ct-h">4. Videoconferência</h3>
-      <p class="ct-txt">No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido na hora.</p>
+      <h3 class="ct-h">2. Confirme o pagamento</h3>
+      <p class="ct-txt">Pague via <b>Pix ou cartão</b> com aprovação na hora. Assim que o sistema confirmar, seu pedido entra automaticamente na fila de emissão.</p>
+      <h3 class="ct-h">3. Agende sua videoconferência pelo MiraChat ${chat}</h3>
+      <p class="ct-txt">Após o pagamento, chame nossa equipe no <b>MiraChat</b> (ícone dourado no canto da tela) para escolher o melhor <b>dia e horário disponível</b> na agenda oficial da certificadora.</p>
+      <h3 class="ct-h">4. Validação rápida e emissão imediata</h3>
+      <p class="ct-txt">No horário agendado, basta apresentar um <b>documento oficial com foto</b> na videochamada. A validação leva poucos minutos e seu Certificado e-CNPJ A1 é <b>emitido na hora</b>.</p>
       <div class="ct-erro" id="ct-erro" hidden></div>
       ${C.semPlano ? `<a class="ct-pagar" href="/assinar" style="text-align:center;text-decoration:none">Assinar um plano</a>` : ""}<button class="ct-pagar" id="ct-pagar" type="button"${C.semPlano ? " hidden" : ""}>${C.preco ? "Ir para o pagamento · " + real(C.preco) : "Pedir meu certificado grátis"}</button>
     </section>
