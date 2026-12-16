@@ -2259,6 +2259,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fim-card{max-width:420px;width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fimEntra .35s ease}
 .fim-card.ok{border-color:var(--good)}.fim-card h3{margin:6px 0 8px;font-size:22px}.fim-card.ok h3{color:var(--good)}
 .fim-card p{margin:0 0 8px;color:var(--muted);font-size:14.5px}.fim-card p b{color:var(--ink)}.fim-card .fim-q{color:var(--ink);font-weight:600}.fim-card .fim-d{font-size:13px}
+.fim-som{margin:2px 0 6px;font:600 12.5px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.fim-som:hover{color:var(--ink)}
 .fim-em{font-size:54px;line-height:1}.fim-card{position:relative}.fim-x{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--muted);font:400 22px/1 var(--font);cursor:pointer}.fim-x:hover{color:var(--ink);background:var(--surf2)}.fim-bar{margin:16px auto 0;height:4px;width:70%;border-radius:99px;background:var(--line);overflow:hidden}.fim-bar i{display:block;height:100%;background:#D4AF37;border-radius:99px;animation:fimTempo 15s linear forwards}@keyframes fimTempo{from{width:100%}to{width:0}}.fim-ok{margin-top:10px;border:0;border-radius:12px;padding:11px 26px;font:800 15px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 @keyframes fimEntra{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .confete{position:fixed;inset:0;z-index:95;pointer-events:none}
@@ -3626,14 +3627,36 @@ function fimDisputa(LIC) {  // MiraRobô: cartão de parabéns (com confetes) ou
       <p>${ganhou ? "Seu lance vencedor" : "Lance vencedor"}: <b>${brl4(venc)}</b></p>
       ${pct != null && pct > 0 ? `<p class="fim-d">O lance vencedor ficou <b>${pct}% abaixo</b> do valor estimado.</p>` : ""}
       <p class="fim-d">${ganhou ? "Agora é com o órgão: acompanhe a análise da proposta e dos documentos." : "Bora para a próxima! 💪"}</p>
+      ${ganhou ? `<button type="button" class="fim-som">${somLigado() ? "🔇 Desligar a música" : "🔊 Ligar a música"}</button>` : ""}
       <div class="fim-bar"><i></i></div></div>`;
     document.body.append(cx);
     const fechar = () => cx.remove();
     const tempo = setTimeout(fechar, 15000);  // fecha sozinha em 15 segundos (a barrinha mostra o tempo)
-    cx.addEventListener("click", (e) => { if (e.target === cx || e.target.closest(".fim-x")) { clearTimeout(tempo); fechar(); } });
-    if (ganhou) confetes();
+    cx.addEventListener("click", (e) => {
+      const s = e.target.closest(".fim-som");
+      if (s) { const on = !somLigado(); try { localStorage.setItem("nm-som", on ? "1" : "0"); } catch (er) {} s.textContent = on ? "🔇 Desligar a música" : "🔊 Ligar a música"; if (on) fanfarra(); return; }
+      if (e.target === cx || e.target.closest(".fim-x")) { clearTimeout(tempo); fechar(); }
+    });
+    if (ganhou) { confetes(); if (somLigado()) fanfarra(); }
     return;  // um cartão por vez
   }
+}
+function somLigado() { try { return localStorage.getItem("nm-som") !== "0"; } catch (e) { return true; } }
+function fanfarra() {  // musiquinha de vitória (~2 s), feita pelo navegador: sem arquivo e sem música de ninguém
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const ac = new A(), t0 = ac.currentTime + 0.05, geral = ac.createGain(); geral.gain.value = 0.18; geral.connect(ac.destination);
+    // sol-dó-mi-sol ... mi-sol (acorde final)
+    const notas = [[392, 0, .14], [523.25, .15, .14], [659.25, .30, .14], [783.99, .45, .32], [659.25, .80, .14], [783.99, .95, .9], [1046.5, .95, .9]];
+    for (const [f, ini, dur] of notas) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(geral);
+      g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(1, t0 + ini + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t0 + ini + dur);
+      o.start(t0 + ini); o.stop(t0 + ini + dur + 0.05);
+    }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    setTimeout(() => ac.close().catch(() => {}), 2500);
+  } catch (e) {}
 }
 function confetes() {
   const c = document.createElement("canvas"); c.className = "confete"; document.body.append(c);
