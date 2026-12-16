@@ -4041,8 +4041,8 @@ function paginaCertificado() {
   <p class="g-nota" style="margin:6px 0 0">O certificado da sua empresa, válido por <b>1 ano</b>. Indispensável para <b>emitir nota fiscal</b> e para <b>assinar propostas e documentos</b> da licitação com validade jurídica. Emissão por <b>videoconferência</b>, sem sair de casa.</p></div>
   <div class="ct-grade">
     <section class="ct-cx">
-      <div class="ct-preco"><span>${C.dona ? "Você é a CEO: esta é a página que os clientes veem" : C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${C.dona ? real(C.avulso) + " <small>avulso</small>" : real(C.preco)}</b>
-        ${C.eAvulso || C.dona ? `<small class="ct-up">Assinante NaMiraPregão paga a partir de <b>R$&nbsp;94,90</b>, e no Black anual sai <b>grátis</b>. <a href="/minha-conta">Ver os planos</a></small>` : !C.preco ? `<small class="ct-up">Incluso no Black anual (1 por ano de assinatura).</small>` : ""}</div>
+      <div class="ct-preco"><span>${C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${real(C.preco)}</b>
+        ${C.eAvulso ? `<small class="ct-up">Assinante NaMiraPregão paga a partir de <b>R$&nbsp;94,90</b>, e no Black anual sai <b>grátis</b>. <a href="/minha-conta">Ver os planos</a></small>` : !C.preco ? `<small class="ct-up">Incluso no Black anual (1 por ano de assinatura).</small>` : ""}</div>
       <h3 class="ct-h">1. Dados da empresa</h3>
       <form id="ct-f" class="ct-f" autocomplete="on">
         <label>Razão social<input name="razao" required value="${esc(C.razao)}"></label>
@@ -4061,18 +4061,19 @@ function paginaCertificado() {
       <h3 class="ct-h">4. Videoconferência</h3>
       <p class="ct-txt">No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido na hora.</p>
       <div class="ct-erro" id="ct-erro" hidden></div>
-      <button class="ct-pagar" id="ct-pagar" type="button"${C.dona ? " disabled" : ""}>${C.dona ? "Prévia: o pagamento fica para os clientes" : C.preco ? "Ir para o pagamento · " + real(C.preco) : "Pedir meu certificado grátis"}</button>
+      <button class="ct-pagar" id="ct-pagar" type="button">${C.preco ? "Ir para o pagamento · " + real(C.preco) : "Pedir meu certificado grátis"}</button>
     </section>
   </div>`;
   const erro = alvo.querySelector("#ct-erro");
   alvo.querySelector("#ct-pagar").addEventListener("click", async (ev) => {
     const f = alvo.querySelector("#ct-f"), bt = ev.currentTarget;
-    erro.hidden = true;
+    erro.hidden = true; erro.style.color = "";
     if (!f.reportValidity()) return;
     bt.disabled = true; const txt = bt.textContent; bt.textContent = "Abrindo o pagamento…";
     try {
       const r = await fetch("/certificado", {method: "POST", headers: {"X-NM-Cert": "1", "Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams(new FormData(f))}).then((x) => x.json());
       if (r.link) { location.href = r.link; return; }
+      if (r.previa) { erro.textContent = r.previa; erro.style.color = "var(--muted)"; erro.hidden = false; bt.disabled = false; bt.textContent = txt; return; }
       if (r.ok) { alvo.querySelector(".ct-grade").innerHTML = `<section class="ct-cx ct-ok">✅ ${esc(r.ok)}</section>`; return; }
       erro.textContent = r.erro || "Não deu certo. Tente de novo."; erro.hidden = false;
     } catch (e) { erro.textContent = "Sem conexão. Tente de novo em instantes."; erro.hidden = false; }
@@ -6898,6 +6899,14 @@ def _tratar_contas(handler):
     if caminho == "/certificado":
         if c.get("dona") and handler.command == "GET":
             return False
+        if c.get("dona") and handler.headers.get("X-NM-Cert"):  # a dona testa o botão: nada é cobrado
+            corpo = json.dumps({"previa": "Teste da CEO: aqui o cliente vai para a página de pagamento do Asaas (Pix, boleto ou cartão). Nenhuma cobrança foi criada."}, ensure_ascii=False).encode()
+            handler.send_response(200)
+            handler.send_header("Content-Type", "application/json; charset=utf-8")
+            handler.send_header("Content-Length", str(len(corpo)))
+            handler.end_headers()
+            handler.wfile.write(corpo)
+            return True
         if c.get("dona"):
             _html(handler, pagina_certificado(c, dona=True))
             return True
@@ -7553,12 +7562,15 @@ class Handler(BaseHTTPRequestHandler):
                     pagina = pagina.replace("</head>", "<script>window.NM_CNPJ=" + json.dumps(_cnpj_conta(c)) + "</script></head>", 1)
                 if u.path == "/certificado":  # Certificado digital: preço da conta e dados já conhecidos
                     uc = c if c.get("dona") else (conta_buscar(c.get("email"), fresco=True) or c)
+                    if c.get("dona"):  # a dona vê igual ao assinante do plano que está vendo (Black, ou Silver/Premium em "ver como")
+                        vc = _ver_como(self)
+                        uc = dict(uc, dona=False, status="ativo", plano={"std": "std-mensal", "gold": "mensal"}.get(vc, "blk-mensal"))
                     pr = _cert_preco(uc)
-                    cd = {"dona": bool(c.get("dona")), "preco": pr, "avulso": CERT_PRECOS["avulso"], "eAvulso": pr == CERT_PRECOS["avulso"] and not c.get("dona"),
+                    cd = {"preco": pr, "avulso": CERT_PRECOS["avulso"], "eAvulso": pr == CERT_PRECOS["avulso"],
                           "plano": "" if pr == CERT_PRECOS["avulso"] else _plano_txt(uc),
                           "precos": [["Black anual", CERT_PRECOS["blk-anual"]], ["Black mensal", CERT_PRECOS["blk"]], ["Premium", CERT_PRECOS["gold"]], ["Silver", CERT_PRECOS["std"]]],
                           "razao": uc.get("empresa") or "", "cnpj": _cnpj_fmt(uc.get("cnpj")) if len(_so_numeros(uc.get("cnpj"))) == 14 else "",
-                          "resp": "" if c.get("dona") else (uc.get("nome") or ""), "email": "" if c.get("dona") else (uc.get("email") or "")}
+                          "resp": uc.get("nome") or "", "email": uc.get("email") or ""}
                     pagina = pagina.replace("</head>", "<script>window.NM_CERT=" + json.dumps(cd, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if u.path == "/meu-dia":  # Meu dia: quantos dias faltam do plano
                     s = _situacao(c)
