@@ -2339,7 +2339,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
 .rb-res:empty,.rb-atl:empty{display:none}.rb-abas{margin:0 0 14px}.rb-abas-m,.rb-abas-c{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 2px}.rb-abas-m button{font-size:14.5px!important;padding:10px 18px!important}.rb-abas-c{margin-top:8px;padding-left:14px;border-left:2px solid var(--line2)}.rb-abas-n{margin:10px 0 0;font-size:13.5px;color:var(--muted)}.rb-abas-n b{color:var(--ink)}.rb-abas button{position:relative;flex:none;font:700 13.5px var(--font);padding:9px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--muted);cursor:pointer;white-space:nowrap}.rb-abas button:hover{color:var(--ink)}.rb-abas button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.rb-abas button i{position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
 .rb-res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rb-res span{font:700 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf2);color:var(--muted)}.rb-res span b{color:var(--ink)}.rb-res .at{background:rgba(239,68,68,.12);color:var(--bad)}.rb-res .at b{color:var(--bad)}.rb-res .g{background:rgba(16,185,129,.12);color:var(--good)}.rb-res .g b{color:var(--good)}
-.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.ct-cx{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px;min-width:0}.ct-h{margin:4px 0 0;font-size:15px}.ct-preco{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08)}.ct-preco span{font-size:13px;font-weight:700;color:var(--muted)}.ct-preco>b{font-size:30px;color:#D4AF37;line-height:1.1}.ct-preco>b small{font-size:14px;color:var(--muted)}.ct-up{font-size:13px;color:var(--muted)}.ct-tab{display:grid;gap:2px;font-size:14px}.ct-tab>b{font-size:13px;color:var(--muted);margin-bottom:4px}.ct-tab>a{font-size:13px;color:#D4AF37;margin-top:6px}.ct-lin{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;border-top:1px solid var(--line)}.ct-lin b{color:#D4AF37}.ct-lin.meu{background:rgba(212,175,55,.12);border-color:transparent;font-weight:700}.ct-lin i{font-style:normal;font-size:11px;font-weight:800;color:#0B0E11;background:#D4AF37;border-radius:20px;padding:2px 8px;margin-left:6px}.ct-up b{color:var(--ink)}.ct-up a{color:#D4AF37}.ct-f{display:grid;gap:10px}.ct-f label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}.ct-f input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--field,transparent);color:var(--ink);font:inherit;font-size:15px;font-weight:400}.ct-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ct-nota{margin:0;font-size:12.5px;color:var(--muted)}.ct-txt{margin:-4px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}.ct-txt b{color:var(--ink)}.ct-erro{color:var(--bad,#f87171);font-size:14px;font-weight:700}.ct-pagar{padding:15px;border-radius:12px;border:0;background:#D4AF37;color:#0B0E11;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.ct-pagar:disabled{opacity:.55;cursor:default}.ct-ok{font-size:16px;font-weight:700}
+.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.ct-cx [hidden]{display:none!important}.ct-cx{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px;min-width:0}.ct-h{margin:4px 0 0;font-size:15px}.ct-preco{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08)}.ct-preco span{font-size:13px;font-weight:700;color:var(--muted)}.ct-preco>b{font-size:30px;color:#D4AF37;line-height:1.1}.ct-preco>b small{font-size:14px;color:var(--muted)}.ct-up{font-size:13px;color:var(--muted)}.ct-tab{display:grid;gap:2px;font-size:14px}.ct-tab>b{font-size:13px;color:var(--muted);margin-bottom:4px}.ct-tab>a{font-size:13px;color:#D4AF37;margin-top:6px}.ct-lin{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;border-top:1px solid var(--line)}.ct-lin b{color:#D4AF37}.ct-lin.meu{background:rgba(212,175,55,.12);border-color:transparent;font-weight:700}.ct-lin i{font-style:normal;font-size:11px;font-weight:800;color:#0B0E11;background:#D4AF37;border-radius:20px;padding:2px 8px;margin-left:6px}.ct-up b{color:var(--ink)}.ct-up a{color:#D4AF37}.ct-f{display:grid;gap:10px}.ct-f label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}.ct-f input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--field,transparent);color:var(--ink);font:inherit;font-size:15px;font-weight:400}.ct-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ct-nota{margin:0;font-size:12.5px;color:var(--muted)}.ct-txt{margin:-4px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}.ct-txt b{color:var(--ink)}.ct-erro{color:var(--bad,#f87171);font-size:14px;font-weight:700}.ct-pagar{padding:15px;border-radius:12px;border:0;background:#D4AF37;color:#0B0E11;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.ct-pagar:disabled{opacity:.55;cursor:default}.ct-ok{font-size:16px;font-weight:700}
 .md-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.md-card{display:grid;gap:2px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);text-decoration:none}.md-card span{font-size:12.5px;font-weight:700;color:var(--muted)}.md-card b{font-size:26px;line-height:1.15}.md-card small{font-size:12px;color:var(--muted)}.md-card.at{border-color:rgba(239,68,68,.55)}.md-card.at b{color:var(--bad)}.md-card.g b{color:var(--good)}.md-selo{margin:4px 0 2px}.md-selo .nm-selo{margin:0;font-size:15px;padding:7px 18px 7px 7px;gap:10px}.md-selo .nm-selo i{width:30px;height:30px}.md-selo .nm-selo svg{width:18px;height:18px}.md-selo-p{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.md-selo-p .nm-selo{margin-right:6px}
 .md-aviso{background:var(--surf2);border-radius:12px;padding:10px 14px;margin:0}.md-ok{color:var(--muted);margin:0}.md-lista,.md-av{display:grid;gap:8px}.md-ev{display:flex;gap:14px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;border-left:4px solid var(--line2)}.md-ev:hover{background:var(--surf2)}.md-ev.md-andamento{border-left-color:var(--good)}.md-ev.md-salva{border-left-color:var(--warn)}.md-ev.md-encerrada{opacity:.75}
 .md-h{font:800 17px var(--font);min-width:64px;display:grid}.md-h small{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize}.md-c{display:grid;gap:2px;min-width:0}.md-c small{color:var(--muted);font-size:12.5px}.md-obj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.md-i{font-size:13px;margin-top:2px}.md-ao{color:var(--good)}
@@ -4041,13 +4041,13 @@ function paginaCertificado() {
   <p class="g-nota" style="margin:6px 0 0">O certificado da sua empresa, válido por <b>1 ano</b>. Indispensável para <b>emitir nota fiscal</b> e para <b>assinar propostas e documentos</b> da licitação com validade jurídica. Emissão por <b>videoconferência</b>, sem sair de casa.</p></div>
   <div class="ct-grade">
     <section class="ct-cx">
-      <div class="ct-preco"><span>${C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${real(C.preco)}</b>
-        ${C.eAvulso ? `<small class="ct-up">Assinante NaMiraPregão paga a partir de <b>R$&nbsp;94,90</b>, e no Black anual sai <b>grátis</b>. <a href="/minha-conta">Ver os planos</a></small>` : !C.preco ? `<small class="ct-up">Incluso no Black anual (1 por ano de assinatura).</small>` : ""}</div>
+      <div class="ct-preco"><span>${C.semPlano ? "Exclusivo para assinantes" : C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${C.semPlano ? "a partir de R$\u00a094,90" : real(C.preco)}</b>
+        ${C.semPlano ? `<small class="ct-up">O certificado digital é um benefício dos planos do NaMiraPregão. No <b>Black anual</b> ele sai <b>grátis</b>.</small>` : C.eAvulso ? `<small class="ct-up">Assinante NaMiraPregão paga a partir de <b>R$&nbsp;94,90</b>, e no Black anual sai <b>grátis</b>. <a href="/minha-conta">Ver os planos</a></small>` : !C.preco ? `<small class="ct-up">Incluso no Black anual (1 por ano de assinatura).</small>` : ""}</div>
       <div class="ct-tab"><b>Preço do certificado em cada plano</b>
         ${(C.precos || []).map(([n, v]) => { const meu = C.eAvulso ? n.startsWith("Sem plano") : (C.plano || "").startsWith(n.split(" ")[0]) && (n.split(" ").length < 2 || (C.plano || "").includes(n.split(" ")[1]));
           return `<div class="ct-lin${meu ? " meu" : ""}"><span>${esc(n)}${meu ? " <i>seu</i>" : ""}</span><b>${real(v)}</b></div>`; }).join("")}
-        ${C.eAvulso ? "" : `<a href="/assinar?trocar=1">Mudar de plano</a>`}</div>
-      <h3 class="ct-h">1. Dados da empresa</h3>
+        ${C.eAvulso || C.semPlano ? "" : `<a href="/assinar?trocar=1">Mudar de plano</a>`}</div>
+      <div style="display:grid;gap:12px" ${C.semPlano ? "hidden" : ""}><h3 class="ct-h">1. Dados da empresa</h3>
       <form id="ct-f" class="ct-f" autocomplete="on">
         <label>Razão social<input name="razao" required value="${esc(C.razao)}"></label>
         <label>CNPJ<input name="cnpj" inputmode="numeric" required placeholder="00.000.000/0000-00" value="${esc(C.cnpj)}"></label>
@@ -4055,9 +4055,10 @@ function paginaCertificado() {
         <div class="ct-2"><label>Celular com DDD (WhatsApp)<input name="fone" inputmode="tel" required placeholder="(61) 99999-9999"></label>
         <label>E-mail<input name="email" type="email" required value="${esc(C.email)}"></label></div>
       </form>
-      <p class="ct-nota">🔒 Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p>
+      <p class="ct-nota">🔒 Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p></div>
     </section>
     <section class="ct-cx">
+      ${C.semPlano ? `<h3 class="ct-h">1. Assine um plano</h3><p class="ct-txt">Escolha o plano que combina com você. O preço do certificado de cada plano está na tabela ao lado.</p>` : ""}
       <h3 class="ct-h">2. Faça o pagamento</h3>
       <p class="ct-txt">Pix, boleto ou cartão. Assim que o pagamento é confirmado, o seu pedido chega para nós.</p>
       <h3 class="ct-h">3. Agende pelo MiraChat ${chat}</h3>
@@ -4065,7 +4066,7 @@ function paginaCertificado() {
       <h3 class="ct-h">4. Videoconferência</h3>
       <p class="ct-txt">No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido na hora.</p>
       <div class="ct-erro" id="ct-erro" hidden></div>
-      <button class="ct-pagar" id="ct-pagar" type="button">${C.preco ? "Ir para o pagamento · " + real(C.preco) : "Pedir meu certificado grátis"}</button>
+      ${C.semPlano ? `<a class="ct-pagar" href="/assinar" style="text-align:center;text-decoration:none">Assinar um plano</a>` : ""}<button class="ct-pagar" id="ct-pagar" type="button"${C.semPlano ? " hidden" : ""}>${C.preco ? "Ir para o pagamento · " + real(C.preco) : "Pedir meu certificado grátis"}</button>
     </section>
   </div>`;
   const erro = alvo.querySelector("#ct-erro");
@@ -5575,6 +5576,10 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
     if dona:
         return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
                                + "<a class='bt2 sec' href='/minha-conta'>Voltar</a>", 480)
+    if preco is None:
+        return _pagina_simples("Certificado digital", topo + tabela
+                               + '<div class="erro">O certificado digital é <b>exclusivo para assinantes</b>. Assine um plano para pedir o seu.</div>'
+                               + "<a class='bt2' href='/assinar'>Ver os planos</a><a class='bt2 sec' href='/minha-conta'>Voltar</a>", 480)
     form = f"""<div class="cert-preco">{'Preço avulso (sem plano)' if preco == CERT_PRECOS["avulso"] else 'No seu plano'}: <b>{'Grátis' if not preco else 'R$&nbsp;' + f'{preco:.2f}'.replace('.', ',')}</b>{'<br><small>Incluso no Black anual (1 por ano de assinatura).</small>' if not preco else ''}</div>
 {passos}{f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form class="cert" method="post" action="/certificado">
@@ -6068,7 +6073,8 @@ def _asaas_registrar(txt):
 
 # ===== Certificado digital e-CNPJ A1 (vale 1 ano): o assinante compra pelo site; a emissão é feita pela certificadora parceira
 _cert_avisados = set()  # o Asaas manda CONFIRMED e RECEIVED: avisa uma vez só
-CERT_PRECOS = {"std": 154.90, "gold": 104.90, "blk": 94.90, "blk-anual": 0.0, "avulso": 179.90}  # já cobrem a taxa do cartão + antecipação
+CERT_PRECOS = {"std": 154.90, "gold": 104.90, "blk": 94.90, "blk-anual": 0.0, "avulso": 179.90}
+CERT_AVULSO = False  # venda para quem não tem plano: desligada (o certificado é exclusivo dos assinantes). True liga o preço avulso.  # já cobrem a taxa do cartão + antecipação
 CERT_HORAS = ["18:30", "18:40", "18:50", "19:00", "19:10", "19:20", "19:30", "19:40"]  # atendimento da certificadora: 18:30 às 19:40
 _DIAS_SEM = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
@@ -6109,9 +6115,9 @@ def _cert_quando(dd):
 
 
 def _cert_preco(u):
-    """Preço do certificado para o plano da conta; sem assinatura em dia (teste, bloqueado, cancelado): preço avulso."""
+    """Preço do certificado para o plano da conta; sem assinatura em dia (teste, bloqueado, cancelado): None (ou o preço avulso, se ligado)."""
     if not u or u.get("status") not in ("ativo", "atrasado") or not u.get("plano"):
-        return CERT_PRECOS["avulso"]
+        return CERT_PRECOS["avulso"] if CERT_AVULSO else None
     pl = str(u.get("plano") or "")
     if pl == "blk-anual":
         return CERT_PRECOS["blk-anual"]
@@ -6143,6 +6149,8 @@ def _cert_texto(dd):
 def cert_comprar(u, d):
     """Cria a cobrança avulsa do certificado no Asaas e devolve o link para pagar (ou "" quando é grátis no Black anual)."""
     preco = _cert_preco(u)
+    if preco is None:
+        raise ValueError("O certificado digital é exclusivo para assinantes do NaMiraPregão. Assine um plano para pedir o seu.")
     dd = _cert_dados(d, u)
     if not preco:  # Black anual: grátis, avisa a dona direto
         _em_fundo(email_cert_dona, u, dd, 0.0)
@@ -7570,9 +7578,9 @@ class Handler(BaseHTTPRequestHandler):
                         vc = _ver_como(self)
                         uc = dict(uc, dona=False, status="ativo", plano={"std": "std-mensal", "gold": "mensal"}.get(vc, "blk-mensal"))
                     pr = _cert_preco(uc)
-                    cd = {"preco": pr, "avulso": CERT_PRECOS["avulso"], "eAvulso": pr == CERT_PRECOS["avulso"],
-                          "plano": "" if pr == CERT_PRECOS["avulso"] else _plano_txt(uc),
-                          "precos": [["Black anual", CERT_PRECOS["blk-anual"]], ["Black mensal", CERT_PRECOS["blk"]], ["Premium", CERT_PRECOS["gold"]], ["Silver", CERT_PRECOS["std"]], ["Sem plano (avulso)", CERT_PRECOS["avulso"]]],
+                    cd = {"preco": pr, "semPlano": pr is None, "avulso": CERT_PRECOS["avulso"], "eAvulso": CERT_AVULSO and pr == CERT_PRECOS["avulso"],
+                          "plano": "" if pr is None or (CERT_AVULSO and pr == CERT_PRECOS["avulso"]) else _plano_txt(uc),
+                          "precos": [["Black anual", CERT_PRECOS["blk-anual"]], ["Black mensal", CERT_PRECOS["blk"]], ["Premium", CERT_PRECOS["gold"]], ["Silver", CERT_PRECOS["std"]]] + ([["Sem plano (avulso)", CERT_PRECOS["avulso"]]] if CERT_AVULSO else []),
                           "razao": uc.get("empresa") or "", "cnpj": _cnpj_fmt(uc.get("cnpj")) if len(_so_numeros(uc.get("cnpj"))) == 14 else "",
                           "resp": uc.get("nome") or "", "email": uc.get("email") or ""}
                     pagina = pagina.replace("</head>", "<script>window.NM_CERT=" + json.dumps(cd, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
