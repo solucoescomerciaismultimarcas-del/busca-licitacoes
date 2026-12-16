@@ -2360,7 +2360,7 @@ section.secao.rb-at{outline:2px solid rgba(239,68,68,.55);outline-offset:-2px}se
 .spin{width:20px;height:20px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:g .8s linear infinite;flex:none}
 @keyframes g{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
-footer{font-size:12px;color:var(--dim)}
+footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="light"]) footer{color:#1E232B;font-weight:500}
 
 @media (max-width:900px){
   .grade{grid-template-columns:1fr}
@@ -4033,7 +4033,6 @@ function iniciarPagina(id, titulo) {
 }
 function paginaCertificado() {
   const {alvo, icone} = iniciarPagina("aba-cert", "Certificado Digital e-CNPJ A1");
-  const rodape = document.querySelector("footer"); if (rodape) rodape.style.display = "none";  // a nota do PNCP não tem a ver com o certificado
   const C = window.NM_CERT || {preco: 179.9, avulso: 179.9, eAvulso: true};
   const real = (v) => v ? "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2}) : "Grátis";
   const chat = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg>`;
