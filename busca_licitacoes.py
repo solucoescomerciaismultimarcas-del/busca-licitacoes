@@ -4043,7 +4043,7 @@ function paginaCertificado() {
     <section class="ct-cx">
       <div class="ct-preco"><span>${C.semPlano ? "Exclusivo para assinantes" : C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${C.semPlano ? "a partir de R$\u00a094,90" : real(C.preco)}</b>
         ${C.semPlano ? `<small class="ct-up">O certificado digital é um benefício dos planos do NaMiraPregão. No <b>Black anual</b> ele sai <b>grátis</b>.</small>` : C.eAvulso ? `<small class="ct-up">Assinante NaMiraPregão paga a partir de <b>R$&nbsp;94,90</b>, e no Black anual sai <b>grátis</b>. <a href="/minha-conta">Ver os planos</a></small>` : !C.preco ? `<small class="ct-up">Incluso no Black anual (1 por ano de assinatura).</small>` : ""}</div>
-      <div class="ct-tab"><b>Preço do certificado em cada plano</b>
+      <div class="ct-tab"${C.semPlano ? "" : " hidden"}><b>Preço do certificado em cada plano</b>
         ${(C.precos || []).map(([n, v]) => { const meu = C.eAvulso ? n.startsWith("Sem plano") : (C.plano || "").startsWith(n.split(" ")[0]) && (n.split(" ").length < 2 || (C.plano || "").includes(n.split(" ")[1]));
           return `<div class="ct-lin${meu ? " meu" : ""}"><span>${esc(n)}${meu ? " <i>seu</i>" : ""}</span><b>${real(v)}</b></div>`; }).join("")}
         ${C.eAvulso || C.semPlano ? "" : `<a href="/assinar?trocar=1">Mudar de plano</a>`}</div>
