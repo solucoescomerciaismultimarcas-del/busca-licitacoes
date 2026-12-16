@@ -297,12 +297,17 @@ window.addEventListener("message", (e) => {
         ativa = el.getAttribute("aria-selected") === "true" || /(^|[\s-])(active|selected|ativo|p-highlight|p-tab-active)(\s|$)/i.test(String(el.className || ""));
       if (!ativa) return;
       const t = document.body.innerText || "", lista = [];
-      const re = /(PREG[ÃA]O ELETR[ÔO]NICO|DISPENSA ELETR[ÔO]NICA)\s*N[º°o.]*\s*(\d{1,5})\s*\/\s*(\d{4})[^\n]*\n\s*(\d{6})\s*-\s*([^\n]+)/gi;
+      // cada compra da lista: "DISPENSA ELETRÔNICA N° 115/2027  ME/EPP" e, nas linhas seguintes, "200604 - ÓRGÃO" e a situação ("COMPRA ENCERRADA")
+      const re = /(PREG[ÃA]O ELETR[ÔO]NICO|DISPENSA ELETR[ÔO]NICA)\s*N[º°o.]*\s*(\d{1,5})\s*\/\s*(\d{4})/gi, achados = [];
       let m;
-      while ((m = re.exec(t))) {
+      while ((m = re.exec(t))) achados.push(m);
+      achados.forEach((m, k) => {
+        const bloco = t.slice(m.index, k + 1 < achados.length ? achados[k + 1].index : m.index + 600), u = bloco.match(/\n\s*(\d{6})\s*-\s*([^\n]+)/);
+        if (!u) return;
         const mod = /preg/i.test(m[1]) ? 5 : 6;
-        lista.push({ compra: m[4] + String(mod).padStart(2, "0") + m[2].padStart(5, "0") + m[3], modalidade: mod, numero: +m[2], ano: +m[3], numeroUasg: m[4], nomeUasg: m[5].trim() });
-      }
+        lista.push({ compra: u[1] + String(mod).padStart(2, "0") + m[2].padStart(5, "0") + m[3], modalidade: mod, numero: +m[2], ano: +m[3], numeroUasg: u[1], nomeUasg: u[2].trim(),
+          encerrada: /compra encerrada|encerrad[ao]|finalizad[ao]|homologad[ao]|revogad[ao]|anulad[ao]|desert[ao]|fracassad[ao]/i.test(bloco) });
+      });
       const k = JSON.stringify(lista);
       if (!lista.length || k === ult) return;
       ult = k;

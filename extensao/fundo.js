@@ -63,7 +63,8 @@ chrome.runtime.onMessage.addListener((m, quem, responder) => {
       for (const p of m.dados) {
         if (!p || !/^\d{17}$/.test(String(p.compra))) continue;
         const c = compras[p.compra] || (compras[p.compra] = { id: p.compra, msgs: {}, novas: 0, criada: Date.now() });
-        c.minhaPart = Date.now(); c.visto = Date.now();
+        c.minhaPart = Date.now(); if (!c.visto) c.visto = Date.now();
+        if (p.encerrada) c.encerradaGov = true;
         if (!c.info) c.info = { modalidade: p.modalidade, numero: p.numero, ano: p.ano, numeroUasg: p.numeroUasg, nomeUasg: p.nomeUasg };
         else if (!c.info.nomeUasg) c.info.nomeUasg = p.nomeUasg;
       }

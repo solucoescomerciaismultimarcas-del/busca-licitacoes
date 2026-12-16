@@ -2344,7 +2344,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .md-a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surf2);color:var(--ink);text-decoration:none;font-size:14px}.md-a>span:last-child{color:var(--muted)}.md-at{color:var(--ink)}.md-a:hover span{color:var(--accent)}.md-a-conv{background:rgba(245,158,11,.12)}.md-a-robo{background:rgba(239,68,68,.12)}
 .pt-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pt-barra .rb-abas{margin:0}.pt-f{display:flex;gap:6px;flex-wrap:wrap}.pt-f small{opacity:.7;margin-left:2px}#pt-per{font:600 13.5px var(--font);padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink)}
 .pt-tab{overflow-x:auto}.pt-tab table{width:100%;border-collapse:collapse;font-size:14px}.pt-tab th{text-align:left;font-size:12px;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}.pt-tab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}.pt-tab tr:last-child td{border-bottom:0}.pt-tab td small{display:block;color:var(--muted);font-size:12.5px}.pt-d{white-space:nowrap}
-.pt-it{display:grid;gap:3px}.pt-it span{font-size:13px;white-space:nowrap}.pt-it i{font-style:normal;color:var(--muted)}.pt-it .g{color:var(--good);font-weight:700}.pt-r{font:700 13px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;background:var(--surf2);color:var(--muted)}.pt-r.g{background:rgba(16,185,129,.14);color:var(--good)}.pt-r.cv{background:rgba(245,158,11,.14);color:var(--warn)}.pt-r.and{background:rgba(59,130,246,.14);color:var(--accent)}.pt-v{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:260px}.pt-obj{margin-top:2px}
+.pt-it{display:grid;gap:3px}.pt-it span{font-size:13px;white-space:nowrap}.pt-it i{font-style:normal;color:var(--muted)}.pt-it .g{color:var(--good);font-weight:700}.pt-r{font:700 13px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;background:var(--surf2);color:var(--muted)}.pt-r.g{background:rgba(16,185,129,.14);color:var(--good)}.pt-r.cv{background:rgba(245,158,11,.14);color:var(--warn)}.pt-r.and{background:rgba(59,130,246,.14);color:var(--accent)}.pt-v{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:260px}.pt-obj{margin-top:2px}.pt-gov{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surf2);color:var(--muted);white-space:nowrap}.pt-semcnpj{background:rgba(245,158,11,.12);border-radius:12px;padding:10px 14px;margin:0}
 .rb-atl{display:grid;gap:6px;margin:0 0 12px}.rb-atl a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf2)}.rb-atl a:hover{border-color:var(--accent)}.rb-atl a i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--good)}.rb-atl a.at i{background:var(--bad)}.rb-atl a.rb i{background:var(--warn)}.rb-atl a small{margin-left:auto;color:var(--muted);font-weight:600;white-space:nowrap}.rb-atl a.at small{color:var(--bad)}
 section.secao.rb-at{outline:2px solid rgba(239,68,68,.55);outline-offset:-2px}section.secao[id^="rb-d-"]{scroll-margin-top:16px}.rb-alerta{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(239,68,68,.1);color:var(--bad)}
 .rb-tab tr.st-stop td:first-child,.rb-tab tr.st-perde td:first-child{box-shadow:inset 4px 0 var(--bad)}.rb-tab tr.st-robo td:first-child{box-shadow:inset 4px 0 var(--warn)}.rb-tab tr.st-ok td:first-child{box-shadow:inset 4px 0 var(--good)}.rb-tab tr.st-stop,.rb-tab tr.st-perde{background:rgba(239,68,68,.06)}
@@ -3994,9 +3994,9 @@ function comprasLidas(r) {  // as licitações que a extensão acompanhou, com o
     const meusItens = itens.filter((x) => x.participo).length ? itens.filter((x) => x.participo) : itens.filter((x) => x.d);
     const comD = meusItens.filter((x) => x.d), fins = comD.map((x) => x.fim).filter(Boolean);
     // sem leitura da disputa (você não abriu a sala): pela data, já passou? conta como encerrada, com o resultado oficial do PNCP
-    const semDados = !comD.length && (fimP ? fimP < agora - 6 * 3600e3 : (c.visto || agora) < agora - 2 * 86400000);
+    const semDados = !comD.length && (!!c.encerradaGov || (fimP ? fimP < agora - 6 * 3600e3 : (c.visto || agora) < agora - 2 * 86400000));
     const st = comD.some((x) => !x.acabou) ? "andamento" : comD.length || semDados ? "encerrada" : "aguardando";
-    const quando = fins.length ? Math.max(...fins) : fimP || c.visto || 0;
+    const quando = fins.length ? Math.max(...fins) : fimP || (c.encerradaGov ? 0 : c.visto || 0);
     return {id: cid, chave: String(i.chaveCompraPncp || ""), titulo, orgao: cab.uasg || (i.nomeUasg ? i.nomeUasg : "UASG " + (i.numeroUasg || cid.slice(0, 6))),
       objeto: i.objeto || i.objetoCompra || "", participa, itens: meusItens.length ? meusItens : semDados ? itens : meusItens, semDados, st, quando, fimP, msgs, visto: c.visto || 0};
   });
@@ -4102,7 +4102,7 @@ async function paginaParticipacoes() {
   const {alvo, icone} = iniciarPagina("aba-part", "Minhas participações");
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Minhas participações</h2>
-    <p class="g-nota" style="margin:6px 0 0">Todas as disputas em que você participou, com o resultado de cada uma. Contam as licitações que a extensão acompanhou no Compras.gov.br.</p></div>`;
+    <p class="g-nota" style="margin:6px 0 0">Todas as disputas em que você participou, com o resultado de cada uma. Para trazer as antigas, abra no Compras.gov.br a aba <b>Minhas participações</b> (escolha <b>Finalizadas</b>) com a extensão ligada. As vitórias também vêm do resultado oficial, pelo CNPJ da sua conta.</p></div>`;
   const r = await pedirExtensao({pedido: "dados"});
   if (!r) {
     alvo.innerHTML = topo + (NO_CELULAR ? avisoCelular("Minhas participações") : `<section class="secao"><h3>Instale a extensão do NaMiraPregão</h3><p class="txt">O histórico das suas disputas é guardado pela extensão no seu Chrome. Instale e abra esta página de novo. <a href="/tutorial">Como instalar →</a></p></section>`);
@@ -4110,11 +4110,37 @@ async function paginaParticipacoes() {
   }
   let filtro = "todas", periodo = "tudo";
   try { periodo = localStorage.getItem("part-per") || "tudo"; } catch (e) {}
-  const TODAS = comprasLidas(r).filter((l) => l.participa && l.st !== "aguardando").sort((a, b) => b.quando - a.quando);
+  const TODAS = comprasLidas(r).filter((l) => l.participa && l.st !== "aguardando");
+  const ordenar = () => TODAS.sort((a, b) => (b.quando || 0) - (a.quando || 0));
+  ordenar();
+  let VIT = null;  // vitórias registradas no governo (pelo CNPJ da conta)
+  fetch("/api/minhas-vitorias", {credentials: "same-origin"}).then((x) => x.ok ? x.json() : null).then((d) => {
+    VIT = d || {erro: 1};
+    const por = {};
+    for (const w of (d && d.itens) || []) (por[w.compra] = por[w.compra] || []).push(w);
+    for (const [cid, ws] of Object.entries(por)) {
+      let l = TODAS.find((x) => x.id === cid);
+      if (!l) {  // ganhou, mas a extensão não viu: entra do mesmo jeito
+        l = {id: cid, chave: "", titulo: /^\d{17}$/.test(cid) ? `${MOD_CN[+cid.slice(6, 8)] || "Compra"} ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid,
+          orgao: "UASG " + cid.slice(0, 6), objeto: "", participa: true, itens: [], semDados: true, st: "encerrada", quando: 0, msgs: [], doGoverno: true};
+        TODAS.push(l);
+        fetch("/api/uasg?c=" + cid.slice(0, 6)).then((x) => x.json()).then((u) => { if (u && u.nome) { l.orgao += " - " + u.nome; desenhar(); } }).catch(() => {});
+      }
+      for (const w of ws) {
+        let x = l.itens.find((i) => i.n === w.item);
+        if (!x) { x = {n: w.item, desc: "", participo: true, d: null, acabou: true, pos: 1, conv: false}; l.itens.push(x); }
+        Object.assign(x, {ganhou: true, oficial: true, acabou: true, valor: w.valor});
+      }
+      l.st = l.st === "andamento" ? l.st : "encerrada";
+      if (!l.quando && ws[0].data) { l.quando = new Date(ws[0].data + "T12:00:00").getTime(); l.semHora = true; }
+    }
+    ordenar(); desenhar();
+  }).catch(() => { VIT = {erro: 1}; });
   // resultado oficial (PNCP): quem venceu cada item; se for o CNPJ da sua conta, conta como ganho
   const MEU = String(window.NM_CNPJ || ""), OF = {};
   function oficial(l) {
     const d = OF[l.id]; if (!d) return;
+    if (!l.quando) { const dt = Object.values(d).find((v) => v && v.data); if (dt) { l.quando = new Date(dt.data + "T12:00:00").getTime(); l.semHora = true; } }
     for (const x of l.itens) { const v = d[x.n]; x.venc = v || null; if (v && MEU && v.cnpj === MEU) { x.ganhou = true; x.oficial = true; } else if (v && MEU && l.semDados) x.ganhou = false; }
   }
   (async () => {
@@ -4130,6 +4156,7 @@ async function paginaParticipacoes() {
     if (l.st === "andamento") return `<span class="pt-r and">● Em andamento</span>`;
     if (g) return `<span class="pt-r g">🏆 Ganhou ${n > 1 ? g + " de " + n : ""}</span>`;
     if (cv) return `<span class="pt-r cv">📣 Convocada</span>`;
+    if (l.semDados && !l.itens.length) return `<span class="pt-r p">Encerrada</span><small class="pt-v">${VIT && !VIT.erro && !VIT.semCnpj ? "Sem vitória registrada no governo" : "Buscando o resultado…"}</small>`;
     if (l.semDados) { const v = l.itens.map((x) => x.venc).find(Boolean);
       return v ? `<span class="pt-r p">Não ganhou</span><small class="pt-v">Vencedor: ${esc(v.nome)}</small>` : `<span class="pt-r p">Encerrada</span><small class="pt-v">${OF[l.id] ? "O órgão ainda não publicou o resultado" : "Buscando o resultado…"}</small>`; }
     const best = Math.min(...l.itens.map((x) => +x.pos || 99));
@@ -4152,10 +4179,11 @@ async function paginaParticipacoes() {
       </div>
       <div class="pt-barra"><div class="rb-abas pt-f">${bt("todas", "Todas", P.length)}${bt("andamento", "Em andamento", P.filter((l) => l.st === "andamento").length)}${bt("ganhas", "🏆 Ganhas", certGanhos)}${bt("perdidas", "Não ganhas", enc.length - certGanhos)}</div>
         <select id="pt-per" aria-label="Período"><option value="tudo">Todo o período</option><option value="mes">Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
+      ${VIT && VIT.semCnpj ? `<p class="txt pt-semcnpj">Para ver as vitórias registradas no governo, cadastre o CNPJ da empresa em <a href="/minha-conta">Minha conta</a>.</p>` : ""}
       <section class="secao" style="padding:0">${V.length ? `<div class="pt-tab"><table><thead><tr><th>Data</th><th>Certame</th><th>Itens</th><th>Resultado</th></tr></thead><tbody>
-        ${V.map((l) => `<tr><td class="pt-d">${l.quando ? dataDe(l.quando) : "—"}<small>${l.quando ? horaDe(l.quando) : ""}</small></td>
-          <td><b>${esc(l.titulo)}</b><small>${esc(l.orgao)}</small>${l.objeto ? `<small class="pt-obj">${esc(l.objeto.length > 110 ? l.objeto.slice(0, 108) + "…" : l.objeto)}</small>` : ""}</td>
-          <td><div class="pt-it">${l.itens.map((x) => `<span title="${esc(x.desc)}" class="${x.ganhou ? "g" : x.acabou ? "p" : ""}">${x.ganhou ? "🏆" : x.conv ? "📣" : l.semDados ? "·" : x.pos ? (+x.pos <= 3 ? ["🥇", "🥈", "🥉"][x.pos - 1] : x.pos + "º") : "·"} Item ${esc(x.n)}${x.desc ? ` <i>${esc(x.desc.length > 34 ? x.desc.slice(0, 32) + "…" : x.desc)}</i>` : ""}</span>`).join("")}</div></td>
+        ${V.map((l) => `<tr><td class="pt-d">${l.quando ? dataDe(l.quando) : "—"}<small>${l.quando && !l.semHora ? horaDe(l.quando) : l.semHora ? "resultado" : ""}</small></td>
+          <td><b>${esc(l.titulo)}</b>${l.doGoverno ? ` <span class="pt-gov" title="Achada no resultado oficial pelo CNPJ da sua conta">🏛 do governo</span>` : ""}<small>${esc(l.orgao)}</small>${l.objeto ? `<small class="pt-obj">${esc(l.objeto.length > 110 ? l.objeto.slice(0, 108) + "…" : l.objeto)}</small>` : ""}</td>
+          <td><div class="pt-it">${l.itens.map((x) => `<span title="${esc(x.desc)}" class="${x.ganhou ? "g" : x.acabou ? "p" : ""}">${x.ganhou ? "🏆" : x.conv ? "📣" : l.semDados ? "·" : x.pos ? (+x.pos <= 3 ? ["🥇", "🥈", "🥉"][x.pos - 1] : x.pos + "º") : "·"} Item ${esc(x.n)}${x.valor != null ? ` <i>· ${brl4(x.valor)}/un.</i>` : ""}${x.desc ? ` <i>${esc(x.desc.length > 34 ? x.desc.slice(0, 32) + "…" : x.desc)}</i>` : ""}</span>`).join("")}</div></td>
           <td>${resultado(l)}</td></tr>`).join("")}</tbody></table></div>`
         : `<p class="txt md-ok" style="padding:16px 18px">${TODAS.length ? "Nenhuma participação com esse filtro." : "Ainda não há disputas no histórico. Quando você participar de uma disputa com a extensão ligada, ela aparece aqui."}</p>`}</section>`;
     $("#pt-per").value = periodo;
@@ -5261,6 +5289,20 @@ def _conta(handler):
     return dict(u, dona=False) if u and u.get("ativo", True) is not False else None
 
 
+def _cnpj_conta(c):
+    """CNPJ da conta logada. A dona (login antigo) não tem cadastro: usa SITE_CNPJ do Render ou a conta de assinante com o mesmo e-mail."""
+    c = c or {}
+    cn = re.sub(r"\D", "", str(c.get("cnpj") or ""))
+    if len(cn) != 14 and c.get("dona"):
+        cn = re.sub(r"\D", "", os.environ.get("SITE_CNPJ", ""))
+        if len(cn) != 14:
+            try:
+                cn = re.sub(r"\D", "", str((conta_buscar(c.get("email")) or {}).get("cnpj") or ""))
+            except Exception:
+                cn = ""
+    return cn if len(cn) == 14 else ""
+
+
 def _so_numeros(x):
     return re.sub(r"\D", "", str(x or ""))
 
@@ -5612,6 +5654,34 @@ PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "1099.00") or 1099.0) 
 PRECO_STD_ANUAL_FUNDADOR = float(os.environ.get("PRECO_STD_ANUAL_FUNDADOR", "799.00") or 799.0)  # Silver anual (fundador)
 # ===== Vencedor de cada item (resultado publicado no PNCP), mostrado nas Mensagens do Pregoeiro
 _venc_cache, _venc_lock = {}, threading.Lock()
+_vit_cache = {}
+
+
+def minhas_vitorias(cnpj):
+    """Itens que o CNPJ ganhou (resultado homologado no PNCP, Lei 14.133), nos últimos 2 anos, pelos Dados Abertos do Compras.gov.br."""
+    cnpj = re.sub(r"\D", "", str(cnpj or ""))
+    if len(cnpj) != 14:
+        return None
+    vc = _vit_cache.get(cnpj)
+    if vc and time.time() - vc[0] < 3600:
+        return vc[1]
+    hoje, res = time.time() - 3 * 3600, []
+    for k in (0, 1):
+        fim = time.strftime("%Y-%m-%d", time.gmtime(hoje - k * 365 * 86400))
+        ini = time.strftime("%Y-%m-%d", time.gmtime(hoje - (k + 1) * 365 * 86400 + 86400))
+        for pg in range(1, 6):
+            d = http_get(f"{COMPRAS_DADOS}/modulo-contratacoes/3_consultarResultadoItensContratacoes_PNCP_14133?pagina={pg}&tamanhoPagina=500"
+                         f"&niFornecedor={cnpj}&dataResultadoPncpInicial={ini}&dataResultadoPncpFinal={fim}", timeout=40) or {}
+            for x in d.get("resultado") or []:
+                if x.get("dataCancelamentoPncp") or not x.get("idCompra"):
+                    continue
+                res.append({"compra": str(x["idCompra"]), "item": str(x.get("numeroItemPncp") or ""), "valor": x.get("valorUnitarioHomologado"),
+                            "total": x.get("valorTotalHomologado"), "qtd": x.get("quantidadeHomologada"), "data": str(x.get("dataResultadoPncp") or "")[:10],
+                            "uasg": str(x.get("unidadeOrgaoCodigoUnidade") or ""), "pncp": str(x.get("idContratacaoPNCP") or "")})
+            if (d.get("paginasRestantes") or 0) <= 0:
+                break
+    _vit_cache[cnpj] = (time.time(), res)
+    return res
 
 
 _chave_por_compra = {}
@@ -5694,7 +5764,7 @@ PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", 
 VAGAS_BLACK_FUNDADOR = int(os.environ.get("VAGAS_BLACK_FUNDADOR", "20") or 20)
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/meu-dia", "/participacoes", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
-SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores", "/api/minhas-vitorias")
 
 
 def _nivel(c):
@@ -7229,6 +7299,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps(alertas_listar((_conta(self) or {}).get("email") or _email_dono()), ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": "Não consegui ler o banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/api/minhas-vitorias":
+            cn = _cnpj_conta(_conta(self))
+            if not cn:
+                return self._send(200, '{"semCnpj": true, "itens": []}', "application/json; charset=utf-8")
+            try:
+                return self._send(200, json.dumps({"itens": minhas_vitorias(cn)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as e:
+                return self._send(502, json.dumps({"erro": "O Compras.gov.br não respondeu: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/vencedores":
             q = urllib.parse.parse_qs(u.query)
             res = vencedores_pncp(q.get("k", [""])[0], q.get("itens", [""])[0].split(","), q.get("c", [""])[0])
@@ -7342,8 +7420,7 @@ class Handler(BaseHTTPRequestHandler):
                              "det": [int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao")]}
                     pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if u.path == "/participacoes":  # Minhas participações: o CNPJ da conta, para reconhecer as vitórias no resultado oficial
-                    cn = re.sub(r"\D", "", str(c.get("cnpj") or ""))
-                    pagina = pagina.replace("</head>", "<script>window.NM_CNPJ=" + json.dumps(cn if len(cn) == 14 else "") + "</script></head>", 1)
+                    pagina = pagina.replace("</head>", "<script>window.NM_CNPJ=" + json.dumps(_cnpj_conta(c)) + "</script></head>", 1)
                 if u.path == "/meu-dia":  # Meu dia: quantos dias faltam do plano
                     s = _situacao(c)
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
