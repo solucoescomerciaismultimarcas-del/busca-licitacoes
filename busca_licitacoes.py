@@ -4033,6 +4033,7 @@ function iniciarPagina(id, titulo) {
 }
 function paginaCertificado() {
   const {alvo, icone} = iniciarPagina("aba-cert", "Certificado Digital e-CNPJ A1");
+  const rodape = document.querySelector("footer"); if (rodape) rodape.style.display = "none";  // a nota do PNCP não tem a ver com o certificado
   const C = window.NM_CERT || {preco: 179.9, avulso: 179.9, eAvulso: true};
   const real = (v) => v ? "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2}) : "Grátis";
   const chat = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg>`;
