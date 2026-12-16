@@ -2344,7 +2344,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .md-a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surf2);color:var(--ink);text-decoration:none;font-size:14px}.md-a>span:last-child{color:var(--muted)}.md-at{color:var(--ink)}.md-a:hover span{color:var(--accent)}.md-a-conv{background:rgba(245,158,11,.12)}.md-a-robo{background:rgba(239,68,68,.12)}
 .pt-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pt-barra .rb-abas{margin:0}.pt-f{display:flex;gap:6px;flex-wrap:wrap}.pt-f small{opacity:.7;margin-left:2px}#pt-per{font:600 13.5px var(--font);padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink)}
 .pt-tab{overflow-x:auto}.pt-tab table{width:100%;border-collapse:collapse;font-size:14px}.pt-tab th{text-align:left;font-size:12px;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}.pt-tab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}.pt-tab tr:last-child td{border-bottom:0}.pt-tab td small{display:block;color:var(--muted);font-size:12.5px}.pt-d{white-space:nowrap}
-.pt-it{display:grid;gap:3px}.pt-it span{font-size:13px;white-space:nowrap}.pt-it i{font-style:normal;color:var(--muted)}.pt-it .g{color:var(--good);font-weight:700}.pt-r{font:700 13px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;background:var(--surf2);color:var(--muted)}.pt-r.g{background:rgba(16,185,129,.14);color:var(--good)}.pt-r.cv{background:rgba(245,158,11,.14);color:var(--warn)}.pt-r.and{background:rgba(59,130,246,.14);color:var(--accent)}
+.pt-it{display:grid;gap:3px}.pt-it span{font-size:13px;white-space:nowrap}.pt-it i{font-style:normal;color:var(--muted)}.pt-it .g{color:var(--good);font-weight:700}.pt-r{font:700 13px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;background:var(--surf2);color:var(--muted)}.pt-r.g{background:rgba(16,185,129,.14);color:var(--good)}.pt-r.cv{background:rgba(245,158,11,.14);color:var(--warn)}.pt-r.and{background:rgba(59,130,246,.14);color:var(--accent)}.pt-v{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:260px}.pt-obj{margin-top:2px}
 .rb-atl{display:grid;gap:6px;margin:0 0 12px}.rb-atl a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf2)}.rb-atl a:hover{border-color:var(--accent)}.rb-atl a i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--good)}.rb-atl a.at i{background:var(--bad)}.rb-atl a.rb i{background:var(--warn)}.rb-atl a small{margin-left:auto;color:var(--muted);font-weight:600;white-space:nowrap}.rb-atl a.at small{color:var(--bad)}
 section.secao.rb-at{outline:2px solid rgba(239,68,68,.55);outline-offset:-2px}section.secao[id^="rb-d-"]{scroll-margin-top:16px}.rb-alerta{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(239,68,68,.1);color:var(--bad)}
 .rb-tab tr.st-stop td:first-child,.rb-tab tr.st-perde td:first-child{box-shadow:inset 4px 0 var(--bad)}.rb-tab tr.st-robo td:first-child{box-shadow:inset 4px 0 var(--warn)}.rb-tab tr.st-ok td:first-child{box-shadow:inset 4px 0 var(--good)}.rb-tab tr.st-stop,.rb-tab tr.st-perde{background:rgba(239,68,68,.06)}
@@ -3993,10 +3993,12 @@ function comprasLidas(r) {  // as licitações que a extensão acompanhou, com o
     const participa = meus.length > 0 || itens.some((x) => x.participo) || !!c.minhaPart;
     const meusItens = itens.filter((x) => x.participo).length ? itens.filter((x) => x.participo) : itens.filter((x) => x.d);
     const comD = meusItens.filter((x) => x.d), fins = comD.map((x) => x.fim).filter(Boolean);
-    const st = comD.some((x) => !x.acabou) ? "andamento" : comD.length ? "encerrada" : "aguardando";
+    // sem leitura da disputa (você não abriu a sala): pela data, já passou? conta como encerrada, com o resultado oficial do PNCP
+    const semDados = !comD.length && (fimP ? fimP < agora - 6 * 3600e3 : (c.visto || agora) < agora - 2 * 86400000);
+    const st = comD.some((x) => !x.acabou) ? "andamento" : comD.length || semDados ? "encerrada" : "aguardando";
     const quando = fins.length ? Math.max(...fins) : fimP || c.visto || 0;
     return {id: cid, chave: String(i.chaveCompraPncp || ""), titulo, orgao: cab.uasg || (i.nomeUasg ? i.nomeUasg : "UASG " + (i.numeroUasg || cid.slice(0, 6))),
-      objeto: i.objeto || i.objetoCompra || "", participa, itens: meusItens, st, quando, fimP, msgs, visto: c.visto || 0};
+      objeto: i.objeto || i.objetoCompra || "", participa, itens: meusItens.length ? meusItens : semDados ? itens : meusItens, semDados, st, quando, fimP, msgs, visto: c.visto || 0};
   });
 }
 const diaDe = (t) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -4109,11 +4111,27 @@ async function paginaParticipacoes() {
   let filtro = "todas", periodo = "tudo";
   try { periodo = localStorage.getItem("part-per") || "tudo"; } catch (e) {}
   const TODAS = comprasLidas(r).filter((l) => l.participa && l.st !== "aguardando").sort((a, b) => b.quando - a.quando);
+  // resultado oficial (PNCP): quem venceu cada item; se for o CNPJ da sua conta, conta como ganho
+  const MEU = String(window.NM_CNPJ || ""), OF = {};
+  function oficial(l) {
+    const d = OF[l.id]; if (!d) return;
+    for (const x of l.itens) { const v = d[x.n]; x.venc = v || null; if (v && MEU && v.cnpj === MEU) { x.ganhou = true; x.oficial = true; } else if (v && MEU && l.semDados) x.ganhou = false; }
+  }
+  (async () => {
+    const enc = TODAS.filter((l) => l.st === "encerrada" && l.itens.length).slice(0, 40);
+    for (let k = 0; k < enc.length; k += 4) {
+      await Promise.all(enc.slice(k, k + 4).map((l) => fetch("/api/vencedores?k=" + encodeURIComponent(l.chave) + "&c=" + encodeURIComponent(l.id) + "&itens=" + l.itens.map((x) => x.n).join(","), {credentials: "same-origin"})
+        .then((x) => x.ok ? x.json() : null).then((d) => { if (d) { OF[l.id] = d; oficial(l); } }).catch(() => {})));
+      desenhar();
+    }
+  })();
   function resultado(l) {
     const g = l.itens.filter((x) => x.ganhou).length, cv = l.itens.filter((x) => x.conv).length, n = l.itens.length;
     if (l.st === "andamento") return `<span class="pt-r and">● Em andamento</span>`;
     if (g) return `<span class="pt-r g">🏆 Ganhou ${n > 1 ? g + " de " + n : ""}</span>`;
     if (cv) return `<span class="pt-r cv">📣 Convocada</span>`;
+    if (l.semDados) { const v = l.itens.map((x) => x.venc).find(Boolean);
+      return v ? `<span class="pt-r p">Não ganhou</span><small class="pt-v">Vencedor: ${esc(v.nome)}</small>` : `<span class="pt-r p">Encerrada</span><small class="pt-v">${OF[l.id] ? "O órgão ainda não publicou o resultado" : "Buscando o resultado…"}</small>`; }
     const best = Math.min(...l.itens.map((x) => +x.pos || 99));
     return `<span class="pt-r p">Não ganhou${best < 99 ? ` · melhor: ${best}º` : ""}</span>`;
   }
@@ -4136,8 +4154,8 @@ async function paginaParticipacoes() {
         <select id="pt-per" aria-label="Período"><option value="tudo">Todo o período</option><option value="mes">Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
       <section class="secao" style="padding:0">${V.length ? `<div class="pt-tab"><table><thead><tr><th>Data</th><th>Certame</th><th>Itens</th><th>Resultado</th></tr></thead><tbody>
         ${V.map((l) => `<tr><td class="pt-d">${l.quando ? dataDe(l.quando) : "—"}<small>${l.quando ? horaDe(l.quando) : ""}</small></td>
-          <td><b>${esc(l.titulo)}</b><small>${esc(l.orgao)}</small></td>
-          <td><div class="pt-it">${l.itens.map((x) => `<span title="${esc(x.desc)}" class="${x.ganhou ? "g" : x.acabou ? "p" : ""}">${x.ganhou ? "🏆" : x.conv ? "📣" : x.pos ? (+x.pos <= 3 ? ["🥇", "🥈", "🥉"][x.pos - 1] : x.pos + "º") : "·"} Item ${esc(x.n)}${x.desc ? ` <i>${esc(x.desc.length > 34 ? x.desc.slice(0, 32) + "…" : x.desc)}</i>` : ""}</span>`).join("")}</div></td>
+          <td><b>${esc(l.titulo)}</b><small>${esc(l.orgao)}</small>${l.objeto ? `<small class="pt-obj">${esc(l.objeto.length > 110 ? l.objeto.slice(0, 108) + "…" : l.objeto)}</small>` : ""}</td>
+          <td><div class="pt-it">${l.itens.map((x) => `<span title="${esc(x.desc)}" class="${x.ganhou ? "g" : x.acabou ? "p" : ""}">${x.ganhou ? "🏆" : x.conv ? "📣" : l.semDados ? "·" : x.pos ? (+x.pos <= 3 ? ["🥇", "🥈", "🥉"][x.pos - 1] : x.pos + "º") : "·"} Item ${esc(x.n)}${x.desc ? ` <i>${esc(x.desc.length > 34 ? x.desc.slice(0, 32) + "…" : x.desc)}</i>` : ""}</span>`).join("")}</div></td>
           <td>${resultado(l)}</td></tr>`).join("")}</tbody></table></div>`
         : `<p class="txt md-ok" style="padding:16px 18px">${TODAS.length ? "Nenhuma participação com esse filtro." : "Ainda não há disputas no histórico. Quando você participar de uma disputa com a extensão ligada, ela aparece aqui."}</p>`}</section>`;
     $("#pt-per").value = periodo;
@@ -7323,6 +7341,9 @@ class Handler(BaseHTTPRequestHandler):
                              "itens": [["creditos", "créditos de IA", creditos_usados(uso), 100]],
                              "det": [int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao")]}
                     pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
+                if u.path == "/participacoes":  # Minhas participações: o CNPJ da conta, para reconhecer as vitórias no resultado oficial
+                    cn = re.sub(r"\D", "", str(c.get("cnpj") or ""))
+                    pagina = pagina.replace("</head>", "<script>window.NM_CNPJ=" + json.dumps(cn if len(cn) == 14 else "") + "</script></head>", 1)
                 if u.path == "/meu-dia":  # Meu dia: quantos dias faltam do plano
                     s = _situacao(c)
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
