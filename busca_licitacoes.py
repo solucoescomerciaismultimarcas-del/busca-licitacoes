@@ -2344,7 +2344,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .md-a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surf2);color:var(--ink);text-decoration:none;font-size:14px}.md-a>span:last-child{color:var(--muted)}.md-at{color:var(--ink)}.md-a:hover span{color:var(--accent)}.md-a-conv{background:rgba(245,158,11,.12)}.md-a-robo{background:rgba(239,68,68,.12)}
 .pt-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pt-barra .rb-abas{margin:0}.pt-f{display:flex;gap:6px;flex-wrap:wrap}.pt-f small{opacity:.7;margin-left:2px}#pt-per{font:600 13.5px var(--font);padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink)}
 .pt-tab{overflow-x:auto}.pt-tab table{width:100%;border-collapse:collapse;font-size:14px}.pt-tab th{text-align:left;font-size:12px;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}.pt-tab td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}.pt-tab tr:last-child td{border-bottom:0}.pt-tab td small{display:block;color:var(--muted);font-size:12.5px}.pt-d{white-space:nowrap}
-.pt-it{display:grid;gap:3px}.pt-it span{font-size:13px;white-space:nowrap}.pt-it i{font-style:normal;color:var(--muted)}.pt-it .g{color:var(--good);font-weight:700}.pt-r{font:700 13px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;background:var(--surf2);color:var(--muted)}.pt-r.g{background:rgba(16,185,129,.14);color:var(--good)}.pt-r.cv{background:rgba(245,158,11,.14);color:var(--warn)}.pt-r.and{background:rgba(59,130,246,.14);color:var(--accent)}.pt-v{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:260px}.pt-obj{margin-top:2px}.pt-gov{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surf2);color:var(--muted);white-space:nowrap}.pt-semcnpj{background:rgba(245,158,11,.12);border-radius:12px;padding:10px 14px;margin:0}
+.pt-it{display:grid;gap:3px}.pt-it span{font-size:13px;white-space:nowrap}.pt-it i{font-style:normal;color:var(--muted)}.pt-it .g{color:var(--good);font-weight:700}.pt-r{font:700 13px var(--font);padding:5px 10px;border-radius:999px;white-space:nowrap;background:var(--surf2);color:var(--muted)}.pt-r.g{background:rgba(16,185,129,.14);color:var(--good)}.pt-r.cv{background:rgba(245,158,11,.14);color:var(--warn)}.pt-r.and{background:rgba(59,130,246,.14);color:var(--accent)}.pt-v{display:block;margin-top:6px;font-size:12px;color:var(--muted);max-width:260px}.pt-obj{margin-top:2px}.pt-lk{color:var(--ink);text-decoration:none}.pt-lk:hover{text-decoration:underline}.pt-gov{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surf2);color:var(--muted);white-space:nowrap}.pt-semcnpj{background:rgba(245,158,11,.12);border-radius:12px;padding:10px 14px;margin:0}
 .rb-atl{display:grid;gap:6px;margin:0 0 12px}.rb-atl a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf2)}.rb-atl a:hover{border-color:var(--accent)}.rb-atl a i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--good)}.rb-atl a.at i{background:var(--bad)}.rb-atl a.rb i{background:var(--warn)}.rb-atl a small{margin-left:auto;color:var(--muted);font-weight:600;white-space:nowrap}.rb-atl a.at small{color:var(--bad)}
 section.secao.rb-at{outline:2px solid rgba(239,68,68,.55);outline-offset:-2px}section.secao[id^="rb-d-"]{scroll-margin-top:16px}.rb-alerta{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(239,68,68,.1);color:var(--bad)}
 .rb-tab tr.st-stop td:first-child,.rb-tab tr.st-perde td:first-child{box-shadow:inset 4px 0 var(--bad)}.rb-tab tr.st-robo td:first-child{box-shadow:inset 4px 0 var(--warn)}.rb-tab tr.st-ok td:first-child{box-shadow:inset 4px 0 var(--good)}.rb-tab tr.st-stop,.rb-tab tr.st-perde{background:rgba(239,68,68,.06)}
@@ -4143,6 +4143,19 @@ async function paginaParticipacoes() {
     if (!l.quando) { const dt = Object.values(d).find((v) => v && v.data); if (dt) { l.quando = new Date(dt.data + "T12:00:00").getTime(); l.semHora = true; } }
     for (const x of l.itens) { const v = d[x.n]; x.venc = v || null; if (v && MEU && v.cnpj === MEU) { x.ganhou = true; x.oficial = true; } else if (v && MEU && l.semDados) x.ganhou = false; }
   }
+  (async () => {  // sem data (veio só da lista do Compras.gov.br): busca no PNCP a data da disputa e o objeto
+    const sem = TODAS.filter((l) => !l.quando && /^\d{17}$/.test(l.id)).slice(0, 40);
+    for (let k = 0; k < sem.length; k += 3) {
+      await Promise.all(sem.slice(k, k + 3).map((l) => fetch("/api/compra-info?c=" + l.id, {credentials: "same-origin"}).then((x) => x.ok ? x.json() : null).then((d) => {
+        if (!d || !d.data) return;
+        if (!l.quando) { l.quando = new Date(d.data).getTime() || 0; l.semHora = false; }
+        if (!l.objeto && d.objeto) l.objeto = d.objeto;
+        if (!l.chave && d.chave) l.chave = d.chave;
+        l.pncp = d.id;
+      }).catch(() => {})));
+      ordenar(); desenhar();
+    }
+  })();
   (async () => {
     const enc = TODAS.filter((l) => l.st === "encerrada" && l.itens.length).slice(0, 40);
     for (let k = 0; k < enc.length; k += 4) {
@@ -4182,7 +4195,7 @@ async function paginaParticipacoes() {
       ${VIT && VIT.semCnpj ? `<p class="txt pt-semcnpj">Para ver as vitórias registradas no governo, cadastre o CNPJ da empresa em <a href="/minha-conta">Minha conta</a>.</p>` : ""}
       <section class="secao" style="padding:0">${V.length ? `<div class="pt-tab"><table><thead><tr><th>Data</th><th>Certame</th><th>Itens</th><th>Resultado</th></tr></thead><tbody>
         ${V.map((l) => `<tr><td class="pt-d">${l.quando ? dataDe(l.quando) : "—"}<small>${l.quando && !l.semHora ? horaDe(l.quando) : l.semHora ? "resultado" : ""}</small></td>
-          <td><b>${esc(l.titulo)}</b>${l.doGoverno ? ` <span class="pt-gov" title="Achada no resultado oficial pelo CNPJ da sua conta">🏛 do governo</span>` : ""}<small>${esc(l.orgao)}</small>${l.objeto ? `<small class="pt-obj">${esc(l.objeto.length > 110 ? l.objeto.slice(0, 108) + "…" : l.objeto)}</small>` : ""}</td>
+          <td>${l.pncp ? `<a class="pt-lk" href="/licitacao?id=${encodeURIComponent(l.pncp)}"><b>${esc(l.titulo)}</b></a>` : `<b>${esc(l.titulo)}</b>`}${l.doGoverno ? ` <span class="pt-gov" title="Achada no resultado oficial pelo CNPJ da sua conta">🏛 do governo</span>` : ""}<small>${esc(l.orgao)}</small>${l.objeto ? `<small class="pt-obj">${esc(l.objeto.length > 110 ? l.objeto.slice(0, 108) + "…" : l.objeto)}</small>` : ""}</td>
           <td><div class="pt-it">${l.itens.map((x) => `<span title="${esc(x.desc)}" class="${x.ganhou ? "g" : x.acabou ? "p" : ""}">${x.ganhou ? "🏆" : x.conv ? "📣" : l.semDados ? "·" : x.pos ? (+x.pos <= 3 ? ["🥇", "🥈", "🥉"][x.pos - 1] : x.pos + "º") : "·"} Item ${esc(x.n)}${x.valor != null ? ` <i>· ${brl4(x.valor)}/un.</i>` : ""}${x.desc ? ` <i>${esc(x.desc.length > 34 ? x.desc.slice(0, 32) + "…" : x.desc)}</i>` : ""}</span>`).join("")}</div></td>
           <td>${resultado(l)}</td></tr>`).join("")}</tbody></table></div>`
         : `<p class="txt md-ok" style="padding:16px 18px">${TODAS.length ? "Nenhuma participação com esse filtro." : "Ainda não há disputas no histórico. Quando você participar de uma disputa com a extensão ligada, ela aparece aqui."}</p>`}</section>`;
@@ -5687,6 +5700,25 @@ def minhas_vitorias(cnpj):
 _chave_por_compra = {}
 
 
+_compra_da_cache = {}
+
+
+def compra_dados_abertos(compra):
+    """Contratação pelo id de 17 dígitos do Compras.gov.br, nos Dados Abertos: {id, chave, data (abertura da disputa), objeto, orgao}."""
+    compra = re.sub(r"\D", "", str(compra or ""))
+    if len(compra) != 17:
+        return {}
+    if compra in _compra_da_cache:
+        return _compra_da_cache[compra]
+    d = http_get(f"{COMPRAS_DADOS}/modulo-contratacoes/1.1_consultarContratacoes_PNCP_14133_Id?tipo=idCompra&codigo={compra}", timeout=30) or {}
+    x = (d.get("resultado") or [{}])[0]
+    m = re.match(r"(\d{14})-(\d)-(\d{6})/(\d{4})$", str(x.get("numeroControlePNCP") or ""))
+    res = {"id": x["numeroControlePNCP"], "chave": "".join(m.groups()), "data": str(x.get("dataEncerramentoPropostaPncp") or "")[:16],
+           "objeto": str(x.get("objetoCompra") or ""), "orgao": str(x.get("unidadeOrgaoNomeUnidade") or "")} if m else {}
+    _compra_da_cache[compra] = res
+    return res
+
+
 def chave_pncp_da_compra(compra):
     """Quando a extensão não trouxe a chave do PNCP: acha pela UASG, número e ano da compra do Compras.gov.br
     (id de 17 dígitos = UASG 6 + modalidade 2 + número 5 + ano 4) na busca do PNCP."""
@@ -5695,6 +5727,13 @@ def chave_pncp_da_compra(compra):
         return ""
     if compra in _chave_por_compra:
         return _chave_por_compra[compra]
+    try:  # Dados Abertos do Compras.gov.br: acha direto pelo id (mais rápido que a busca do PNCP)
+        k = compra_dados_abertos(compra).get("chave", "")
+        if len(k) == 25:
+            _chave_por_compra[compra] = k
+            return k
+    except Exception:
+        pass
     uasg, mod, num, ano = compra[:6], int(compra[6:8]), int(compra[8:13]), compra[13:]
     mods = {5: ("6", "7"), 6: ("8", "9")}.get(mod)  # Compras.gov.br 05 = pregão, 06 = dispensa
     for pg in (1, 2, 3, 4, 5, 6):
@@ -5764,7 +5803,7 @@ PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", 
 VAGAS_BLACK_FUNDADOR = int(os.environ.get("VAGAS_BLACK_FUNDADOR", "20") or 20)
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/meu-dia", "/participacoes", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
-SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores", "/api/minhas-vitorias")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores", "/api/minhas-vitorias", "/api/compra-info")
 
 
 def _nivel(c):
@@ -7299,6 +7338,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps(alertas_listar((_conta(self) or {}).get("email") or _email_dono()), ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": "Não consegui ler o banco: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/api/compra-info":  # data da disputa e objeto de uma compra do Compras.gov.br (id de 17 dígitos), pelo PNCP
+            cid = re.sub(r"\D", "", (urllib.parse.parse_qs(u.query).get("c") or [""])[0])
+            try:
+                return self._send(200, json.dumps(compra_dados_abertos(cid), ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception:
+                return self._send(200, "{}", "application/json; charset=utf-8")
         if u.path == "/api/minhas-vitorias":
             cn = _cnpj_conta(_conta(self))
             if not cn:
