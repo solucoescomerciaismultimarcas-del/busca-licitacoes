@@ -3609,7 +3609,7 @@ function dispAcabou(d) {  // só conta como encerrada quando a informação veio
   const fim = d.fim ? new Date(d.fim).getTime() : 0;
   return !!fim && Date.now() > fim && (d.quando || 0) >= fim - 30000;
 }
-function fimDisputa(LIC) {  // cartão de parabéns (com confetes) ou de "não foi dessa vez", uma vez por item
+function fimDisputa(LIC) {  // MiraRobô: cartão de parabéns (com confetes) ou de "não foi dessa vez", uma vez por item
   for (const l of LIC) for (const i of l.itens) {
     if (!i.disp || !dispAcabou(i.disp)) continue;
     const k = "siga_fim_" + l.id + "_" + i.n;
@@ -3767,7 +3767,6 @@ async function paginaMensagens() {
     return "";
   }
   function desenhar() {
-    setTimeout(() => fimDisputa(LIC), 300);
     if (!LIC.length) {
       alvo.innerHTML = topo + `<section class="secao"><h3>Nenhuma disputa sua por aqui ainda</h3>
         <p class="txt">Aparecem aqui as licitações em que você está participando. Entre logada no Compras.gov.br e abra a disputa: a extensão reconhece a sua proposta e ela aparece aqui sozinha.</p>
@@ -4357,6 +4356,7 @@ async function paginaRobo() {
     }
     LIC.sort((a, b) => (a.acabou - b.acabou) || (b.at - a.at) || (a.fimMin - b.fimMin));
     montar();
+    setTimeout(() => fimDisputa(LIC), 300);  // parabéns (com confetes) ou "não foi dessa vez", quando um item encerra
     // controles
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.classList.toggle("on", b.dataset.modo === (ROBO.modo || "ensaio")));
     const pb = $("#rb-parar"); pb.textContent = ROBO.pausado ? "▶ Retomar" : "⏸ Parar tudo"; pb.classList.toggle("ret", !!ROBO.pausado);
