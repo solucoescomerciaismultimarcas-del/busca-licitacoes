@@ -2259,7 +2259,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fim-card{max-width:420px;width:100%;background:var(--surf);border:1px solid var(--line2);border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:fimEntra .35s ease}
 .fim-card.ok{border-color:var(--good)}.fim-card h3{margin:6px 0 8px;font-size:22px}.fim-card.ok h3{color:var(--good)}
 .fim-card p{margin:0 0 8px;color:var(--muted);font-size:14.5px}.fim-card p b{color:var(--ink)}.fim-card .fim-q{color:var(--ink);font-weight:600}.fim-card .fim-d{font-size:13px}
-.fim-som{margin:2px 0 6px;font:600 12.5px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.fim-som:hover{color:var(--ink)}
+.fim-som{margin:2px 0 6px;font:600 12.5px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.fim-som:hover{color:var(--ink)}.fim-t{margin:0 0 4px!important}.fim-l{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px;font-size:14px;color:var(--ink);max-height:160px;overflow:auto}
 .fim-em{font-size:54px;line-height:1}.fim-card{position:relative}.fim-x{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--muted);font:400 22px/1 var(--font);cursor:pointer}.fim-x:hover{color:var(--ink);background:var(--surf2)}.fim-bar{margin:16px auto 0;height:4px;width:70%;border-radius:99px;background:var(--line);overflow:hidden}.fim-bar i{display:block;height:100%;background:#D4AF37;border-radius:99px;animation:fimTempo 15s linear forwards}@keyframes fimTempo{from{width:100%}to{width:0}}.fim-ok{margin-top:10px;border:0;border-radius:12px;padding:11px 26px;font:800 15px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 @keyframes fimEntra{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .confete{position:fixed;inset:0;z-index:95;pointer-events:none}
@@ -3610,50 +3610,43 @@ function dispAcabou(d) {  // só conta como encerrada quando a informação veio
   const fim = d.fim ? new Date(d.fim).getTime() : 0;
   return !!fim && Date.now() > fim && (d.quando || 0) >= fim - 30000;
 }
-function fimDisputa(LIC) {  // MiraRobô: cartão de parabéns (com confetes) ou de "não foi dessa vez", uma vez por item
-  for (const l of LIC) for (const i of l.itens) {
-    if (!i.disp || !dispAcabou(i.disp)) continue;
-    const k = "siga_fim_" + l.id + "_" + i.n;
-    try { if (localStorage.getItem(k)) continue; localStorage.setItem(k, "1"); } catch (e) { continue; }
-    const ganhou = !!i.disp.ganhando, venc = i.disp.melhor;
-    const pct = i.valor && venc ? Math.round((1 - venc / i.valor) * 100) : null;
+function fimDisputa(LIC) {  // MiraRobô: um cartão por certame com os itens que acabaram de encerrar (parabéns com confetes, ou "não foi dessa vez")
+  if (document.querySelector(".fim-cx")) return;  // já tem um cartão aberto: o próximo espera
+  for (const l of LIC) {
+    const novos = l.itens.filter((i) => { if (!i.disp || !dispAcabou(i.disp)) return false; try { return !localStorage.getItem("siga_fim_" + l.id + "_" + i.n); } catch (e) { return false; } });
+    if (!novos.length) continue;
+    try { novos.forEach((i) => localStorage.setItem("siga_fim_" + l.id + "_" + i.n, "1")); } catch (e) { return; }
+    const ganhos = novos.filter((i) => i.disp.ganhando), perdidos = novos.filter((i) => !i.disp.ganhando), ganhou = ganhos.length > 0;
+    const linha = (i) => `<li>Item ${esc(i.n)}${i.descricao ? " – " + esc(i.descricao) : ""} · <b>${brl4(i.disp.melhor)}</b></li>`;
     const cx = document.createElement("div");
     cx.className = "fim-cx";
     cx.innerHTML = `<div class="fim-card ${ganhou ? "ok" : "no"}" role="dialog" aria-label="Resultado da disputa">
       <button type="button" class="fim-x" title="Fechar" aria-label="Fechar">×</button>
       <div class="fim-em">${ganhou ? "🏆" : "😕"}</div>
-      <h3>${ganhou ? "Parabéns, você ganhou!!!" : "Ah!!! Não foi dessa vez…"}</h3>
-      <p class="fim-q">${esc(l.titulo)} · Item ${esc(i.n)} – ${esc(i.descricao || "")}</p>
-      <p>${ganhou ? "Seu lance vencedor" : "Lance vencedor"}: <b>${brl4(venc)}</b></p>
-      ${pct != null && pct > 0 ? `<p class="fim-d">O lance vencedor ficou <b>${pct}% abaixo</b> do valor estimado.</p>` : ""}
+      <h3>${ganhou ? (ganhos.length > 1 ? `Parabéns, você ganhou ${ganhos.length} itens!!!` : "Parabéns, você ganhou!!!") : "Ah!!! Não foi dessa vez…"}</h3>
+      <p class="fim-q">${esc(l.titulo)}</p>
+      ${ganhou ? `<p class="fim-t">${ganhos.length > 1 ? "Seus lances vencedores" : "Seu lance vencedor"}:</p><ul class="fim-l">${ganhos.map(linha).join("")}</ul>`
+        : `<p class="fim-t">${perdidos.length > 1 ? "Lances vencedores" : "Lance vencedor"}:</p><ul class="fim-l">${perdidos.map(linha).join("")}</ul>`}
+      ${ganhou && perdidos.length ? `<p class="fim-d">Não ganhou ${perdidos.length > 1 ? "os itens" : "o item"} ${perdidos.map((i) => esc(i.n)).join(", ")}.</p>` : ""}
       <p class="fim-d">${ganhou ? "Agora é com o órgão: acompanhe a análise da proposta e dos documentos." : "Bora para a próxima! 💪"}</p>
-      ${ganhou ? `<button type="button" class="fim-som">${somLigado() ? "🔇 Desligar a voz" : "🔊 Ligar a voz"}</button>` : ""}
+      ${ganhou ? `<button type="button" class="fim-som">${somLigado() ? "🔇 Desligar o som" : "🔊 Ligar o som"}</button>` : ""}
       <div class="fim-bar"><i></i></div></div>`;
     document.body.append(cx);
     const fechar = () => cx.remove();
     const tempo = setTimeout(fechar, 15000);  // fecha sozinha em 15 segundos (a barrinha mostra o tempo)
     cx.addEventListener("click", (e) => {
       const s = e.target.closest(".fim-som");
-      if (s) { const on = !somLigado(); try { localStorage.setItem("nm-som", on ? "1" : "0"); } catch (er) {} s.textContent = on ? "🔇 Desligar a voz" : "🔊 Ligar a voz"; if (on) fanfarra(); return; }
+      if (s) { const on = !somLigado(); try { localStorage.setItem("nm-som", on ? "1" : "0"); } catch (er) {} s.textContent = on ? "🔇 Desligar o som" : "🔊 Ligar o som"; if (on) somConfete(); else if (SOM_CF) SOM_CF.pause(); return; }
       if (e.target === cx || e.target.closest(".fim-x")) { clearTimeout(tempo); fechar(); }
     });
-    if (ganhou) { confetes(); if (somLigado()) fanfarra(); }
+    if (ganhou) { confetes(); if (somLigado()) somConfete(); }
     return;  // um cartão por vez
   }
 }
 function somLigado() { try { return localStorage.getItem("nm-som") !== "0"; } catch (e) { return true; } }
-function fanfarra() {  // uma voz diz "Parabéns, você ganhou!" (a voz em português do próprio Chrome ou Windows; sem arquivo)
-  try {
-    const S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return;
-    const falar = () => {
-      const vs = S.getVoices().filter((v) => /^pt(-|_)?BR/i.test(v.lang)), pref = ["Google português do Brasil", "Francisca", "Thalita", "Maria", "Luciana"];
-      const v = pref.map((n) => vs.find((x) => x.name.includes(n))).find(Boolean) || vs[0];
-      const u = new SpeechSynthesisUtterance("Parabéns! Você ganhou!");
-      u.lang = "pt-BR"; if (v) u.voice = v; u.rate = 0.95; u.pitch = 1.1; u.volume = 1;
-      S.cancel(); S.speak(u);
-    };
-    if (S.getVoices().length) falar(); else { S.onvoiceschanged = () => { S.onvoiceschanged = null; falar(); }; setTimeout(falar, 600); }
-  } catch (e) {}
+let SOM_CF = null;
+function somConfete() {  // estouro de confete (arquivo curto, guardado no navegador depois da primeira vez)
+  try { SOM_CF = SOM_CF || new Audio("/sons/confete.mp3"); SOM_CF.volume = 0.9; SOM_CF.currentTime = 0; const p = SOM_CF.play(); if (p) p.catch(() => {}); } catch (e) {}
 }
 function confetes() {
   const c = document.createElement("canvas"); c.className = "confete"; document.body.append(c);
@@ -7450,6 +7443,19 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 txt = "ERRO: " + erro_txt(e)
             return self._send(200, txt, "text/plain; charset=utf-8")
+        if u.path == "/sons/confete.mp3":  # som do estouro de confete (Pixabay, licença livre para uso comercial)
+            try:
+                with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sons", "confete.mp3"), "rb") as f:
+                    dados = f.read()
+            except OSError:
+                return self._send(404, "não encontrado", "text/plain; charset=utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/mpeg")
+            self.send_header("Content-Length", str(len(dados)))
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.end_headers()
+            self.wfile.write(dados)
+            return
         m_vid = re.fullmatch(r"/videos/([a-z0-9-]+)\.(mp4|jpg)", u.path)
         if m_vid:
             return enviar_video(self, m_vid.group(1) + "." + m_vid.group(2))
