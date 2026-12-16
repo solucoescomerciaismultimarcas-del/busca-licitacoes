@@ -2336,6 +2336,10 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-velha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);font-size:13.5px;line-height:1.5}.rb-velha[hidden]{display:none}.rb-velha-bts{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rb-velha-bts a:not(.tut-bt){font-size:13px;font-weight:600}.rb-tab th.rb-c,.rb-tab td.rb-c{text-align:center}.rb-leit{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}.rb-leit b{color:var(--ink)}.rb-prox{font-family:var(--mono);font-weight:700;white-space:nowrap}.rb-env{margin-left:8px;font:700 12px var(--font);padding:6px 12px;border-radius:8px;border:0;background:#D4AF37;color:#1A1405;cursor:pointer;vertical-align:middle}.rb-env:hover{filter:brightness(1.08)}.rb-env:disabled{opacity:.6;cursor:wait}
 .rb-sw{position:relative;width:42px;height:24px;display:inline-block}.rb-sw input{opacity:0;width:0;height:0}.rb-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.2s}.rb-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.rb-sw input:checked+span{background:var(--good)}.rb-sw input:checked+span:before{transform:translateX(18px)}
 .rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
+.rb-res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rb-res span{font:700 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf2);color:var(--muted)}.rb-res span b{color:var(--ink)}.rb-res .at{background:rgba(239,68,68,.12);color:var(--bad)}.rb-res .at b{color:var(--bad)}.rb-res .g{background:rgba(16,185,129,.12);color:var(--good)}.rb-res .g b{color:var(--good)}
+.rb-atl{display:grid;gap:6px;margin:0 0 12px}.rb-atl a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf2)}.rb-atl a:hover{border-color:var(--accent)}.rb-atl a i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--good)}.rb-atl a.at i{background:var(--bad)}.rb-atl a.rb i{background:var(--warn)}.rb-atl a small{margin-left:auto;color:var(--muted);font-weight:600;white-space:nowrap}.rb-atl a.at small{color:var(--bad)}
+section.secao.rb-at{outline:2px solid rgba(239,68,68,.55);outline-offset:-2px}section.secao[id^="rb-d-"]{scroll-margin-top:16px}.rb-alerta{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(239,68,68,.1);color:var(--bad)}
+.rb-tab tr.st-stop td:first-child,.rb-tab tr.st-perde td:first-child{box-shadow:inset 4px 0 var(--bad)}.rb-tab tr.st-robo td:first-child{box-shadow:inset 4px 0 var(--warn)}.rb-tab tr.st-ok td:first-child{box-shadow:inset 4px 0 var(--good)}.rb-tab tr.st-stop,.rb-tab tr.st-perde{background:rgba(239,68,68,.06)}
 .rb-aviso{font-size:13px;line-height:1.5;color:var(--muted);background:var(--surf2);border-radius:10px;padding:10px 12px}.rb-aviso b{color:var(--ink)}
 @media(max-width:760px){.rb-tab .so-pc{display:none}}
 .secao>h3{margin:0;font-size:17px;font-weight:800;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -3993,11 +3997,21 @@ async function paginaRobo() {
     if (lig.checked && !(c.piso > 0)) { lig.checked = false; alert("Coloque o seu Stop (o menor valor que você aceita) antes de ligar o robô neste item."); }
     c.ligado = lig.checked;
   }
+  function estadoItem(l, i) {  // ok = em 1º · robo = perdendo com o robô ligado · perde = perdendo sem robô · stop = chegou no Stop · enc = encerrado
+    const dp = i.disp || {}, c = (ROBO.cfg || {})[l.id + "|" + i.n] || {};
+    if (dispAcabou(dp)) return "enc";
+    if (dp.ganhando) return "ok";
+    const passo = c.passo || 0.01, im = l.intMin, dmin = im && dp.melhor != null ? (im.pct ? dp.melhor * im.v / 100 : im.v) : 0;
+    const prox = dp.melhor != null ? Math.floor((dp.melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100 : null;
+    if (c.ligado && c.piso > 0 && prox != null && prox < c.piso) return "stop";
+    if (dp.melhor == null) return "";
+    return c.ligado ? "robo" : "perde";
+  }
   function montar() {
-    const chave = LIC.map((l) => l.id + (l.acabou ? "!" : "") + ":" + l.itens.map((i) => i.n).join(",")).join("|");
+    const chave = LIC.map((l) => l.id + (l.acabou ? "!" : "") + (l.at ? "*" : "") + (l.alerta || "") + ":" + l.itens.map((i) => i.n).join(",")).join("|");
     if (chave === montado && alvo.querySelector(".rb-tab, .rb-vazio")) return;
     montado = chave;
-    const secao = (l) => `<section class="secao"><div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b>${l.intMin ? ` · Intervalo mínimo entre lances: <b>${l.intMin.pct ? l.intMin.v.toLocaleString("pt-BR", {minimumFractionDigits: 2}) + "%" : brl4(l.intMin.v)}</b>` : ""}</p>` : ""}</div><div class="rb-dir">${fimPeriodo(l.periodo) ? `<b class="mg-rel rb-rel" data-rel="${fimPeriodo(l.periodo)}"></b>` : ""}<button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div></div>
+    const secao = (l) => `<section class="secao${l.at ? " rb-at" : ""}" id="rb-d-${esc(l.id)}">${l.alerta ? `<div class="rb-alerta">${l.alerta}</div>` : ""}<div class="rb-cab"><div class="rb-id"><h3>${esc(l.titulo)}${l.lei ? ` <small>${esc(l.lei)}</small>` : ""}</h3>${l.uasg ? `<p class="rb-org">${esc(l.uasg)}</p>` : ""}${l.periodo ? `<p class="rb-per">Período para envio de lances: <b>${esc(l.periodo)}</b>${l.intMin ? ` · Intervalo mínimo entre lances: <b>${l.intMin.pct ? l.intMin.v.toLocaleString("pt-BR", {minimumFractionDigits: 2}) + "%" : brl4(l.intMin.v)}</b>` : ""}</p>` : ""}</div><div class="rb-dir">${fimPeriodo(l.periodo) ? `<b class="mg-rel rb-rel" data-rel="${fimPeriodo(l.periodo)}"></b>` : ""}<button type="button" class="rb-tira" data-id="${esc(l.id)}" data-visto="${l.visto}">✕ Remover</button></div></div>
         <div style="overflow:auto"><table class="rb-tab"><thead><tr><th>Item</th><th class="so-pc">Descrição</th><th>Melhor valor</th><th>Seu lance</th><th class="rb-c">Situação</th><th title="Stop: o menor valor que você aceita. O robô nunca dá lance abaixo dele.">Stop (R$)</th><th>Baixar (R$)</th><th class="mx" title="Número máximo de lances que o robô pode dar neste item">Máx. lances</th><th class="rb-c">Próximo lance</th><th>Robô</th></tr></thead><tbody>
         ${l.itens.map((i) => { const k = l.id + "|" + i.n, c = (ROBO.cfg || {})[k] || {}; return `<tr data-k="${k}"><td><b>${esc(i.n)}</b></td><td class="so-pc">${esc((i.descricao || "").slice(0, 40))}</td>
           <td class="mel"></td><td class="meu"></td><td class="sit rb-c"></td>
@@ -4009,7 +4023,7 @@ async function paginaRobo() {
     const ATIVAS = LIC.filter((l) => !l.acabou), ENCERRADAS = LIC.filter((l) => l.acabou);
     alvo.innerHTML = topo + `
       <div class="rb-velha" id="rb-velha" hidden></div>
-      <section class="secao"><div class="rb-ctl">
+      <section class="secao"><div class="rb-res" id="rb-res"></div><div class="rb-atl" id="rb-atl"></div><div class="rb-ctl">
         <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Manual</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
         <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
         <button type="button" class="rb-parar" id="rb-parar">⏸ Parar tudo</button>
@@ -4065,6 +4079,17 @@ async function paginaRobo() {
       if (NOME_UASG[m[1]] === undefined) { NOME_UASG[m[1]] = ""; fetch("/api/uasg?c=" + m[1]).then((r) => r.json()).then((j) => { if (j.nome) { NOME_UASG[m[1]] = j.nome; montado = null; atualizar(); } }).catch(() => {}); }
       if (NOME_UASG[m[1]]) l.uasg += " - " + NOME_UASG[m[1]];
     }
+    // painel de atenção: o estado de cada item e o que pede a pessoa agora (Stop, perdendo sem robô, sala sem leitura)
+    for (const l of LIC) {
+      l.nAt = 0; l.nOk = 0; l.nRobo = 0;
+      for (const i of l.itens) { i.st = estadoItem(l, i); if (i.st === "stop" || i.st === "perde") l.nAt++; else if (i.st === "ok") l.nOk++; else if (i.st === "robo") l.nRobo++; }
+      const parada = !l.acabou && agora - (l.visto || 0) > 90e3;
+      l.alerta = parada ? `⚠ Sem leitura desta sala há ${Math.max(2, Math.round((agora - (l.visto || 0)) / 60e3))} min. A aba do Compras.gov.br pode ter sido fechada: abra a sala de disputa de novo para o robô continuar.` : "";
+      l.at = !l.acabou && (l.nAt > 0 || parada);
+      const fims = l.itens.map((i) => i.disp && i.disp.fim ? new Date(i.disp.fim).getTime() : 0).filter((x) => x > agora);
+      l.fimMin = fims.length ? Math.min(...fims) : (fimPeriodo(l.periodo) || Infinity);
+    }
+    LIC.sort((a, b) => (a.acabou - b.acabou) || (b.at - a.at) || (a.fimMin - b.fimMin));
     montar();
     // controles
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.classList.toggle("on", b.dataset.modo === (ROBO.modo || "ensaio")));
@@ -4074,9 +4099,19 @@ async function paginaRobo() {
     $("#rb-aviso").innerHTML = ROBO.modo === "auto"
       ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu Stop</b>. Deixe a sala de disputa aberta no Chrome e o computador ligado."
       : "✎ <b>Manual:</b> o robô calcula o próximo lance e <b>você decide</b>: clique em <b>Enviar</b> no item, aqui mesmo, e o robô dá o lance na tela do Compras.gov.br (que precisa estar aberta no Chrome).";
+    // resumo e atalhos do painel de atenção
+    const ATV = LIC.filter((l) => !l.acabou), nAt = ATV.reduce((s, l) => s + l.nAt, 0), nOk = ATV.reduce((s, l) => s + l.nOk, 0), nPar = ATV.filter((l) => l.alerta).length;
+    const ligAtv = ATV.reduce((s, l) => s + l.itens.filter((i) => (ROBO.cfg[l.id + "|" + i.n] || {}).ligado).length, 0);
+    $("#rb-res").innerHTML = !ATV.length ? "" : `<span><b>${ATV.length}</b> ${ATV.length === 1 ? "disputa" : "disputas"}</span><span><b>${ligAtv}</b> ${ligAtv === 1 ? "item" : "itens"} com robô</span>`
+      + (nAt + nPar ? `<span class="at">⚠ <b>${nAt + nPar}</b> ${nAt + nPar === 1 ? "precisa" : "precisam"} de atenção</span>` : "") + (nOk ? `<span class="g">🥇 <b>${nOk}</b> em 1º</span>` : "");
+    $("#rb-atl").innerHTML = ATV.length < 2 ? "" : ATV.map((l) => {
+      const txt = l.alerta ? "sala sem leitura" : l.nAt ? `${l.nAt} ${l.nAt === 1 ? "item precisa" : "itens precisam"} de você` : l.nRobo ? `robô disputando ${l.nRobo} ${l.nRobo === 1 ? "item" : "itens"}` : l.nOk ? `${l.nOk} em 1º` : "";
+      return `<a href="#rb-d-${esc(l.id)}" class="${l.at ? "at" : l.nRobo ? "rb" : ""}"><i></i><span>${esc(l.titulo)}</span><small>${txt}</small></a>`;
+    }).join("");
     // linhas
     for (const l of LIC) for (const i of l.itens) {
       const tr = alvo.querySelector(`tr[data-k="${l.id}|${i.n}"]`); if (!tr) continue;
+      tr.className = i.st ? "st-" + i.st : "";
       const dp = i.disp || {}, c = ROBO.cfg[l.id + "|" + i.n] || {};
       tr.querySelector(".mel").textContent = dp.melhor != null ? brl4(dp.melhor) : "—";
       tr.querySelector(".meu").textContent = dp.meu != null ? brl4(dp.meu) : "—";
