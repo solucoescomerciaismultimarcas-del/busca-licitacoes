@@ -2336,6 +2336,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-tab .mx input{width:56px}.rb-g{color:var(--good);font-weight:700}.rb-p{color:var(--bad);font-weight:700}.rb-velha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);font-size:13.5px;line-height:1.5}.rb-velha[hidden]{display:none}.rb-velha-bts{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rb-velha-bts a:not(.tut-bt){font-size:13px;font-weight:600}.rb-tab th.rb-c,.rb-tab td.rb-c{text-align:center}.rb-leit{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}.rb-leit b{color:var(--ink)}.rb-prox{font-family:var(--mono);font-weight:700;white-space:nowrap}.rb-env{margin-left:8px;font:700 12px var(--font);padding:6px 12px;border-radius:8px;border:0;background:#D4AF37;color:#1A1405;cursor:pointer;vertical-align:middle}.rb-env:hover{filter:brightness(1.08)}.rb-env:disabled{opacity:.6;cursor:wait}
 .rb-sw{position:relative;width:42px;height:24px;display:inline-block}.rb-sw input{opacity:0;width:0;height:0}.rb-sw span{position:absolute;inset:0;border-radius:999px;background:var(--line2);cursor:pointer;transition:.2s}.rb-sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.rb-sw input:checked+span{background:var(--good)}.rb-sw input:checked+span:before{transform:translateX(18px)}
 .rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
+.rb-abas{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}.rb-abas button{position:relative;flex:none;font:700 13.5px var(--font);padding:9px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--muted);cursor:pointer;white-space:nowrap}.rb-abas button:hover{color:var(--ink)}.rb-abas button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.rb-abas button i{position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
 .rb-res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rb-res span{font:700 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf2);color:var(--muted)}.rb-res span b{color:var(--ink)}.rb-res .at{background:rgba(239,68,68,.12);color:var(--bad)}.rb-res .at b{color:var(--bad)}.rb-res .g{background:rgba(16,185,129,.12);color:var(--good)}.rb-res .g b{color:var(--good)}
 .rb-atl{display:grid;gap:6px;margin:0 0 12px}.rb-atl a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf2)}.rb-atl a:hover{border-color:var(--accent)}.rb-atl a i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--good)}.rb-atl a.at i{background:var(--bad)}.rb-atl a.rb i{background:var(--warn)}.rb-atl a small{margin-left:auto;color:var(--muted);font-weight:600;white-space:nowrap}.rb-atl a.at small{color:var(--bad)}
 section.secao.rb-at{outline:2px solid rgba(239,68,68,.55);outline-offset:-2px}section.secao[id^="rb-d-"]{scroll-margin-top:16px}.rb-alerta{margin:0 0 10px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(239,68,68,.1);color:var(--bad)}
@@ -3981,6 +3982,23 @@ async function paginaRobo() {
   const num = (t) => { const s = String(t || "").trim().replace(/[^\d,.]/g, ""); const v = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s; return v === "" ? null : Number(v); };
   const vbr = (v) => v == null || isNaN(v) ? "" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false});
   let ROBO = null, LIC = [], montado = "";
+  let ABA = ""; try { ABA = localStorage.getItem("rb-aba") || ""; } catch (e) {}
+  function aplicarAba() {  // abas: "multi" (todas as disputas juntas) ou um certame só
+    const atv = LIC.filter((l) => !l.acabou), ids = atv.map((l) => String(l.id));
+    const a = atv.length < 2 || !ids.includes(ABA) ? "multi" : ABA, el = $("#rb-abas");
+    if (el) {
+      el.hidden = atv.length < 2;
+      el.innerHTML = atv.length < 2 ? "" : `<button type="button" data-aba="multi" class="${a === "multi" ? "on" : ""}">🗂 Multi-certame (${atv.length})</button>`
+        + atv.map((l) => `<button type="button" data-aba="${esc(l.id)}" class="${a === String(l.id) ? "on" : ""}" title="${esc(l.uasg || "")}">${esc(l.titulo)}${l.at ? "<i></i>" : ""}</button>`).join("");
+    }
+    alvo.querySelectorAll('section.secao[id^="rb-d-"]').forEach((sec) => { if (!sec.closest("details")) sec.hidden = a !== "multi" && sec.id !== "rb-d-" + a; });
+    ["#rb-res", "#rb-atl"].forEach((q) => { const x = $(q); if (x) x.hidden = a !== "multi"; });
+  }
+  alvo.addEventListener("click", (e) => {
+    const b = e.target.closest(".rb-abas button"); if (!b) return;
+    ABA = b.dataset.aba === "multi" ? "multi" : b.dataset.aba; try { localStorage.setItem("rb-aba", ABA); } catch (e) {}
+    aplicarAba(); window.scrollTo({top: 0, behavior: "smooth"});
+  });
   let salvos = 0;  // conta os salvamentos: uma atualização que começou antes de um salvamento não desfaz o que a pessoa acabou de mudar
   async function salvar(extra) {
     salvos++;
@@ -4023,6 +4041,7 @@ async function paginaRobo() {
     const ATIVAS = LIC.filter((l) => !l.acabou), ENCERRADAS = LIC.filter((l) => l.acabou);
     alvo.innerHTML = topo + `
       <div class="rb-velha" id="rb-velha" hidden></div>
+      <div class="rb-abas" id="rb-abas" hidden></div>
       <section class="secao"><div class="rb-res" id="rb-res"></div><div class="rb-atl" id="rb-atl"></div><div class="rb-ctl">
         <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Manual</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
         <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
@@ -4108,6 +4127,7 @@ async function paginaRobo() {
       const txt = l.alerta ? "sala sem leitura" : l.nAt ? `${l.nAt} ${l.nAt === 1 ? "item precisa" : "itens precisam"} de você` : l.nRobo ? `robô disputando ${l.nRobo} ${l.nRobo === 1 ? "item" : "itens"}` : l.nOk ? `${l.nOk} em 1º` : "";
       return `<a href="#rb-d-${esc(l.id)}" class="${l.at ? "at" : l.nRobo ? "rb" : ""}"><i></i><span>${esc(l.titulo)}</span><small>${txt}</small></a>`;
     }).join("");
+    aplicarAba();
     // linhas
     for (const l of LIC) for (const i of l.itens) {
       const tr = alvo.querySelector(`tr[data-k="${l.id}|${i.n}"]`); if (!tr) continue;
