@@ -2339,7 +2339,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .rb-log{max-height:300px;overflow:auto;font-size:12.5px;display:grid;gap:4px}.rb-log div{padding:5px 8px;border-radius:7px;background:var(--surf2)}.rb-log .erro{color:var(--bad)}.rb-log .ok{color:var(--good)}.rb-log .piso{color:var(--warn)}.rb-log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
 .rb-res:empty,.rb-atl:empty{display:none}.rb-abas{margin:0 0 14px}.rb-abas-m,.rb-abas-c{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 2px}.rb-abas-m button{font-size:14.5px!important;padding:10px 18px!important}.rb-abas-c{margin-top:8px;padding-left:14px;border-left:2px solid var(--line2)}.rb-abas-n{margin:10px 0 0;font-size:13.5px;color:var(--muted)}.rb-abas-n b{color:var(--ink)}.rb-abas button{position:relative;flex:none;font:700 13.5px var(--font);padding:9px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--muted);cursor:pointer;white-space:nowrap}.rb-abas button:hover{color:var(--ink)}.rb-abas button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.rb-abas button i{position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
 .rb-res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rb-res span{font:700 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf2);color:var(--muted)}.rb-res span b{color:var(--ink)}.rb-res .at{background:rgba(239,68,68,.12);color:var(--bad)}.rb-res .at b{color:var(--bad)}.rb-res .g{background:rgba(16,185,129,.12);color:var(--good)}.rb-res .g b{color:var(--good)}
-.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.ct-cx{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px;min-width:0}.ct-h{margin:4px 0 0;font-size:15px}.ct-preco{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08)}.ct-preco span{font-size:13px;font-weight:700;color:var(--muted)}.ct-preco>b{font-size:30px;color:#D4AF37;line-height:1.1}.ct-preco>b small{font-size:14px;color:var(--muted)}.ct-up{font-size:13px;color:var(--muted)}.ct-up b{color:var(--ink)}.ct-up a{color:#D4AF37}.ct-f{display:grid;gap:10px}.ct-f label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}.ct-f input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--field,transparent);color:var(--ink);font:inherit;font-size:15px;font-weight:400}.ct-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ct-nota{margin:0;font-size:12.5px;color:var(--muted)}.ct-cal{display:grid;gap:8px}.ct-cal-topo{display:flex;align-items:center;justify-content:space-between}.ct-cal-topo b{font-size:17px}.ct-cal-topo button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;cursor:pointer}.ct-cal-topo button:disabled{opacity:.25;cursor:default}.ct-sem,.ct-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.ct-sem span{font-size:12px;font-weight:800;color:var(--muted)}.ct-d{aspect-ratio:1;border-radius:12px;border:1px solid rgba(212,175,55,.35);background:rgba(212,175,55,.06);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}.ct-d:hover:not(:disabled){background:rgba(212,175,55,.2)}.ct-d:disabled{border-color:transparent;background:transparent;color:var(--muted);opacity:.35;font-weight:400;cursor:default}.ct-d.sel{background:#D4AF37;color:#0B0E11;border-color:#D4AF37}.ct-leg{font-size:12px;color:var(--muted)}.ct-horas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ct-hr{padding:11px 0;border-radius:10px;border:1px solid rgba(212,175,55,.35);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.ct-hr:disabled{opacity:.3;cursor:default}.ct-hr.sel{background:#D4AF37;color:#0B0E11;border-color:#D4AF37}.ct-res{font-size:14.5px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)}.ct-erro{color:var(--bad,#f87171);font-size:14px;font-weight:700}.ct-pagar{padding:15px;border-radius:12px;border:0;background:#D4AF37;color:#0B0E11;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.ct-pagar:disabled{opacity:.55;cursor:default}.ct-passos{margin:0;padding-left:20px;font-size:13px;line-height:1.55;color:var(--muted)}.ct-passos b{color:var(--ink)}.ct-ok{font-size:16px;font-weight:700}
+.ct-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}.ct-cx{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:12px;min-width:0}.ct-h{margin:4px 0 0;font-size:15px}.ct-preco{display:grid;gap:4px;padding:14px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08)}.ct-preco span{font-size:13px;font-weight:700;color:var(--muted)}.ct-preco>b{font-size:30px;color:#D4AF37;line-height:1.1}.ct-preco>b small{font-size:14px;color:var(--muted)}.ct-up{font-size:13px;color:var(--muted)}.ct-up b{color:var(--ink)}.ct-up a{color:#D4AF37}.ct-f{display:grid;gap:10px}.ct-f label{display:grid;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}.ct-f input{padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--field,transparent);color:var(--ink);font:inherit;font-size:15px;font-weight:400}.ct-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ct-nota{margin:0;font-size:12.5px;color:var(--muted)}.ct-txt{margin:-4px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}.ct-txt b{color:var(--ink)}.ct-erro{color:var(--bad,#f87171);font-size:14px;font-weight:700}.ct-pagar{padding:15px;border-radius:12px;border:0;background:#D4AF37;color:#0B0E11;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.ct-pagar:disabled{opacity:.55;cursor:default}.ct-ok{font-size:16px;font-weight:700}
 .md-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.md-card{display:grid;gap:2px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);text-decoration:none}.md-card span{font-size:12.5px;font-weight:700;color:var(--muted)}.md-card b{font-size:26px;line-height:1.15}.md-card small{font-size:12px;color:var(--muted)}.md-card.at{border-color:rgba(239,68,68,.55)}.md-card.at b{color:var(--bad)}.md-card.g b{color:var(--good)}.md-selo{margin:4px 0 2px}.md-selo .nm-selo{margin:0;font-size:15px;padding:7px 18px 7px 7px;gap:10px}.md-selo .nm-selo i{width:30px;height:30px}.md-selo .nm-selo svg{width:18px;height:18px}.md-selo-p{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.md-selo-p .nm-selo{margin-right:6px}
 .md-aviso{background:var(--surf2);border-radius:12px;padding:10px 14px;margin:0}.md-ok{color:var(--muted);margin:0}.md-lista,.md-av{display:grid;gap:8px}.md-ev{display:flex;gap:14px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;border-left:4px solid var(--line2)}.md-ev:hover{background:var(--surf2)}.md-ev.md-andamento{border-left-color:var(--good)}.md-ev.md-salva{border-left-color:var(--warn)}.md-ev.md-encerrada{opacity:.75}
 .md-h{font:800 17px var(--font);min-width:64px;display:grid}.md-h small{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:capitalize}.md-c{display:grid;gap:2px;min-width:0}.md-c small{color:var(--muted);font-size:12.5px}.md-obj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.md-i{font-size:13px;margin-top:2px}.md-ao{color:var(--good)}
@@ -4033,21 +4033,15 @@ function iniciarPagina(id, titulo) {
 }
 function paginaCertificado() {
   const {alvo, icone} = iniciarPagina("aba-cert", "Certificado Digital e-CNPJ A1");
-  const C = window.NM_CERT || {preco: 179.9, avulso: 179.9, eAvulso: true, horas: [], precos: [], min: "", max: ""};
+  const C = window.NM_CERT || {preco: 179.9, avulso: 179.9, eAvulso: true};
   const real = (v) => v ? "R$ " + Number(v).toLocaleString("pt-BR", {minimumFractionDigits: 2}) : "Grátis";
-  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-  const SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
-  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const deIso = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
-  const min = deIso(C.min), max = deIso(C.max);
-  let mes = new Date(min.getFullYear(), min.getMonth(), 1), dia = "", hora = "";
-  const precoTxt = C.dona ? "Prévia da dona" : real(C.preco);
+  const chat = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg>`;
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
   <div><h2 class="g-tit"><span class="g-ico">${icone}</span><span>Certificado Digital <span style="text-transform:none">e-CNPJ</span> A1</span></h2>
   <p class="g-nota" style="margin:6px 0 0">O certificado da sua empresa, válido por <b>1 ano</b>. Indispensável para <b>emitir nota fiscal</b> e para <b>assinar propostas e documentos</b> da licitação com validade jurídica. Emissão por <b>videoconferência</b>, sem sair de casa.</p></div>
   <div class="ct-grade">
     <section class="ct-cx">
-      <div class="ct-preco"><span>${C.dona ? "Você é a CEO: esta é a página que os clientes veem" : C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${C.dona ? real(C.avulso) + " <small>avulso</small>" : precoTxt}</b>
+      <div class="ct-preco"><span>${C.dona ? "Você é a CEO: esta é a página que os clientes veem" : C.eAvulso ? "Preço avulso" : "No seu plano " + esc(C.plano)}</span><b>${C.dona ? real(C.avulso) + " <small>avulso</small>" : real(C.preco)}</b>
         ${C.eAvulso || C.dona ? `<small class="ct-up">Assinante NaMiraPregão paga a partir de <b>R$&nbsp;94,90</b>, e no Black anual sai <b>grátis</b>. <a href="/minha-conta">Ver os planos</a></small>` : !C.preco ? `<small class="ct-up">Incluso no Black anual (1 por ano de assinatura).</small>` : ""}</div>
       <h3 class="ct-h">1. Dados da empresa</h3>
       <form id="ct-f" class="ct-f" autocomplete="on">
@@ -4060,50 +4054,24 @@ function paginaCertificado() {
       <p class="ct-nota">🔒 Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p>
     </section>
     <section class="ct-cx">
-      <h3 class="ct-h">2. Escolha o dia da videoconferência</h3>
-      <div class="ct-cal" id="ct-cal"></div>
-      <h3 class="ct-h">3. Escolha o horário</h3>
-      <div class="ct-horas" id="ct-horas"></div>
-      <div class="ct-res" id="ct-res"></div>
+      <h3 class="ct-h">2. Faça o pagamento</h3>
+      <p class="ct-txt">Pix, boleto ou cartão. Assim que o pagamento é confirmado, o seu pedido chega para nós.</p>
+      <h3 class="ct-h">3. Agende pelo MiraChat ${chat}</h3>
+      <p class="ct-txt">Depois de pagar, chame a gente no <b>MiraChat</b> (o botão redondo dourado no canto da tela). Passamos os <b>dias e horários com vaga</b> na agenda oficial da certificadora e você escolhe o melhor para você.</p>
+      <h3 class="ct-h">4. Videoconferência</h3>
+      <p class="ct-txt">No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido na hora.</p>
       <div class="ct-erro" id="ct-erro" hidden></div>
       <button class="ct-pagar" id="ct-pagar" type="button"${C.dona ? " disabled" : ""}>${C.dona ? "Prévia: o pagamento fica para os clientes" : C.preco ? "Ir para o pagamento · " + real(C.preco) : "Pedir meu certificado grátis"}</button>
-      <ol class="ct-passos"><li>Você paga por Pix, boleto ou cartão.</li><li>Confirmamos o horário pelo <b>WhatsApp</b> e mandamos o link da videoconferência.</li><li>No dia, o responsável mostra o documento com foto e o certificado é emitido na hora.</li></ol>
     </section>
   </div>`;
-  const cal = alvo.querySelector("#ct-cal"), horas = alvo.querySelector("#ct-horas"), res = alvo.querySelector("#ct-res"), erro = alvo.querySelector("#ct-erro");
-  function desenharCal() {
-    const ano = mes.getFullYear(), m = mes.getMonth(), primeiro = new Date(ano, m, 1).getDay(), nDias = new Date(ano, m + 1, 0).getDate();
-    const temAnt = new Date(ano, m, 0) >= min, temProx = new Date(ano, m + 1, 1) <= max;
-    let h = `<div class="ct-cal-topo"><button type="button" data-n="-1" ${temAnt ? "" : "disabled"} aria-label="Mês anterior">‹</button><b>${MESES[m][0].toUpperCase() + MESES[m].slice(1)} de ${ano}</b><button type="button" data-n="1" ${temProx ? "" : "disabled"} aria-label="Próximo mês">›</button></div>
-      <div class="ct-sem">${["D", "S", "T", "Q", "Q", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div><div class="ct-dias">`;
-    for (let i = 0; i < primeiro; i++) h += "<span></span>";
-    for (let d = 1; d <= nDias; d++) {
-      const dt = new Date(ano, m, d), k = iso(dt), fds = dt.getDay() === 0 || dt.getDay() === 6, ok = dt >= min && dt <= max && !fds;
-      h += `<button type="button" class="ct-d${k === dia ? " sel" : ""}${fds ? " fds" : ""}" data-d="${k}" ${ok ? "" : "disabled"}>${d}</button>`;
-    }
-    cal.innerHTML = h + `</div><small class="ct-leg">De segunda a sexta, a partir de 2 dias úteis.</small>`;
-  }
-  function desenharHoras() {
-    horas.innerHTML = (C.horas || []).map((x) => `<button type="button" class="ct-hr${x === hora ? " sel" : ""}" data-h="${x}" ${dia ? "" : "disabled"}>${x}</button>`).join("");
-    res.innerHTML = dia ? `📅 <b>${SEM[deIso(dia).getDay()]}, ${deIso(dia).toLocaleDateString("pt-BR")}</b>${hora ? ` às <b>${hora}</b>` : " · escolha o horário"}` : "Escolha um dia no calendário.";
-  }
-  cal.addEventListener("click", (ev) => {
-    const b = ev.target.closest("button"); if (!b || b.disabled) return;
-    if (b.dataset.n) mes = new Date(mes.getFullYear(), mes.getMonth() + Number(b.dataset.n), 1);
-    else { dia = b.dataset.d; }
-    desenharCal(); desenharHoras();
-  });
-  horas.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b || b.disabled) return; hora = b.dataset.h; desenharHoras(); });
-  desenharCal(); desenharHoras();
+  const erro = alvo.querySelector("#ct-erro");
   alvo.querySelector("#ct-pagar").addEventListener("click", async (ev) => {
     const f = alvo.querySelector("#ct-f"), bt = ev.currentTarget;
     erro.hidden = true;
     if (!f.reportValidity()) return;
-    if (!dia || !hora) { erro.textContent = "Escolha o dia e o horário da videoconferência."; erro.hidden = false; return; }
-    const dados = new URLSearchParams(new FormData(f)); dados.set("dia", dia); dados.set("hora", hora);
     bt.disabled = true; const txt = bt.textContent; bt.textContent = "Abrindo o pagamento…";
     try {
-      const r = await fetch("/certificado", {method: "POST", headers: {"X-NM-Cert": "1", "Content-Type": "application/x-www-form-urlencoded"}, body: dados}).then((x) => x.json());
+      const r = await fetch("/certificado", {method: "POST", headers: {"X-NM-Cert": "1", "Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams(new FormData(f))}).then((x) => x.json());
       if (r.link) { location.href = r.link; return; }
       if (r.ok) { alvo.querySelector(".ct-grade").innerHTML = `<section class="ct-cx ct-ok">✅ ${esc(r.ok)}</section>`; return; }
       erro.textContent = r.erro || "Não deu certo. Tente de novo."; erro.hidden = false;
@@ -5597,7 +5565,7 @@ def pagina_certificado(u, erro="", d=None, dona=False):
 form.cert select{{padding:12px 14px;border-radius:10px;font:inherit;font-size:15px;background:inherit;color:inherit;border:1px solid rgba(255,255,255,.14)}}
 form.cert input[type=date]{{color-scheme:dark}}</style>
 <h2>🔐 Certificado digital e-CNPJ A1</h2><p class="sub">O certificado da sua empresa, válido por <b>1 ano</b>, com emissão por <b>videoconferência</b>, sem sair de casa.</p>"""
-    passos = """<ol class="cert-passos"><li>Preencha os dados da empresa e escolha o <b>dia e o horário</b> da <b>videoconferência</b>.</li><li>Faça o pagamento. Você recebe a confirmação e o link da videoconferência pelo <b>WhatsApp</b>.</li>
+    passos = """<ol class="cert-passos"><li>Preencha os dados da empresa e faça o pagamento.</li><li>Chame a gente no <b>MiraChat</b> para escolher o <b>dia e o horário</b> da <b>videoconferência</b>, conforme as vagas da certificadora.</li>
 <li>No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido.</li></ol>"""
     if dona:
         return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
@@ -5610,9 +5578,7 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
 <label for="resp">Nome do responsável pela empresa</label><input id="resp" name="resp" value="{v('resp', u.get('nome') or '')}" required>
 <label for="fone">Celular com DDD (WhatsApp)</label><input id="fone" name="fone" inputmode="tel" value="{v('fone')}" placeholder="(61) 99999-9999" required>
 <label for="email">E-mail</label><input id="email" name="email" type="email" value="{v('email', u.get('email') or '')}" required>
-<div class="cert-ag"><b>📅 Agende a videoconferência</b><small>Datas disponíveis a partir de 2 dias úteis. Horários das 18:30 às 19:40.</small>
-<div class="cert-2"><div><label for="dia">Dia</label><input id="dia" name="dia" type="date" min="{_cert_dia_min()}" max="{_cert_dia_max()}" value="{v('dia')}" required></div>
-<div><label for="hora">Horário</label><select id="hora" name="hora" required><option value="">Escolha</option>{''.join(f'<option{" selected" if d.get("hora") == h else ""}>{h}</option>' for h in CERT_HORAS)}</select></div></div></div>
+<div class="cert-ag"><b>📅 Agendamento</b><small>Depois do pagamento, fale com a gente pelo WhatsApp ou MiraChat: passamos os dias e horários com vaga na agenda oficial da certificadora.</small></div>
 <button type="submit">{'Pedir meu certificado' if not preco else 'Ir para o pagamento'}</button></form>
 <p class="pe" style="font-size:12.5px">Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p>
 <a class="bt2 sec" href="/minha-conta">Voltar</a>"""
@@ -6134,7 +6100,7 @@ def _cert_quando(dd):
         d = datetime.date.fromisoformat(dd.get("dia") or "")
         return f"{_DIAS_SEM[d.weekday()]}, {d.strftime('%d/%m/%Y')} às {dd.get('hora')}"
     except ValueError:
-        return dd.get("quando") or ""
+        return dd.get("quando") or "A combinar pelo MiraChat"
 
 
 def _cert_preco(u):
@@ -6160,18 +6126,7 @@ def _cert_dados(d, u):
         raise ValueError("Informe um celular com DDD (WhatsApp), para combinarmos a videoconferência.")
     if "@" not in dados["email"]:
         raise ValueError("Informe um e-mail válido.")
-    import datetime
-    try:
-        dia = datetime.date.fromisoformat(str(d.get("dia") or ""))
-    except ValueError:
-        raise ValueError("Escolha o dia da videoconferência.")
-    if dia.weekday() >= 5:
-        raise ValueError("A videoconferência é de segunda a sexta. Escolha um dia útil.")
-    if dia.isoformat() < _cert_dia_min() or dia.isoformat() > _cert_dia_max():
-        raise ValueError("Escolha uma data a partir de " + datetime.date.fromisoformat(_cert_dia_min()).strftime("%d/%m/%Y") + ".")
-    if d.get("hora") not in CERT_HORAS:
-        raise ValueError("Escolha o horário da videoconferência (das 18:30 às 19:40).")
-    dados["dia"], dados["hora"] = dia.isoformat(), d["hora"]
+    dados["quando"] = "A combinar pelo MiraChat"
     return dados
 
 
@@ -6222,7 +6177,7 @@ def email_cert_dona(u, dd, valor, ant=""):
                                ("WhatsApp", _fone_fmt(dd["fone"])), ("E-mail", dd["email"]), ("Videoconferência", _cert_quando(dd)), ("Conta no site", u.get("email", "")), ("Plano", "Avulso (sem plano)" if valor == CERT_PRECOS["avulso"] else _plano_txt(u)),
                                ("Valor", "Grátis (Black anual)" if not valor else _brl(valor))))
     html = _em_casca("Novo pedido de certificado 🔐", [
-        _em_p(("Um <b>cliente avulso</b> (sem plano)" if valor == CERT_PRECOS["avulso"] else "Um assinante") + " comprou o <b>certificado digital e-CNPJ A1</b>. Agende a emissão na plataforma da certificadora no <b>dia e horário escolhidos</b>, com os dados abaixo:").replace("margin:0 0 14px", "margin:0"),
+        _em_p(("Um <b>cliente avulso</b> (sem plano)" if valor == CERT_PRECOS["avulso"] else "Um assinante") + " comprou o <b>certificado digital e-CNPJ A1</b>. Ele vai chamar você no <b>MiraChat</b> para combinar o dia e o horário. Veja as vagas no Flow e agende com os dados abaixo:").replace("margin:0 0 14px", "margin:0"),
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0">{lin}</table>',
         _em_nota("📌 Black anual: o certificado é grátis <b>uma vez por ano de assinatura</b>. Confira se ele ainda não pediu neste ano." if not valor
                  else "💳 O pagamento já foi confirmado pelo Asaas."
@@ -6237,7 +6192,8 @@ def email_cert_cliente(u, dd):
     nome = _primeiro_nome(u)
     html = _em_casca("Pedido do certificado recebido 🔐", [
         _em_p(f"Olá{', ' + nome if nome else ''}! Recebemos o seu pedido do <b>certificado digital e-CNPJ A1</b> para <b>{dd['razao']}</b>.").replace("margin:0 0 14px", "margin:0"),
-        _em_nota(f"📅 <b>Videoconferência:</b> {_cert_quando(dd)}. Vamos confirmar pelo WhatsApp e enviar o link da chamada.<br>"
+        _em_nota("📅 <b>Agora é só agendar:</b> entre no NaMiraPregão e chame a gente no <b>MiraChat</b> (o botão redondo dourado no canto da tela). "
+                 "Passamos os dias e horários com vaga na agenda oficial da certificadora.<br>"
                  "🪪 No dia, tenha em mãos o documento com foto do responsável pela empresa.<br>"
                  "🔐 O certificado vale por <b>1 ano</b>.", tracejada=False),
     ])
@@ -6950,7 +6906,7 @@ def _tratar_contas(handler):
             d = _ler_form(handler)
             try:
                 link = cert_comprar(u, d)
-                r = {"link": link} if link else {"ok": "Pedido do certificado recebido! Vamos confirmar a videoconferência pelo WhatsApp."}
+                r = {"link": link} if link else {"ok": "Pedido do certificado recebido! Agora chame a gente no MiraChat (botão no canto da tela) para agendar a videoconferência."}
             except ValueError as ex:
                 r = {"erro": str(ex)}
             except Exception:
@@ -6977,7 +6933,7 @@ def _tratar_contas(handler):
             if link:
                 _redirecionar(handler, link)
             else:
-                _html(handler, pagina_minha_conta(u, "Pedido do certificado recebido! Vamos confirmar a videoconferência pelo WhatsApp."))
+                _html(handler, pagina_minha_conta(u, "Pedido do certificado recebido! Agora chame a gente no MiraChat para agendar a videoconferência."))
             return True
         _html(handler, pagina_certificado(u))
         return True
@@ -7599,7 +7555,7 @@ class Handler(BaseHTTPRequestHandler):
                     uc = c if c.get("dona") else (conta_buscar(c.get("email"), fresco=True) or c)
                     pr = _cert_preco(uc)
                     cd = {"dona": bool(c.get("dona")), "preco": pr, "avulso": CERT_PRECOS["avulso"], "eAvulso": pr == CERT_PRECOS["avulso"] and not c.get("dona"),
-                          "plano": "" if pr == CERT_PRECOS["avulso"] else _plano_txt(uc), "min": _cert_dia_min(), "max": _cert_dia_max(), "horas": CERT_HORAS,
+                          "plano": "" if pr == CERT_PRECOS["avulso"] else _plano_txt(uc),
                           "precos": [["Black anual", CERT_PRECOS["blk-anual"]], ["Black mensal", CERT_PRECOS["blk"]], ["Premium", CERT_PRECOS["gold"]], ["Silver", CERT_PRECOS["std"]]],
                           "razao": uc.get("empresa") or "", "cnpj": _cnpj_fmt(uc.get("cnpj")) if len(_so_numeros(uc.get("cnpj"))) == 14 else "",
                           "resp": "" if c.get("dona") else (uc.get("nome") or ""), "email": "" if c.get("dona") else (uc.get("email") or "")}
