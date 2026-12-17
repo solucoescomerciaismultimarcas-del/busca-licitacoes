@@ -1870,7 +1870,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .fr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.fr-topo .g-tit{font-size:22px}.fr-nota{margin:2px 0 0;font-size:13px}
 .g-ico{flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.g-ico svg{width:24px!important;height:24px!important}
 .g-busca{display:flex;gap:10px;flex-wrap:wrap}.g-busca input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font:500 15px var(--font)}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;color:#F3F4F6!important;border-color:#3A414B!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input::placeholder{color:#8E98A8}.g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-busca input,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;color:#F3F4F6!important;border-color:#3A414B!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input::placeholder{color:#8E98A8}.g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
 .g-chips{display:flex;flex-wrap:wrap;gap:8px}
 .g-chip{font:600 13px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 .g-chip:hover,.g-chip.on{border-color:var(--accent);color:var(--accent)}
@@ -2068,7 +2068,7 @@ html.std.nm-black.nm-grafite:not([data-theme="light"]) .busca input{color:#11141
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;border-color:#3A414B!important}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t h1,html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t h1 svg{color:#F3F4F6!important}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .top-t p{color:#B0B8C4!important}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .secao,html.std.nm-black.nm-grafite:not([data-theme="light"]) .vazio,html.std.nm-black.nm-grafite:not([data-theme="light"]) .tut-vid,html.std.nm-black.nm-grafite:not([data-theme="light"]) .uso-vid,html.std.nm-black.nm-grafite:not([data-theme="light"]) .ct-cx,html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-kpi{--field:#22272E;--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6;background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);border-color:#3A414B;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 22px rgba(20,24,30,.28)}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .secao,html.std.nm-black.nm-grafite:not([data-theme="light"]) .vazio,html.std.nm-black.nm-grafite:not([data-theme="light"]) .tut-vid,html.std.nm-black.nm-grafite:not([data-theme="light"]) .uso-vid,html.std.nm-black.nm-grafite:not([data-theme="light"]) .ct-cx,html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc,html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cx,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-kpi{--field:#22272E;--ink:#F3F4F6;--muted:#B0B8C4;--dim:#8E98A8;--accent:#B0B8C4;--surf:#2C323A;--surf2:#343A43;--line:#3A414B;--line2:#444C57;color:#F3F4F6;background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);border-color:#3A414B;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 22px rgba(20,24,30,.28)}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .vazio b{color:#F3F4F6}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .aviso:not(.dc){background:#F3E7C2;border-color:#C9A23A;color:#3A2C05}
 html.std.nm-black.nm-grafite:not([data-theme="light"]) .top .av{color:#F3F4F6}
@@ -2292,6 +2292,24 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .quad .urg{color:var(--bad)}
 .quad small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .pg .acoes{border-top:0;padding-top:0}
+.fn-bt{font:700 14px var(--font);padding:10px 18px;border-radius:10px;border:0;cursor:pointer;background:var(--gold);color:#1A1405}
+.fn-bt.sec{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.fn-busca input{width:100%;max-width:420px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field,var(--surf));color:var(--ink);font:14px var(--font)}
+.fn-grupo h3{margin:4px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.fn-grupo h3 small{font-weight:600;color:var(--dim);margin-left:4px}
+.fn-cx{list-style:none;margin:0;padding:0;background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fn-li{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line)}.fn-li:first-child{border-top:0}
+.fn-nome{font:700 16px var(--font);color:var(--ink);text-decoration:none}a.fn-nome:hover{color:var(--gold);text-decoration:underline}a.fn-nome span{font-size:13px;color:var(--gold)}
+.fn-info{margin-top:3px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:0 8px}.fn-info a{color:var(--muted);text-decoration:none}.fn-info a:hover{color:var(--gold)}.fn-info i{font-style:normal;color:var(--dim)}
+.fn-obs{margin-top:2px;font-size:12.5px;color:var(--dim);font-style:italic}
+.fn-ed{display:flex;gap:4px;flex-shrink:0;opacity:.55}.fn-li:hover .fn-ed{opacity:1}
+.fn-ed button{background:none;border:0;color:var(--muted);font:600 12.5px var(--font);cursor:pointer;padding:4px 6px;border-radius:6px}.fn-ed button:hover{color:var(--ink);background:var(--surf2)}.fn-ed .fn-tira:hover{color:var(--bad)}
+.fn-vazio{padding:22px;color:var(--muted);font-size:14px}
+.fn-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px 18px}.fn-form .tudo{grid-column:1/-1}
+.fn-form label{display:grid;gap:4px;font:600 12.5px var(--font);color:var(--muted)}
+.fn-form input{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--field,var(--surf2));color:var(--ink);font:14px var(--font)}
+.fn-acoes{display:flex;gap:8px}
+.fn-li.ed{display:block;padding:0;background:var(--surf2)}
+@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-li{flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px}.fn-ed{opacity:1;margin-left:-6px}}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
@@ -2304,7 +2322,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc.venc .dc-ico{background:var(--bad-bg);color:var(--bad)}.dc.aviso .dc-ico{background:var(--gold-soft);color:var(--gold)}
 .dc-tit{flex:1;min-width:0}.dc-tit b{display:block;font-size:14.5px;color:var(--ink)}.dc-tit small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
 .dc-st{flex:none;font:700 11.5px var(--font);padding:4px 9px;border-radius:999px;background:var(--surf2);color:var(--muted);white-space:nowrap}
-.dc.ok .dc-st{color:var(--muted)}.dc.aviso .dc-st{color:var(--ink);background:var(--surf2)}.dc.venc .dc-st{color:var(--ink);background:var(--surf2)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc input{background:#22272E!important;color:#F3F4F6!important;border-color:#444C57!important;color-scheme:dark}
+.dc.ok .dc-st{color:var(--muted)}.dc.aviso .dc-st{color:var(--ink);background:var(--surf2)}.dc.venc .dc-st{color:var(--ink);background:var(--surf2)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cx input,html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc input{background:#22272E!important;color:#F3F4F6!important;border-color:#444C57!important;color-scheme:dark}
 .dc-arq{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dc-arq span{color:var(--dim)}
 .dc-val{display:flex;align-items:center;gap:10px;font:600 13px var(--font);color:var(--muted)}.dc-val input{font:600 13.5px var(--font);padding:6px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);color-scheme:dark}
 :root[data-theme="light"] .dc-val input{color-scheme:light}
@@ -2449,6 +2467,7 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
     <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do Pregoeiro e disputas ao vivo (abre em janela separada)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens do Pregoeiro <b class="nmsg" id="n-msg" hidden>0</b></a>
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
     <a class="aba" id="aba-docs" href="/documentos" title="Contrato social, certidões e atestados, com aviso de vencimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M8.5 13.5l2.2 2.2 4.8-4.8"/></svg>Minha Empresa</a>
+    <a class="aba" id="aba-forn" href="/fornecedores" title="Sua lista de fornecedores: nome, site, telefone e e-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Meus Fornecedores</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <a class="aba" id="aba-score" href="/score" target="_blank" rel="noopener" title="MiraScore: veja se um órgão costuma pagar em dia (abre em outra aba)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
     <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
@@ -4862,6 +4881,91 @@ async function paginaDocumentos() {
   await carregar();
 }
 
+async function paginaFornecedores() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "Meus Fornecedores · NaMiraPregão";
+  const aba = $("#aba-forn"); if (aba) aba.setAttribute("aria-current", "page");
+  const icone = aba ? aba.querySelector("svg").outerHTML : "";
+  let L = [], filtro = "", editando = null;
+  const semAc = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const soDig = (s) => String(s || "").replace(/\D/g, "");
+  const fCnpj = (s) => { const d = soDig(s); return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : s; };
+  const siteCurto = (u) => String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
+  function form(f) {
+    f = f || {};
+    const ramos = [...new Set(L.map((x) => x.ramo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return `<form class="fn-form" autocomplete="off">
+      <label class="lg">Nome da empresa *<input name="nome" required maxlength="120" value="${esc(f.nome || "")}" placeholder="Ex.: Fábrica de Vassouras Boa Vista"></label>
+      <label>Ramo<input name="ramo" list="fn-ramos" maxlength="60" value="${esc(f.ramo || "")}" placeholder="Ex.: Vassouras"></label>
+      <datalist id="fn-ramos">${ramos.map((r) => `<option value="${esc(r)}">`).join("")}</datalist>
+      <label>CNPJ<input name="cnpj" maxlength="20" value="${esc(f.cnpj || "")}" placeholder="00.000.000/0000-00"></label>
+      <label class="lg">Site<input name="site" maxlength="300" value="${esc(f.site || "")}" placeholder="www.empresa.com.br"></label>
+      <label>Telefone / WhatsApp<input name="tel" maxlength="40" value="${esc(f.tel || "")}" placeholder="(11) 99999-9999"></label>
+      <label>E-mail<input name="email" type="email" maxlength="120" value="${esc(f.email || "")}" placeholder="vendas@empresa.com.br"></label>
+      <label class="tudo">Observação<input name="obs" maxlength="300" value="${esc(f.obs || "")}" placeholder="Ex.: pedido mínimo 50 fardos, entrega em 5 dias"></label>
+      <div class="fn-acoes tudo"><button type="submit" class="fn-bt">Salvar</button><button type="button" class="fn-bt sec fn-cancela">Cancelar</button></div>
+    </form>`;
+  }
+  function linha(f, i) {
+    if (editando === i) return `<li class="fn-li ed">${form(f)}</li>`;
+    const info = [f.cnpj && "CNPJ " + esc(fCnpj(f.cnpj)),
+      f.tel && `<a href="tel:${esc(soDig(f.tel))}">${esc(f.tel)}</a>`,
+      f.email && `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`,
+      f.site && `<span class="fn-url">${esc(siteCurto(f.site))}</span>`].filter(Boolean).join('<i>·</i>');
+    return `<li class="fn-li" data-i="${i}">
+      <div class="fn-txt">${f.site ? `<a class="fn-nome" href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.nome)} <span aria-hidden="true">↗</span></a>` : `<span class="fn-nome">${esc(f.nome)}</span>`}
+        ${info ? `<div class="fn-info">${info}</div>` : ""}${f.obs ? `<div class="fn-obs">${esc(f.obs)}</div>` : ""}</div>
+      <div class="fn-ed"><button type="button" class="fn-edita">Editar</button><button type="button" class="fn-tira">Apagar</button></div></li>`;
+  }
+  function desenhar() {
+    const q = semAc(filtro);
+    const vis = L.map((f, i) => [f, i]).filter(([f]) => !q || semAc([f.nome, f.ramo, f.cnpj, f.site, f.tel, f.email, f.obs].join(" ")).includes(q));
+    const grupos = {};
+    vis.forEach(([f, i]) => (grupos[f.ramo || "Sem ramo"] = grupos[f.ramo || "Sem ramo"] || []).push([f, i]));
+    const nomes = Object.keys(grupos).sort((a, b) => a === "Sem ramo" ? 1 : b === "Sem ramo" ? -1 : a.localeCompare(b, "pt-BR"));
+    alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+      <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Fornecedores</h2>
+      <p class="g-nota" style="margin:6px 0 0">Suas fábricas e distribuidores num lugar só. Clique no nome para abrir o site.</p></div>
+      <button type="button" class="fn-bt fn-novo">+ Adicionar fornecedor</button></div>
+      ${editando === -1 ? `<div class="fn-cx fn-novo-cx">${form()}</div>` : ""}
+      ${L.length ? `<label class="fn-busca"><input type="search" id="fn-q" placeholder="Procurar por nome, ramo ou telefone…" value="${esc(filtro)}"></label>` : ""}
+      ${nomes.map((g) => `<section class="fn-grupo"><h3>${esc(g)} <small>${grupos[g].length}</small></h3>
+        <ul class="fn-cx">${grupos[g].sort((a, b) => a[0].nome.localeCompare(b[0].nome, "pt-BR")).map(([f, i]) => linha(f, i)).join("")}</ul></section>`).join("")}
+      ${!L.length && editando !== -1 ? `<div class="fn-cx fn-vazio">Nenhum fornecedor ainda. Clique em <b>+ Adicionar fornecedor</b> para começar.</div>` : ""}
+      ${L.length && !vis.length ? `<div class="fn-cx fn-vazio">Nada encontrado para “${esc(filtro)}”.</div>` : ""}`;
+    const fq = $("#fn-q");
+    if (fq) fq.addEventListener("input", () => { filtro = fq.value; const p = fq.selectionStart; desenhar(); const n = $("#fn-q"); n.focus(); n.setSelectionRange(p, p); });
+    const fm = alvo.querySelector(".fn-form input[name=nome]"); if (fm) fm.focus();
+  }
+  async function salvar(nova) {
+    const r = await fetch("/api/fornecedores", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({lista: nova})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(j.erro || "Não deu certo. Tente de novo."); return false; }
+    L = j.lista || []; editando = null; desenhar(); return true;
+  }
+  alvo.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const li = b.closest(".fn-li"), i = li ? Number(li.dataset.i) : null;
+    if (b.classList.contains("fn-novo")) { editando = -1; desenhar(); return; }
+    if (b.classList.contains("fn-cancela")) { editando = null; desenhar(); return; }
+    if (b.classList.contains("fn-edita")) { editando = i; desenhar(); return; }
+    if (b.classList.contains("fn-tira")) { if (confirm(`Apagar ${L[i].nome} da sua lista?`)) salvar(L.filter((_, k) => k !== i)); }
+  });
+  alvo.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = Object.fromEntries(new FormData(ev.target).entries());
+    const nova = L.slice();
+    if (editando === -1 || editando === null) nova.push(f); else nova[editando] = f;
+    salvar(nova);
+  });
+  try { const r = await fetch("/api/fornecedores"); const j = await r.json(); if (!r.ok) throw new Error(j.erro); L = j.lista || []; desenhar(); }
+  catch (e) { alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div class="aviso">${esc(e.message || "Não consegui abrir sua lista.")}</div>`; }
+}
+
 if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaLicitacao(qs.get("id"));
 } else if (location.pathname === "/gastos") {
@@ -4882,6 +4986,8 @@ if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaCertificado();
 } else if (location.pathname === "/documentos") {
   paginaDocumentos();
+} else if (location.pathname === "/fornecedores") {
+  paginaFornecedores();
 } else if (location.pathname === "/tutorial") {
   paginaTutorial();
 } else if (location.pathname === "/como-usar") {
@@ -5233,6 +5339,38 @@ def foto_apagar(email):
     email = str(email or "").lower()
     _sb("DELETE", "fotos?email=eq." + urllib.parse.quote(email), None, "return=minimal")
     _fotos[email] = (time.time(), None)
+
+
+# ===== Meus Fornecedores: lista simples da conta (mesma tabela "fotos", chave "fornec:" + e-mail, JSON em base64)
+FORNEC_CAMPOS = (("nome", 120), ("ramo", 60), ("cnpj", 20), ("site", 300), ("tel", 40), ("email", 120), ("obs", 300))
+
+
+def fornec_de(email):
+    try:
+        r = _sb("GET", "fotos?email=eq." + urllib.parse.quote("fornec:" + str(email or "").lower()) + "&select=img")
+        return json.loads(base64.b64decode(r[0]["img"]).decode("utf-8")) if r else []
+    except Exception:
+        return []
+
+
+def fornec_salvar(email, lista):
+    if not isinstance(lista, list) or len(lista) > 500:
+        raise ValueError("Lista inválida (até 500 fornecedores).")
+    limpa = []
+    for f in lista:
+        if not isinstance(f, dict):
+            continue
+        item = {k: str(f.get(k) or "").strip()[:n] for k, n in FORNEC_CAMPOS}
+        if not item["nome"]:
+            continue
+        if item["site"] and not re.match(r"^https?://", item["site"], re.I):
+            item["site"] = "https://" + item["site"]
+        limpa.append(item)
+    dados = base64.b64encode(json.dumps(limpa, ensure_ascii=False).encode("utf-8")).decode("ascii")
+    if len(dados) > 400000:
+        raise ValueError("A lista ficou grande demais.")
+    _sb("POST", "fotos?on_conflict=email", {"email": "fornec:" + str(email or "").lower(), "img": dados}, "resolution=merge-duplicates,return=minimal")
+    return limpa
 
 
 def _avatar(email, ini):
@@ -7220,6 +7358,21 @@ class Handler(BaseHTTPRequestHandler):
                 if (_conta(self) or {}).get("dona"):
                     msg += " Motivo: " + det[:220]
                 return self._send(500, json.dumps({"erro": msg}, ensure_ascii=False), "application/json; charset=utf-8")
+        if caminho == "/api/fornecedores":  # salva a lista inteira de Meus Fornecedores
+            if _barrar_sem_senha(self, caminho):
+                return
+            email = (_conta(self) or {}).get("email")
+            try:
+                tam = min(int(self.headers.get("Content-Length") or 0), 500000)
+                d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
+                if not email or not _sb_ligado():
+                    raise ValueError("Entre na sua conta.")
+                return self._send(200, json.dumps({"lista": fornec_salvar(email, d.get("lista"))}, ensure_ascii=False), "application/json; charset=utf-8")
+            except ValueError as ex:
+                return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as ex:
+                sys.stderr.write("fornecedores: " + erro_txt(ex) + "\n"); sys.stderr.flush()
+                return self._send(500, '{"erro": "Não consegui salvar agora. Tente de novo em instantes."}', "application/json; charset=utf-8")
         if caminho == "/api/timbrado":  # salva ou apaga o papel timbrado da conta (Manifestação)
             if _barrar_sem_senha(self, caminho):
                 return
@@ -7351,6 +7504,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
+        if u.path == "/api/fornecedores":  # Meus Fornecedores
+            email = (_conta(self) or {}).get("email")
+            if not email or not _sb_ligado():
+                return self._send(400, '{"erro": "Entre na sua conta."}', "application/json; charset=utf-8")
+            return self._send(200, json.dumps({"lista": fornec_de(email)}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path.startswith("/api/docs"):  # Meus Documentos
             email = (_conta(self) or {}).get("email")
             if not email or not _sb_ligado():
@@ -7578,7 +7736,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/meu-dia", "/participacoes", "/documentos", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel", "/carteira", "/certificado"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/meu-dia", "/participacoes", "/documentos", "/fornecedores", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel", "/carteira", "/certificado"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
