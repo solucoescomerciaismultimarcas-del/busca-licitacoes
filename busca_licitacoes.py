@@ -2303,13 +2303,14 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fn-obs{margin-top:2px;font-size:12.5px;color:var(--dim);font-style:italic}
 .fn-ed{display:flex;gap:4px;flex-shrink:0;opacity:.55}.fn-li:hover .fn-ed{opacity:1}
 .fn-ed button{background:none;border:0;color:var(--muted);font:600 12.5px var(--font);cursor:pointer;padding:4px 6px;border-radius:6px}.fn-ed button:hover{color:var(--ink);background:var(--surf2)}.fn-ed .fn-tira:hover{color:var(--bad)}
+.fn-ico-a{display:flex;text-decoration:none}.fn-ico{position:relative;flex-shrink:0;width:32px;height:32px;border-radius:8px;background:var(--surf2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}.fn-ico::before{content:attr(data-l);font:800 14px var(--font);color:var(--gold)}.fn-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:5px;background:#fff}
 .fn-vazio{padding:22px;color:var(--muted);font-size:14px}
 .fn-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px 18px}.fn-form .tudo{grid-column:1/-1}
 .fn-form label{display:grid;gap:4px;font:600 12.5px var(--font);color:var(--muted)}
 .fn-form input{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--field,var(--surf2));color:var(--ink);font:14px var(--font)}
 .fn-acoes{display:flex;gap:8px}
 .fn-li.ed{display:block;padding:0;background:var(--surf2)}
-@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-li{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 14px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
+@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-li{display:grid;grid-template-columns:32px 1fr;gap:4px 12px;padding:10px 14px}.fn-li>.fn-ico,.fn-li>.fn-ico-a{grid-row:span 3;align-self:start;margin-top:2px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
@@ -4911,7 +4912,10 @@ async function paginaFornecedores() {
     const info = [f.cnpj && "CNPJ " + esc(fCnpj(f.cnpj)),
       f.tel && `<a href="tel:${esc(soDig(f.tel))}">${esc(f.tel)}</a>`,
       f.email && `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`].filter(Boolean).join('<i>·</i>');
-    return `<li class="fn-li" data-i="${i}">
+    const dom = (siteCurto(f.site).split("/")[0] || "").toLowerCase();
+    const ini = esc((f.nome.trim()[0] || "?").toUpperCase());
+    const ico = `<span class="fn-ico" data-l="${ini}">${dom ? `<img src="/api/icone?d=${encodeURIComponent(dom)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
+    return `<li class="fn-li" data-i="${i}">${f.site ? `<a class="fn-ico-a" href="${esc(f.site)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${ico}</a>` : ico}
       <div class="fn-txt">${f.site ? `<a class="fn-nome" href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.nome)} <span aria-hidden="true">↗</span></a>` : `<span class="fn-nome">${esc(f.nome)}</span>`}
 </div>
       ${info ? `<div class="fn-info">${info}</div>` : ""}
@@ -5364,6 +5368,32 @@ def fornec_salvar(email, lista):
         raise ValueError("A lista ficou grande demais.")
     _sb("POST", "fotos?on_conflict=email", {"email": "fornec:" + str(email or "").lower(), "img": dados}, "resolution=merge-duplicates,return=minimal")
     return limpa
+
+
+_icones = {}
+
+
+def icone_site(dominio):
+    """Ícone (favicon) do site, buscado no serviço de ícones do Google e guardado 1 dia na memória. None se não tiver."""
+    dominio = str(dominio or "").lower().strip()
+    if not re.match(r"^[a-z0-9.-]{3,200}\.[a-z]{2,}$", dominio):
+        return None
+    c = _icones.get(dominio)
+    if c and time.time() - c[0] < 86400:
+        return c[1]
+    img = None
+    try:
+        req = urllib.request.Request("https://www.google.com/s2/favicons?sz=64&domain=" + urllib.parse.quote(dominio), headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            b = r.read(200000)
+        if b[:8] == b"\x89PNG\r\n\x1a\n" or b[:3] == b"\xff\xd8\xff" or b[:4] in (b"\x00\x00\x01\x00", b"GIF8"):
+            img = b
+    except Exception:
+        img = None  # 404 do Google = site sem ícone
+    if len(_icones) > 3000:
+        _icones.clear()
+    _icones[dominio] = (time.time(), img)
+    return img
 
 
 def _avatar(email, ini):
@@ -7496,6 +7526,16 @@ class Handler(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html") and not u.query and _senha_site() and not _conta(self):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
+            return
+        if u.path == "/api/icone":  # ícone do site de um fornecedor (Meus Fornecedores)
+            img = icone_site((urllib.parse.parse_qs(u.query).get("d") or [""])[0]) if _conta(self) else None
+            if not img:
+                self.send_response(404); self.send_header("Content-Length", "0"); self.send_header("Cache-Control", "private, max-age=86400"); self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png" if img[:4] == b"\x89PNG" else "image/x-icon" if img[:4] == b"\x00\x00\x01\x00" else "image/jpeg" if img[:3] == b"\xff\xd8\xff" else "image/gif")
+            self.send_header("Content-Length", str(len(img))); self.send_header("Cache-Control", "private, max-age=604800"); self.end_headers()
+            self.wfile.write(img)
             return
         if u.path == "/api/fornecedores":  # Meus Fornecedores
             email = (_conta(self) or {}).get("email")
