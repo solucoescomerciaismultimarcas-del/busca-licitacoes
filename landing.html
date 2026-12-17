@@ -154,6 +154,20 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
 .cert-precos td{padding:9px 0;border-top:1px solid var(--line)}.cert-precos td:last-child{text-align:right;font-weight:800}
 .cert-precos tr.gr td{color:var(--gold)}.cert-precos tr.gr td:last-child{font-size:17px}
 @media (max-width:860px){.cert-box{grid-template-columns:1fr;gap:26px;padding:28px 22px}}
+
+/* celular: página mais curta (só no celular; o computador não muda) */
+@media (max-width:640px){
+  .grade,.grade.g4{grid-template-columns:1fr 1fr!important;gap:10px}
+  .card{padding:14px 12px;border-radius:14px}
+  .card .ic{width:34px;height:34px;border-radius:10px;margin-bottom:8px}
+  .card .ic svg{width:18px;height:18px}
+  .card h3{font-size:14.5px;margin-bottom:4px;line-height:1.25}
+  .card p{font-size:12.5px;line-height:1.4}
+  .dest ul li:nth-child(n+3){display:none}
+  .dest ul{margin-top:16px}
+  .lp-fig{max-width:78%;margin:0 auto}
+  .tela-luz{max-width:86%;margin-left:auto;margin-right:auto}
+}
 </style>
 </head>
 <body>
