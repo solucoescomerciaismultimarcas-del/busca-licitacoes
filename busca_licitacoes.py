@@ -7337,8 +7337,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path == "/lp-busca.jpg":
-            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lp_busca.jpg"), "rb") as f:
+        if u.path in ("/lp-busca.jpg", "/lp-robo.jpg", "/lp-estados.jpg"):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), u.path[1:].replace("-", "_")), "rb") as f:
                 dados = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "image/jpeg")

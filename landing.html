@@ -61,7 +61,7 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.18;letter-spacing:-.015em;margin
 .dest{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 .dest ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
 .dest li{display:flex;gap:12px;color:var(--muted)}
-.dest li b{color:var(--ink)}
+.dest li b{color:var(--ink)}.lp-fig{margin:0;max-width:none}.lp-fig figcaption{text-align:center;font-size:12px;color:var(--dim);padding:6px 0 8px;background:var(--surf)}.dest-img{grid-template-columns:.8fr 1.25fr;gap:40px}.dest-inv{grid-template-columns:1.25fr .8fr}
 .dest li:before{content:"✓";flex:none;width:24px;height:24px;border-radius:50%;background:#0F2922;color:var(--good);display:grid;place-items:center;font-weight:800;font-size:13px;margin-top:1px}
 .chat{background:var(--surf);border:1px solid var(--line2);border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
 .chat .cab{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
@@ -134,7 +134,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--dim);fon
 footer .c{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--ink)}
 footer .lk{margin-left:auto;display:flex;gap:18px}
-@media (max-width:900px){.grade,.passos{grid-template-columns:1fr 1fr}.dest{grid-template-columns:1fr}}
+@media (max-width:900px){.grade,.passos{grid-template-columns:1fr 1fr}.dest,.dest-img,.dest-inv{grid-template-columns:1fr}}
 @media (max-width:640px){.grade,.passos,.precos{grid-template-columns:1fr}section{padding:60px 0}.hero{padding-top:44px}.nav nav a.so-pc{display:none}.nav .logo{height:27px}.nav nav{gap:2px}.nav nav a{padding:8px 10px}.tela{margin-top:36px;border-radius:12px}footer .lk{margin-left:0}}
 /* certificado */
 .aviso{display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#1A1508,#2A2312,#1A1508);border-bottom:1px solid #594919;color:var(--ink);font-size:14px;padding:9px 16px;line-height:1.4}
@@ -236,6 +236,32 @@ footer .lk{margin-left:auto;display:flex;gap:18px}
     <div class="msg"><div class="q"><b>Pregoeiro</b> · hoje 10:15 <span class="tag des">❌ Desclassificação</span></div>Item 2: fornecedor desclassificado por não atender ao termo de referência.</div>
     <div class="msg"><div class="q"><b>Sistema</b> · hoje 09:30</div>A sessão pública foi aberta. Fase de lances iniciada.</div>
     <div style="text-align:center;font-size:12px;color:var(--dim);margin-top:4px">Exemplo ilustrativo</div>
+  </div>
+</div></section>
+
+<section style="padding-top:20px"><div class="c dest dest-img">
+  <div>
+    <div class="tit" style="text-align:left;margin:0"><small>MiraRobô</small><h2>O robô dá os lances por você, dentro do limite que você definir</h2><p>Com a extensão no Chrome, o MiraRobô acompanha a sala de disputa do Compras.gov.br e cobre o lance de quem passar na sua frente.</p></div>
+    <ul>
+      <li><span><b>Stop de segurança:</b> você coloca o menor valor que aceita, e o robô nunca passa dele.</span></li>
+      <li><span><b>Várias disputas ao mesmo tempo</b>, com um resumo do que precisa da sua atenção.</span></li>
+      <li><span><b>Manual ou Automático:</b> você escolhe se confirma cada lance ou deixa o robô enviar.</span></li>
+      <li><span><b>Histórico de lances:</b> você vê cada lance que o robô deu e quando.</span></li>
+    </ul>
+  </div>
+  <figure class="tela lp-fig"><div class="barra"><i></i><i></i><i></i><span>namirapregao.com.br/robo</span></div><img src="/lp-robo.jpg?v=2" alt="Tela do MiraRobô com três disputas do Compras.gov.br e o robô ligado no modo automático" width="1600" height="1077" loading="lazy"><figcaption>Exemplo ilustrativo</figcaption></figure>
+</div></section>
+
+<section style="padding-top:20px"><div class="c dest dest-inv">
+  <figure class="tela lp-fig"><div class="barra"><i></i><i></i><i></i><span>namirapregao.com.br</span></div><img src="/lp-estados.jpg?v=2" alt="Tela de busca com os estados para filtrar e licitações de todo o Brasil com proposta em aberto" width="1280" height="410" loading="lazy"></figure>
+  <div>
+    <div class="tit" style="text-align:left;margin:0"><small>Busca por estado</small><h2>Escolha os estados onde você quer vender</h2><p>Um clique no estado e a lista mostra só as licitações de lá, com proposta em aberto.</p></div>
+    <ul>
+      <li><span><b>Um, vários ou o Brasil todo:</b> marque os estados que você atende.</span></li>
+      <li><span><b>Produtos ou serviços</b>, e os portais que você usa.</span></li>
+      <li><span><b>Prazo em destaque:</b> “Encerra amanhã” aparece logo no topo do cartão.</span></li>
+      <li><span><b>Valor estimado e data da proposta</b> à vista, sem abrir o edital.</span></li>
+    </ul>
   </div>
 </div></section>
 
