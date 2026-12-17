@@ -2297,9 +2297,9 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fn-busca input{width:100%;max-width:420px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field,var(--surf));color:var(--ink);font:14px var(--font)}
 .fn-grupo h3{margin:4px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.fn-grupo h3 small{font-weight:600;color:var(--dim);margin-left:4px}
 .fn-cx{list-style:none;margin:0;padding:0;background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.fn-li{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line)}.fn-li:first-child{border-top:0}
-.fn-nome{font:700 16px var(--font);color:var(--ink);text-decoration:none}a.fn-nome:hover{color:var(--gold);text-decoration:underline}a.fn-nome span{font-size:13px;color:var(--gold)}
-.fn-info{margin-top:3px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:0 8px}.fn-info a{color:var(--muted);text-decoration:none}.fn-info a:hover{color:var(--gold)}.fn-info i{font-style:normal;color:var(--dim)}
+.fn-li{display:flex;gap:18px;align-items:center;padding:10px 18px;border-top:1px solid var(--line)}.fn-txt{flex:1;min-width:0}.fn-li:first-child{border-top:0}
+.fn-nome{font:700 15px var(--font);color:var(--ink);text-decoration:none}a.fn-nome:hover{color:var(--gold);text-decoration:underline}a.fn-nome span{font-size:13px;color:var(--gold)}
+.fn-info{font-size:13px;justify-content:flex-end;color:var(--muted);display:flex;flex-wrap:wrap;gap:0 8px}.fn-info a{color:var(--muted);text-decoration:none}.fn-info a:hover{color:var(--gold)}.fn-info i{font-style:normal;color:var(--dim)}
 .fn-obs{margin-top:2px;font-size:12.5px;color:var(--dim);font-style:italic}
 .fn-ed{display:flex;gap:4px;flex-shrink:0;opacity:.55}.fn-li:hover .fn-ed{opacity:1}
 .fn-ed button{background:none;border:0;color:var(--muted);font:600 12.5px var(--font);cursor:pointer;padding:4px 6px;border-radius:6px}.fn-ed button:hover{color:var(--ink);background:var(--surf2)}.fn-ed .fn-tira:hover{color:var(--bad)}
@@ -2309,7 +2309,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fn-form input{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--field,var(--surf2));color:var(--ink);font:14px var(--font)}
 .fn-acoes{display:flex;gap:8px}
 .fn-li.ed{display:block;padding:0;background:var(--surf2)}
-@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-li{flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px}.fn-ed{opacity:1;margin-left:-6px}}
+@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-li{flex-direction:column;align-items:flex-start;gap:4px;padding:10px 14px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
@@ -4897,16 +4897,12 @@ async function paginaFornecedores() {
   const siteCurto = (u) => String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
   function form(f) {
     f = f || {};
-    const ramos = [...new Set(L.map((x) => x.ramo).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
     return `<form class="fn-form" autocomplete="off">
       <label class="lg">Nome da empresa *<input name="nome" required maxlength="120" value="${esc(f.nome || "")}" placeholder="Ex.: Fábrica de Vassouras Boa Vista"></label>
-      <label>Ramo<input name="ramo" list="fn-ramos" maxlength="60" value="${esc(f.ramo || "")}" placeholder="Ex.: Vassouras"></label>
-      <datalist id="fn-ramos">${ramos.map((r) => `<option value="${esc(r)}">`).join("")}</datalist>
       <label>CNPJ<input name="cnpj" maxlength="20" value="${esc(f.cnpj || "")}" placeholder="00.000.000/0000-00"></label>
-      <label class="lg">Site<input name="site" maxlength="300" value="${esc(f.site || "")}" placeholder="www.empresa.com.br"></label>
+      <label>Site<input name="site" maxlength="300" value="${esc(f.site || "")}" placeholder="www.empresa.com.br"></label>
       <label>Telefone / WhatsApp<input name="tel" maxlength="40" value="${esc(f.tel || "")}" placeholder="(11) 99999-9999"></label>
       <label>E-mail<input name="email" type="email" maxlength="120" value="${esc(f.email || "")}" placeholder="vendas@empresa.com.br"></label>
-      <label class="tudo">Observação<input name="obs" maxlength="300" value="${esc(f.obs || "")}" placeholder="Ex.: pedido mínimo 50 fardos, entrega em 5 dias"></label>
       <div class="fn-acoes tudo"><button type="submit" class="fn-bt">Salvar</button><button type="button" class="fn-bt sec fn-cancela">Cancelar</button></div>
     </form>`;
   }
@@ -4914,27 +4910,24 @@ async function paginaFornecedores() {
     if (editando === i) return `<li class="fn-li ed">${form(f)}</li>`;
     const info = [f.cnpj && "CNPJ " + esc(fCnpj(f.cnpj)),
       f.tel && `<a href="tel:${esc(soDig(f.tel))}">${esc(f.tel)}</a>`,
-      f.email && `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`,
-      f.site && `<span class="fn-url">${esc(siteCurto(f.site))}</span>`].filter(Boolean).join('<i>·</i>');
+      f.email && `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`].filter(Boolean).join('<i>·</i>');
     return `<li class="fn-li" data-i="${i}">
       <div class="fn-txt">${f.site ? `<a class="fn-nome" href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.nome)} <span aria-hidden="true">↗</span></a>` : `<span class="fn-nome">${esc(f.nome)}</span>`}
-        ${info ? `<div class="fn-info">${info}</div>` : ""}${f.obs ? `<div class="fn-obs">${esc(f.obs)}</div>` : ""}</div>
+</div>
+      ${info ? `<div class="fn-info">${info}</div>` : ""}
       <div class="fn-ed"><button type="button" class="fn-edita">Editar</button><button type="button" class="fn-tira">Apagar</button></div></li>`;
   }
   function desenhar() {
     const q = semAc(filtro);
-    const vis = L.map((f, i) => [f, i]).filter(([f]) => !q || semAc([f.nome, f.ramo, f.cnpj, f.site, f.tel, f.email, f.obs].join(" ")).includes(q));
-    const grupos = {};
-    vis.forEach(([f, i]) => (grupos[f.ramo || "Sem ramo"] = grupos[f.ramo || "Sem ramo"] || []).push([f, i]));
-    const nomes = Object.keys(grupos).sort((a, b) => a === "Sem ramo" ? 1 : b === "Sem ramo" ? -1 : a.localeCompare(b, "pt-BR"));
+    const vis = L.map((f, i) => [f, i]).filter(([f]) => !q || semAc([f.nome, f.cnpj, f.site, f.tel, f.email].join(" ")).includes(q));
+    vis.sort((a, b) => a[0].nome.localeCompare(b[0].nome, "pt-BR"));
     alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
       <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Fornecedores</h2>
       <p class="g-nota" style="margin:6px 0 0">Suas fábricas e distribuidores num lugar só. Clique no nome para abrir o site.</p></div>
       <button type="button" class="fn-bt fn-novo">+ Adicionar fornecedor</button></div>
       ${editando === -1 ? `<div class="fn-cx fn-novo-cx">${form()}</div>` : ""}
-      ${L.length ? `<label class="fn-busca"><input type="search" id="fn-q" placeholder="Procurar por nome, ramo ou telefone…" value="${esc(filtro)}"></label>` : ""}
-      ${nomes.map((g) => `<section class="fn-grupo"><h3>${esc(g)} <small>${grupos[g].length}</small></h3>
-        <ul class="fn-cx">${grupos[g].sort((a, b) => a[0].nome.localeCompare(b[0].nome, "pt-BR")).map(([f, i]) => linha(f, i)).join("")}</ul></section>`).join("")}
+      ${L.length ? `<label class="fn-busca"><input type="search" id="fn-q" placeholder="Procurar fornecedor…" value="${esc(filtro)}"></label>` : ""}
+      ${vis.length ? `<ul class="fn-cx">${vis.map(([f, i]) => linha(f, i)).join("")}</ul>` : ""}
       ${!L.length && editando !== -1 ? `<div class="fn-cx fn-vazio">Nenhum fornecedor ainda. Clique em <b>+ Adicionar fornecedor</b> para começar.</div>` : ""}
       ${L.length && !vis.length ? `<div class="fn-cx fn-vazio">Nada encontrado para “${esc(filtro)}”.</div>` : ""}`;
     const fq = $("#fn-q");
