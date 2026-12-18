@@ -2304,6 +2304,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fn-ed{display:flex;gap:4px;flex-shrink:0;opacity:.55}.fn-li:hover .fn-ed{opacity:1}
 .fn-ed button{background:none;border:0;color:var(--muted);font:600 12.5px var(--font);cursor:pointer;padding:4px 6px;border-radius:6px}.fn-ed button:hover{color:var(--ink);background:var(--surf2)}.fn-ed .fn-tira:hover{color:var(--bad)}
 .fn-ico-a{display:flex;text-decoration:none}.fn-ico{position:relative;flex-shrink:0;width:32px;height:32px;border-radius:8px;background:var(--surf2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}.fn-ico::before{content:attr(data-l);font:800 14px var(--font);color:var(--gold)}.fn-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:5px;background:#fff}
+.fn-site{display:flex;gap:8px}.fn-site input{flex:1;min-width:0}.fn-site .fn-bt{padding:8px 14px;white-space:nowrap}.fn-dica{font-weight:500;color:var(--dim);margin-left:6px}.fn-st{font-size:13px;color:var(--muted);padding:8px 12px;border-radius:8px;background:var(--surf2)}.fn-st.ok{color:var(--ink)}.fn-st.ok::first-letter{color:var(--gold)}.fn-form input.fn-auto{border-color:var(--gold)!important}
 .fn-vazio{padding:22px;color:var(--muted);font-size:14px}
 .fn-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px 18px}.fn-form .tudo{grid-column:1/-1}
 .fn-form label{display:grid;gap:4px;font:600 12.5px var(--font);color:var(--muted)}
@@ -4899,9 +4900,11 @@ async function paginaFornecedores() {
   function form(f) {
     f = f || {};
     return `<form class="fn-form" autocomplete="off">
+      <label class="tudo"><span>Site <span class="fn-dica">· cole o link e o resto é preenchido sozinho</span></span>
+        <span class="fn-site"><input name="site" maxlength="300" value="${esc(f.site || "")}" placeholder="www.empresa.com.br"><button type="button" class="fn-bt sec fn-puxa">Buscar dados</button></span></label>
+      <div class="fn-st tudo" hidden></div>
       <label class="lg">Nome da empresa *<input name="nome" required maxlength="120" value="${esc(f.nome || "")}" placeholder="Ex.: Fábrica de Vassouras Boa Vista"></label>
       <label>CNPJ<input name="cnpj" maxlength="20" value="${esc(f.cnpj || "")}" placeholder="00.000.000/0000-00"></label>
-      <label>Site<input name="site" maxlength="300" value="${esc(f.site || "")}" placeholder="www.empresa.com.br"></label>
       <label>Telefone / WhatsApp<input name="tel" maxlength="40" value="${esc(f.tel || "")}" placeholder="(11) 99999-9999"></label>
       <label>E-mail<input name="email" type="email" maxlength="120" value="${esc(f.email || "")}" placeholder="vendas@empresa.com.br"></label>
       <div class="fn-acoes tudo"><button type="submit" class="fn-bt">Salvar</button><button type="button" class="fn-bt sec fn-cancela">Cancelar</button></div>
@@ -4936,7 +4939,7 @@ async function paginaFornecedores() {
       ${L.length && !vis.length ? `<div class="fn-cx fn-vazio">Nada encontrado para “${esc(filtro)}”.</div>` : ""}`;
     const fq = $("#fn-q");
     if (fq) fq.addEventListener("input", () => { filtro = fq.value; const p = fq.selectionStart; desenhar(); const n = $("#fn-q"); n.focus(); n.setSelectionRange(p, p); });
-    const fm = alvo.querySelector(".fn-form input[name=nome]"); if (fm) fm.focus();
+    const fm = alvo.querySelector(".fn-form input[name=site]"); if (fm) fm.focus();
   }
   async function salvar(nova) {
     const r = await fetch("/api/fornecedores", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({lista: nova})});
@@ -4952,6 +4955,27 @@ async function paginaFornecedores() {
     if (b.classList.contains("fn-edita")) { editando = i; desenhar(); return; }
     if (b.classList.contains("fn-tira")) { if (confirm(`Apagar ${L[i].nome} da sua lista?`)) salvar(L.filter((_, k) => k !== i)); }
   });
+  async function puxar(fm) {
+    const site = fm.site.value.trim(), st = fm.querySelector(".fn-st"), bt = fm.querySelector(".fn-puxa");
+    if (!/[a-z0-9-]\.[a-z]{2,}/i.test(site) || fm.dataset.puxado === site) return;
+    fm.dataset.puxado = site;
+    st.hidden = false; st.className = "fn-st tudo"; st.textContent = "Buscando os dados no site da empresa…"; bt.disabled = true;
+    try {
+      const r = await fetch("/api/site-dados?u=" + encodeURIComponent(site)); const d = await r.json();
+      if (d.erro) throw new Error(d.erro);
+      const nomes = {nome: "nome", cnpj: "CNPJ", tel: "telefone", email: "e-mail"}, ok = [];
+      for (const k of Object.keys(nomes)) if (d[k] && !fm[k].value.trim()) { fm[k].value = d[k]; fm[k].classList.add("fn-auto"); ok.push(nomes[k]); }
+      const falta = Object.keys(nomes).filter((k) => !fm[k].value.trim()).map((k) => nomes[k]);
+      st.classList.add(ok.length ? "ok" : "nada");
+      st.textContent = ok.length ? `✓ Encontrei ${ok.join(", ").replace(/, ([^,]*)$/, " e $1")}. Confira antes de salvar.${falta.length ? ` Não achei: ${falta.join(", ")}.` : ""}`
+        : "Não encontrei os dados nesse site. Preencha à mão.";
+    } catch (e) { st.classList.add("nada"); st.textContent = (e.message || "Não consegui abrir o site.") + " Preencha à mão."; fm.dataset.puxado = ""; }
+    bt.disabled = false;
+  }
+  alvo.addEventListener("click", (ev) => { const b = ev.target.closest(".fn-puxa"); if (b) { const fm = b.closest("form"); fm.dataset.puxado = ""; puxar(fm); } });
+  alvo.addEventListener("change", (ev) => { if (ev.target.name === "site") puxar(ev.target.form); });
+  alvo.addEventListener("paste", (ev) => { if (ev.target.name === "site") setTimeout(() => puxar(ev.target.form), 50); });
+  alvo.addEventListener("input", (ev) => { if (ev.target.classList.contains("fn-auto")) ev.target.classList.remove("fn-auto"); });
   alvo.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.target).entries());
@@ -5368,6 +5392,154 @@ def fornec_salvar(email, lista):
         raise ValueError("A lista ficou grande demais.")
     _sb("POST", "fotos?on_conflict=email", {"email": "fornec:" + str(email or "").lower(), "img": dados}, "resolution=merge-duplicates,return=minimal")
     return limpa
+
+
+# ===== Meus Fornecedores: puxa nome, CNPJ, e-mail e telefone do site do fornecedor
+def _cnpj_ok(d):
+    if len(d) != 14 or len(set(d)) == 1:
+        return False
+    for n in (12, 13):
+        pesos = list(range(n - 7, 1, -1)) + list(range(9, 1, -1))
+        s = sum(int(a) * b for a, b in zip(d[:n], pesos))
+        if int(d[n]) != (0 if s % 11 < 2 else 11 - s % 11):
+            return False
+    return True
+
+
+class _SemRedirecionar(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def _site_publico(url):
+    """Só deixa abrir sites públicos (nunca endereços internos do servidor)."""
+    import ipaddress
+    import socket
+    p = urllib.parse.urlparse(url)
+    if p.scheme not in ("http", "https") or not p.hostname or p.port not in (None, 80, 443):
+        return False
+    try:
+        ips = {i[4][0] for i in socket.getaddrinfo(p.hostname, None)}
+    except Exception:
+        return False
+    return bool(ips) and all(ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips)
+
+
+def _baixar_pagina(url):
+    """Baixa até 1,5 MB de uma página pública, seguindo até 4 redirecionamentos (cada um conferido)."""
+    abre = urllib.request.build_opener(_SemRedirecionar)
+    for _ in range(5):
+        if not _site_publico(url):
+            return None, url
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"})
+        try:
+            with abre.open(req, timeout=8) as r:
+                if "html" not in (r.headers.get("Content-Type") or "html"):
+                    return None, url
+                b = r.read(1500000)
+                cs = r.headers.get_content_charset() or "utf-8"
+                return b.decode(cs, "replace"), r.geturl()
+        except urllib.error.HTTPError as e:
+            if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
+                url = urllib.parse.urljoin(url, e.headers["Location"])
+                continue
+            return None, url
+        except Exception:
+            if not getattr(_baixar_pagina, "_tentou", False):
+                _baixar_pagina._tentou = True
+                try:
+                    return _baixar_pagina(url)
+                finally:
+                    _baixar_pagina._tentou = False
+            return None, url
+    return None, url
+
+
+def _extrair_dados(html, dominio):
+    from html import unescape
+    achado = {}
+    h = unescape(html)
+    # nome: og:site_name ou <title>
+    m = re.search(r'<meta[^>]+property=["\']og:site_name["\'][^>]+content=["\']([^"\']{2,80})', h, re.I) or re.search(r'<meta[^>]+content=["\']([^"\']{2,80})["\'][^>]+property=["\']og:site_name', h, re.I)
+    if not m:
+        m = re.search(r"<title[^>]*>([^<]{2,160})</title>", h, re.I)
+        if m:
+            m = re.match(r"\s*(.*?)\s*(?:[|\-–—:]\s.*)?$", m.group(1))
+    if m and m.group(1).strip():
+        achado["nome"] = re.sub(r"\s+", " ", m.group(1)).strip()[:120]
+    # links mailto / tel / whatsapp antes de tirar as tags
+    mails = [x.split("?")[0] for x in re.findall(r'href=["\']mailto:([^"\'>\s]+)', h, re.I)]
+    tels = re.findall(r'href=["\']tel:([^"\'>]+)', h, re.I)
+    zaps = re.findall(r'(?:wa\.me/|api\.whatsapp\.com/send/?\?phone=|whatsapp\.com/send/?\?phone=)\+?(\d{10,13})', h, re.I)
+    txt = re.sub(r"(?is)<(script|style|noscript|svg)\b.*?</\1>", " ", h)
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = re.sub(r"\s+", " ", txt)
+    # CNPJ (com dígitos conferidos)
+    for c in re.findall(r"(?<!\d)(\d{2}\.?\d{3}\.?\d{3}\s?/?\s?\d{4}\s?-?\s?\d{2})(?!\d)", txt):
+        d = re.sub(r"\D", "", c)
+        if _cnpj_ok(d):
+            achado["cnpj"] = f"{d[:2]}.{d[2:5]}.{d[5:8]}/{d[8:12]}-{d[12:]}"
+            break
+    # e-mail: prefere o do próprio domínio
+    mails += re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", txt)
+    ruim = re.compile(r"\.(png|jpe?g|gif|webp|svg)$|example\.|sentry|wixpress|godaddy|seudominio|email\.com$|dominio\.com", re.I)
+    mails = [x.strip().lower() for x in mails if not ruim.search(x)]
+    raiz = dominio.split(".")[-3] if dominio.endswith(".com.br") else dominio.split(".")[-2] if "." in dominio else dominio
+    if mails:
+        achado["email"] = next((x for x in mails if raiz and raiz in x.split("@")[1]), mails[0])[:120]
+    # telefone: link tel:, depois WhatsApp, depois texto
+    def fone(d):
+        d = re.sub(r"\D", "", d)
+        if d.startswith("55") and len(d) in (12, 13):
+            d = d[2:]
+        if d.startswith("0") and len(d) in (11, 12):
+            d = d[1:]
+        if d.startswith(("0800", "0300", "4004", "4003")):
+            return None
+        if len(d) == 11 and d[2] == "9":
+            return f"({d[:2]}) {d[2:7]}-{d[7:]}"
+        if len(d) == 10 and d[2] in "2345":
+            return f"({d[:2]}) {d[2:6]}-{d[6:]}"
+        return None
+    cand = tels + zaps + re.findall(r"\(?\b\d{2}\)?\s?9?\s?\d{4}[-\s.]\d{4}\b", txt)
+    for c in cand:
+        f = fone(c)
+        if f:
+            achado["tel"] = f
+            break
+    return achado
+
+
+def site_dados(url):
+    """Abre o site do fornecedor e tenta achar nome, CNPJ, e-mail e telefone (página inicial e páginas de contato)."""
+    url = str(url or "").strip()
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    dominio = (urllib.parse.urlparse(url).hostname or "").lower().removeprefix("www.")
+    achado = {}
+    html, final = _baixar_pagina(url)
+    if html is None and url.startswith("https://"):
+        html, final = _baixar_pagina("http://" + url[8:])
+    if html is None:
+        return {"erro": "Não consegui abrir esse site."}
+    achado = _extrair_dados(html, dominio)
+    # procura nas páginas de contato o que faltou
+    links = re.findall(r'href=["\']([^"\'#]*(?:contato|fale-conosco|faleconosco|contact|sobre|quem-somos|empresa)[^"\'#]*)["\']', html, re.I)
+    tentar = [urllib.parse.urljoin(final, x) for x in links if not x.lower().startswith(("mailto:", "tel:", "javascript:"))]
+    tentar += [urllib.parse.urljoin(final, x) for x in ("/contato", "/fale-conosco")]
+    vistos = {final}
+    for u in tentar:
+        if all(k in achado for k in ("cnpj", "email", "tel")) or len(vistos) > 3:
+            break
+        if u in vistos or urllib.parse.urlparse(u).hostname != urllib.parse.urlparse(final).hostname:
+            continue
+        vistos.add(u)
+        h2, _ = _baixar_pagina(u)
+        if h2:
+            for k, v in _extrair_dados(h2, dominio).items():
+                if k != "nome":
+                    achado.setdefault(k, v)
+    return achado
 
 
 _icones = {}
@@ -7527,6 +7699,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
+        if u.path == "/api/site-dados":  # Meus Fornecedores: dados do site colado no formulário
+            if not _conta(self):
+                return self._send(400, '{"erro": "Entre na sua conta."}', "application/json; charset=utf-8")
+            try:
+                d = site_dados((urllib.parse.parse_qs(u.query).get("u") or [""])[0])
+            except Exception as ex:
+                sys.stderr.write("site-dados: " + erro_txt(ex) + "\n"); sys.stderr.flush()
+                d = {"erro": "Não consegui ler esse site."}
+            return self._send(200, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/icone":  # ícone do site de um fornecedor (Meus Fornecedores)
             img = icone_site((urllib.parse.parse_qs(u.query).get("d") or [""])[0]) if _conta(self) else None
             if not img:
