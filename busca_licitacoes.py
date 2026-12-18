@@ -1870,7 +1870,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .fr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.fr-topo .g-tit{font-size:22px}.fr-nota{margin:2px 0 0;font-size:13px}
 .g-ico{flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.g-ico svg{width:24px!important;height:24px!important}
 .g-busca{display:flex;gap:10px;flex-wrap:wrap}.g-busca input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font:500 15px var(--font)}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-busca input,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;color:#F3F4F6!important;border-color:#3A414B!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input::placeholder{color:#8E98A8}.g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cat:not([aria-pressed="true"]){background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);color:#C9CFD8;border-color:#3A414B}html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-busca input,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;color:#F3F4F6!important;border-color:#3A414B!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input::placeholder{color:#8E98A8}.g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
 .g-chips{display:flex;flex-wrap:wrap;gap:8px}
 .g-chip{font:600 13px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 .g-chip:hover,.g-chip.on{border-color:var(--accent);color:var(--accent)}
@@ -2305,13 +2305,14 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fn-ed button{background:none;border:0;color:var(--muted);font:600 12.5px var(--font);cursor:pointer;padding:4px 6px;border-radius:6px}.fn-ed button:hover{color:var(--ink);background:var(--surf2)}.fn-ed .fn-tira:hover{color:var(--bad)}
 .fn-ico-a{display:flex;text-decoration:none}.fn-ico{position:relative;flex-shrink:0;width:32px;height:32px;border-radius:8px;background:var(--surf2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}.fn-ico::before{content:attr(data-l);font:800 14px var(--font);color:var(--gold)}.fn-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:5px;background:#fff}
 .fn-site{display:flex;gap:8px}.fn-site input{flex:1;min-width:0}.fn-site .fn-bt{padding:8px 14px;white-space:nowrap}.fn-dica{font-weight:500;color:var(--dim);margin-left:6px}.fn-st{font-size:13px;color:var(--muted);padding:8px 12px;border-radius:8px;background:var(--surf2)}.fn-st.ok{color:var(--ink)}.fn-st.ok::first-letter{color:var(--gold)}.fn-form input.fn-auto{border-color:var(--gold)!important}
+.fn-cats{display:flex;flex-wrap:wrap;gap:8px}.fn-cat{font:600 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--muted);cursor:pointer}.fn-cat small{font-weight:700;color:var(--dim);margin-left:2px}.fn-cat:hover{color:var(--ink)}.fn-cat[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1A1405}.fn-cat[aria-pressed="true"] small{color:#1A1405;opacity:.7}.fn-tag{display:inline-block;margin-left:10px;font:600 11.5px var(--font);color:var(--muted);background:var(--surf2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;vertical-align:2px}
 .fn-vazio{padding:22px;color:var(--muted);font-size:14px}
 .fn-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px 18px}.fn-form .tudo{grid-column:1/-1}
 .fn-form label{display:grid;gap:4px;font:600 12.5px var(--font);color:var(--muted)}
 .fn-form input{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--field,var(--surf2));color:var(--ink);font:14px var(--font)}
 .fn-acoes{display:flex;gap:8px}
 .fn-li.ed{display:block;padding:0;background:var(--surf2)}
-@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-li{display:grid;grid-template-columns:32px 1fr;gap:4px 12px;padding:10px 14px}.fn-li>.fn-ico,.fn-li>.fn-ico-a{grid-row:span 3;align-self:start;margin-top:2px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
+@media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-tag{display:none}.fn-li{display:grid;grid-template-columns:32px 1fr;gap:4px 12px;padding:10px 14px}.fn-li>.fn-ico,.fn-li>.fn-ico-a{grid-row:span 3;align-self:start;margin-top:2px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
@@ -4892,11 +4893,15 @@ async function paginaFornecedores() {
   document.title = "Meus Fornecedores · NaMiraPregão";
   const aba = $("#aba-forn"); if (aba) aba.setAttribute("aria-current", "page");
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
-  let L = [], filtro = "", editando = null;
+  let L = [], filtro = "", editando = null, cat = "";
   const semAc = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const soDig = (s) => String(s || "").replace(/\D/g, "");
   const fCnpj = (s) => { const d = soDig(s); return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : s; };
   const siteCurto = (u) => String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
+  function cats() {
+    const n = {}; L.forEach((f) => { const c = (f.ramo || "").trim(); if (c) n[c] = (n[c] || 0) + 1; });
+    return Object.entries(n).sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+  }
   function form(f) {
     f = f || {};
     return `<form class="fn-form" autocomplete="off">
@@ -4904,6 +4909,8 @@ async function paginaFornecedores() {
         <span class="fn-site"><input name="site" maxlength="300" value="${esc(f.site || "")}" placeholder="www.empresa.com.br"><button type="button" class="fn-bt sec fn-puxa">Buscar dados</button></span></label>
       <div class="fn-st tudo" hidden></div>
       <label class="lg">Nome da empresa *<input name="nome" required maxlength="120" value="${esc(f.nome || "")}" placeholder="Ex.: Fábrica de Vassouras Boa Vista"></label>
+      <label>Categoria <input name="ramo" list="fn-cats" maxlength="60" value="${esc(f.ramo || (editando === -1 ? cat : "") || "")}" placeholder="Ex.: Fábrica de Papéis"></label>
+      <datalist id="fn-cats">${cats().map(([c]) => `<option value="${esc(c)}">`).join("")}</datalist>
       <label>CNPJ<input name="cnpj" maxlength="20" value="${esc(f.cnpj || "")}" placeholder="00.000.000/0000-00"></label>
       <label>Telefone / WhatsApp<input name="tel" maxlength="40" value="${esc(f.tel || "")}" placeholder="(11) 99999-9999"></label>
       <label>E-mail<input name="email" type="email" maxlength="120" value="${esc(f.email || "")}" placeholder="vendas@empresa.com.br"></label>
@@ -4919,14 +4926,14 @@ async function paginaFornecedores() {
     const ini = esc((f.nome.trim()[0] || "?").toUpperCase());
     const ico = `<span class="fn-ico" data-l="${ini}">${dom ? `<img src="/api/icone?d=${encodeURIComponent(dom)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
     return `<li class="fn-li" data-i="${i}">${f.site ? `<a class="fn-ico-a" href="${esc(f.site)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${ico}</a>` : ico}
-      <div class="fn-txt">${f.site ? `<a class="fn-nome" href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.nome)} <span aria-hidden="true">↗</span></a>` : `<span class="fn-nome">${esc(f.nome)}</span>`}
+      <div class="fn-txt">${f.site ? `<a class="fn-nome" href="${esc(f.site)}" target="_blank" rel="noopener">${esc(f.nome)} <span aria-hidden="true">↗</span></a>` : `<span class="fn-nome">${esc(f.nome)}</span>`}${f.ramo && !cat ? `<span class="fn-tag">${esc(f.ramo)}</span>` : ""}
 </div>
       ${info ? `<div class="fn-info">${info}</div>` : ""}
       <div class="fn-ed"><button type="button" class="fn-edita">Editar</button><button type="button" class="fn-tira">Apagar</button></div></li>`;
   }
   function desenhar() {
     const q = semAc(filtro);
-    const vis = L.map((f, i) => [f, i]).filter(([f]) => !q || semAc([f.nome, f.cnpj, f.site, f.tel, f.email].join(" ")).includes(q));
+    const vis = L.map((f, i) => [f, i]).filter(([f]) => !cat || (f.ramo || "").trim() === cat).filter(([f]) => !q || semAc([f.nome, f.ramo, f.cnpj, f.site, f.tel, f.email].join(" ")).includes(q));
     vis.sort((a, b) => a[0].nome.localeCompare(b[0].nome, "pt-BR"));
     alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
       <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Fornecedores</h2>
@@ -4934,9 +4941,10 @@ async function paginaFornecedores() {
       <button type="button" class="fn-bt fn-novo">+ Adicionar fornecedor</button></div>
       ${editando === -1 ? `<div class="fn-cx fn-novo-cx">${form()}</div>` : ""}
       ${L.length ? `<label class="fn-busca"><input type="search" id="fn-q" placeholder="Procurar fornecedor…" value="${esc(filtro)}"></label>` : ""}
+      ${cats().length ? `<div class="fn-cats"><button type="button" class="fn-cat" data-c="" aria-pressed="${!cat}">Todas <small>${L.length}</small></button>${cats().map(([c, n]) => `<button type="button" class="fn-cat" data-c="${esc(c)}" aria-pressed="${cat === c}">${esc(c)} <small>${n}</small></button>`).join("")}</div>` : ""}
       ${vis.length ? `<ul class="fn-cx">${vis.map(([f, i]) => linha(f, i)).join("")}</ul>` : ""}
       ${!L.length && editando !== -1 ? `<div class="fn-cx fn-vazio">Nenhum fornecedor ainda. Clique em <b>+ Adicionar fornecedor</b> para começar.</div>` : ""}
-      ${L.length && !vis.length ? `<div class="fn-cx fn-vazio">Nada encontrado para “${esc(filtro)}”.</div>` : ""}`;
+      ${L.length && !vis.length ? `<div class="fn-cx fn-vazio">Nada encontrado${filtro ? ` para “${esc(filtro)}”` : ""}.</div>` : ""}`;
     const fq = $("#fn-q");
     if (fq) fq.addEventListener("input", () => { filtro = fq.value; const p = fq.selectionStart; desenhar(); const n = $("#fn-q"); n.focus(); n.setSelectionRange(p, p); });
     const fm = alvo.querySelector(".fn-form input[name=site]"); if (fm) fm.focus();
@@ -4945,11 +4953,12 @@ async function paginaFornecedores() {
     const r = await fetch("/api/fornecedores", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({lista: nova})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { alert(j.erro || "Não deu certo. Tente de novo."); return false; }
-    L = j.lista || []; editando = null; desenhar(); return true;
+    L = j.lista || []; editando = null; if (cat && !cats().some(([c]) => c === cat)) cat = ""; desenhar(); return true;
   }
   alvo.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
     const li = b.closest(".fn-li"), i = li ? Number(li.dataset.i) : null;
+    if (b.classList.contains("fn-cat")) { cat = b.dataset.c; desenhar(); return; }
     if (b.classList.contains("fn-novo")) { editando = -1; desenhar(); return; }
     if (b.classList.contains("fn-cancela")) { editando = null; desenhar(); return; }
     if (b.classList.contains("fn-edita")) { editando = i; desenhar(); return; }
