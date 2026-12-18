@@ -1870,7 +1870,7 @@ tr.escolhido td{background:var(--gold-soft)}
 .fr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.fr-topo .g-tit{font-size:22px}.fr-nota{margin:2px 0 0;font-size:13px}
 .g-ico{flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.g-ico svg{width:24px!important;height:24px!important}
 .g-busca{display:flex;gap:10px;flex-wrap:wrap}.g-busca input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font:500 15px var(--font)}
-html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cat:not([aria-pressed="true"]){background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);color:#C9CFD8;border-color:#3A414B}html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-busca input,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;color:#F3F4F6!important;border-color:#3A414B!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input::placeholder{color:#8E98A8}.g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
+html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cat:not([aria-pressed="true"]){background:linear-gradient(180deg,#2C323A 0%,#252A31 100%);color:#C9CFD8;border-color:#3A414B}html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-sel{background-color:#2C323A!important;color:#F3F4F6;border-color:#3A414B}html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-sel.on{border-color:#D4AF37;color:#D4AF37}html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-busca input,html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input{background:linear-gradient(180deg,#2C323A 0%,#252A31 100%)!important;color:#F3F4F6!important;border-color:#3A414B!important}html.std.nm-black.nm-grafite:not([data-theme="light"]) .g-busca input::placeholder{color:#8E98A8}.g-busca button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:800 15px var(--font);padding:12px 24px;cursor:pointer}
 .g-chips{display:flex;flex-wrap:wrap;gap:8px}
 .g-chip{font:600 13px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 .g-chip:hover,.g-chip.on{border-color:var(--accent);color:var(--accent)}
@@ -2306,6 +2306,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fn-ico-a{display:flex;text-decoration:none}.fn-ico{position:relative;flex-shrink:0;width:32px;height:32px;border-radius:8px;background:var(--surf2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}.fn-ico::before{content:attr(data-l);font:800 14px var(--font);color:var(--gold)}.fn-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:5px;background:#fff}
 .fn-site{display:flex;gap:8px}.fn-site input{flex:1;min-width:0}.fn-site .fn-bt{padding:8px 14px;white-space:nowrap}.fn-dica{font-weight:500;color:var(--dim);margin-left:6px}.fn-st{font-size:13px;color:var(--muted);padding:8px 12px;border-radius:8px;background:var(--surf2)}.fn-st.ok{color:var(--ink)}.fn-st.ok::first-letter{color:var(--gold)}.fn-form input.fn-auto{border-color:var(--gold)!important}
 .fn-cats{display:flex;flex-wrap:wrap;gap:8px}.fn-cat{font:600 13px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);color:var(--muted);cursor:pointer}.fn-cat small{font-weight:700;color:var(--dim);margin-left:2px}.fn-cat:hover{color:var(--ink)}.fn-cat[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1A1405}.fn-cat[aria-pressed="true"] small{color:#1A1405;opacity:.7}.fn-tag{display:inline-block;margin-left:10px;font:600 11.5px var(--font);color:var(--muted);background:var(--surf2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;vertical-align:2px}
+.fn-filtros{display:flex;gap:10px;flex-wrap:wrap}.fn-filtros .fn-busca{flex:1;min-width:220px;max-width:420px}.fn-busca input{max-width:none!important}.fn-sel{padding:10px 36px 10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field,var(--surf)) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23D4AF37%27 stroke-width=%273%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink);font:600 14px var(--font);cursor:pointer;-webkit-appearance:none;appearance:none;max-width:100%}.fn-sel.on{border-color:var(--gold);color:var(--gold)}.fn-sel option{color:#111;background:#fff}
 .fn-vazio{padding:22px;color:var(--muted);font-size:14px}
 .fn-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px 18px}.fn-form .tudo{grid-column:1/-1}
 .fn-form label{display:grid;gap:4px;font:600 12.5px var(--font);color:var(--muted)}
@@ -4940,11 +4941,12 @@ async function paginaFornecedores() {
       <p class="g-nota" style="margin:6px 0 0">Suas fábricas e distribuidores num lugar só. Clique no nome para abrir o site.</p></div>
       <button type="button" class="fn-bt fn-novo">+ Adicionar fornecedor</button></div>
       ${editando === -1 ? `<div class="fn-cx fn-novo-cx">${form()}</div>` : ""}
-      ${L.length ? `<label class="fn-busca"><input type="search" id="fn-q" placeholder="Procurar fornecedor…" value="${esc(filtro)}"></label>` : ""}
-      ${cats().length ? `<div class="fn-cats"><button type="button" class="fn-cat" data-c="" aria-pressed="${!cat}">Todas <small>${L.length}</small></button>${cats().map(([c, n]) => `<button type="button" class="fn-cat" data-c="${esc(c)}" aria-pressed="${cat === c}">${esc(c)} <small>${n}</small></button>`).join("")}</div>` : ""}
+      ${L.length ? `<div class="fn-filtros"><label class="fn-busca"><input type="search" id="fn-q" placeholder="Procurar fornecedor…" value="${esc(filtro)}"></label>
+        ${cats().length ? `<select id="fn-cat" class="fn-sel${cat ? " on" : ""}" aria-label="Categoria"><option value="">Todas as categorias (${L.length})</option>${cats().map(([c, n]) => `<option value="${esc(c)}"${cat === c ? " selected" : ""}>${esc(c)} (${n})</option>`).join("")}</select>` : ""}</div>` : ""}
       ${vis.length ? `<ul class="fn-cx">${vis.map(([f, i]) => linha(f, i)).join("")}</ul>` : ""}
       ${!L.length && editando !== -1 ? `<div class="fn-cx fn-vazio">Nenhum fornecedor ainda. Clique em <b>+ Adicionar fornecedor</b> para começar.</div>` : ""}
       ${L.length && !vis.length ? `<div class="fn-cx fn-vazio">Nada encontrado${filtro ? ` para “${esc(filtro)}”` : ""}.</div>` : ""}`;
+    const fc = $("#fn-cat"); if (fc) fc.addEventListener("change", () => { cat = fc.value; desenhar(); });
     const fq = $("#fn-q");
     if (fq) fq.addEventListener("input", () => { filtro = fq.value; const p = fq.selectionStart; desenhar(); const n = $("#fn-q"); n.focus(); n.setSelectionRange(p, p); });
     const fm = alvo.querySelector(".fn-form input[name=site]"); if (fm) fm.focus();
@@ -4958,7 +4960,6 @@ async function paginaFornecedores() {
   alvo.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
     const li = b.closest(".fn-li"), i = li ? Number(li.dataset.i) : null;
-    if (b.classList.contains("fn-cat")) { cat = b.dataset.c; desenhar(); return; }
     if (b.classList.contains("fn-novo")) { editando = -1; desenhar(); return; }
     if (b.classList.contains("fn-cancela")) { editando = null; desenhar(); return; }
     if (b.classList.contains("fn-edita")) { editando = i; desenhar(); return; }
