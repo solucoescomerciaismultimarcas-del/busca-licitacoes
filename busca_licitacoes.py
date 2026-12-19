@@ -696,13 +696,10 @@ LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 2000}
 CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "10") or 10)
 # Recarga paga: quando os créditos do mês acabam, o Black compra mais 100 créditos (mais US$ CARTEIRA_IA_US na carteira)
 # pelo Asaas. É só repasse do custo, sem lucro. A CEO confere no Admin, coloca o crédito na Anthropic e libera.
-# O cliente escolhe o valor (a partir de US$ 10, de 5 em 5) e paga em reais: dólar × RECARGA_IA_REAL_POR_US
+# O cliente escolhe o valor (a partir de US$ 5, de 5 em 5) e paga em reais: dólar × RECARGA_IA_REAL_POR_US
 # (cobre o dólar, o IOF do cartão e a taxa do Asaas, sem lucro). Pode comprar quantas vezes quiser, uma de cada vez.
 RECARGA_IA_REAL_POR_US = float(os.environ.get("RECARGA_IA_REAL_POR_US", "6.20") or 6.20)
-RECARGA_IA_VALORES_US = list(range(10, 105, 5))  # US$ 10, 15, 20 ... 100
-# Valor fixo de cada uso para o cliente (1 crédito = US$ 0,10). A manifestação lê muitos arquivos: 4 créditos.
-# O Admin continua descontando o custo real no Saldo na Anthropic.
-CREDITOS_POR_USO = {"manifestacao": 4, "outros": 1}
+RECARGA_IA_VALORES_US = list(range(5, 105, 5))  # US$ 5, 10, 15 ... 100
 
 
 def recarga_preco(us):
@@ -850,10 +847,9 @@ def _gasto_estimado(n, outros):
 
 
 def creditos_usados(u):
-    """Créditos de IA usados no mês, pelo valor fixo de cada uso: manifestação 4 (as várias partes contam como uma), o resto 1."""
-    man = int(u.get("manifestacao") or 0)
-    outros = max(0, int(u.get("total") or 0) - int(u.get("manif_partes") or 0))
-    return min(limite_creditos(u), man * CREDITOS_POR_USO["manifestacao"] + outros * CREDITOS_POR_USO["outros"])
+    """Créditos de IA usados no mês (0 a 100). Arredonda para cima: qualquer uso já conta 1."""
+    g = _gasto_us(u)
+    return 0 if g <= 0 else min(limite_creditos(u), -(-int(round(g * 10000)) // int(round(CARTEIRA_IA_US * 100))))
 
 
 def _uso_msg_fim(acao, u=None):
@@ -863,7 +859,7 @@ def _uso_msg_fim(acao, u=None):
     if recarga_pendente(u):
         mais = "Sua recarga já foi paga e está sendo liberada. Você recebe um e-mail quando os créditos entrarem."
     elif pode_comprar_recarga(u):
-        mais = "Precisa de mais? Compre créditos extras em Meus Créditos (a partir de US$ 10)."
+        mais = "Precisa de mais? Compre créditos extras em Meus Créditos (a partir de US$ 5)."
     else:
         mais = ""
     return f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram. Renovam em 1º de {prox}. {mais}".strip()
@@ -876,11 +872,7 @@ def uso_ia_conferir(c, acao, lote):
     u = uso_ia_ler(c)
     if acao == "manifestacao" and lote and lote in (u.get("lotes") or []):
         return ""  # outra parte da mesma manifestação: já contada
-    custo = CREDITOS_POR_USO.get(acao, CREDITOS_POR_USO["outros"])
-    if creditos_usados(u) + custo > limite_creditos(u) or int(u.get("total") or 0) >= LIMITES_IA["total"] * (1 + recargas_liberadas(u)):
-        if acao == "manifestacao" and creditos_usados(u) < limite_creditos(u):
-            return (f"A manifestação usa {custo} créditos e você tem {limite_creditos(u) - creditos_usados(u)}. "
-                    "Compre créditos extras em Meus Créditos (a partir de US$ 10) para continuar.")
+    if creditos_usados(u) >= limite_creditos(u) or int(u.get("total") or 0) >= LIMITES_IA["total"] * (1 + recargas_liberadas(u)):
         return _uso_msg_fim("creditos", u)
     return ""
 
@@ -4782,7 +4774,7 @@ function saldoIA() {
   const d = U.det || [0, 0, 0], pl = (n, a, b) => n + " " + (n === 1 ? a : b);
   return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seus créditos de IA em ${U.mes}</b><small>Renovam em 1º de ${U.prox}</small></div>
     <div class="pl-s-grade">${U.itens.map(linha).join("")}</div>
-    <small class="pl-s-det">Este mês: ${pl(d[0], "leitura de edital", "leituras de edital")} · ${pl(d[1], "pergunta", "perguntas")} · ${pl(d[2], "manifestação", "manifestações")}. Cada uso desconta 1 crédito; a manifestação, 4.</small></section>`;
+    <small class="pl-s-det">Este mês: ${pl(d[0], "leitura de edital", "leituras de edital")} · ${pl(d[1], "pergunta", "perguntas")} · ${pl(d[2], "manifestação", "manifestações")}. Cada uso desconta o custo daquele trabalho; a manifestação é a que mais gasta.</small></section>`;
 }
 
 const PAINEL_PAG = {
@@ -4873,11 +4865,11 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
     const usado = U.itens[0][2], resta = Math.max(0, U.itens[0][3] - usado), R = U.recarga || {};
     h += saldoIA() + `<div class="ct-grade">
       <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
-        <li><span>Leitura de edital</span><i>1 crédito</i></li>
-        <li><span>Pergunte ao edital</span><i>1 crédito</i></li>
-        <li><span>Calculadora, Proposta e Fornecedor</span><i>1 crédito</i></li>
-        <li><span>Manifestação</span><i>4 créditos</i></li></ul>
-        <small>Valor fixo por uso, qualquer que seja o tamanho do edital.</small></div>
+        <li><span>Leitura de edital</span><i>cerca de 1 crédito</i></li>
+        <li><span>Pergunte ao edital</span><i>cerca de ½ crédito</i></li>
+        <li><span>Manifestação</span><i>cerca de 4 créditos</i></li>
+        <li><span>Calculadora, Proposta e Fornecedor</span><i>bem pouco</i></li></ul>
+        <small>Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta mais que um pequeno.</small></div>
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
         ${R.pendente && !U.dona ? `<p>Recebemos o pagamento da sua recarga. Estamos liberando os créditos e você recebe um e-mail assim que entrarem.</p>`
@@ -6230,7 +6222,7 @@ def _admin_saldo_ant(us):
     for u in us:
         if _e_black(u) and _situacao(u)["cod"] in ("ativo", "atrasado", "cancelado"):
             uso = uso_ia_ler(u)
-            reservado += max(0, limite_creditos(uso) - creditos_usados(uso)) * CARTEIRA_IA_US / 100
+            reservado += max(0.0, carteira_total(uso) - _gasto_us(uso))
     livre = saldo - reservado
     cx = "flex:1 1 150px;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:10px 14px"
     lb = "display:block;font-size:12px;color:#94a3bb"
@@ -6309,8 +6301,8 @@ def _admin_uso_ia(us):
         custo = _gasto_us(uso)
         soma += custo
         total = carteira_total(uso)
+        saldo = max(0.0, total - custo)
         cred = limite_creditos(uso) - creditos_usados(uso)
-        saldo = max(0.0, cred * CARTEIRA_IA_US / 100)
         cor_s = "#f87171" if cred <= 0 else ("#fbbf24" if cred <= 20 else "#3ecf8e")
         extra = " + recarga" if recargas_liberadas(uso) else ""
         saldo_txt = ("sem limite" if u.get("dona") else f'US$ {br(saldo)}<br><small style="color:#94a3bb;font-weight:400">de US$ {br(total)}{extra} · cliente vê {cred} créditos</small>')
@@ -6325,7 +6317,7 @@ def _admin_uso_ia(us):
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
     return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Saldo</th><th style="text-align:right">Gasto do mês</th></tr>'
             + "".join(linhas) + f'<tr><td colspan="2" style="text-align:right"><b>Total gasto no mês</b></td><td style="text-align:right"><b>US$ {br(soma)}</b></td></tr></table></div>'
-            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se precisar de mais, ele compra créditos extras a partir de US$ 10, pagando {_brl(RECARGA_IA_REAL_POR_US)} por dólar (só repasse do custo). Para o cliente cada uso tem valor fixo (manifestação 4 créditos, o resto 1); a coluna Gasto do mês mostra o custo real. O saldo volta ao cheio no dia 1º.</p>')
+            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se precisar de mais, ele compra créditos extras a partir de US$ 5, pagando {_brl(RECARGA_IA_REAL_POR_US)} por dólar (só repasse do custo). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
 
 
 def pagina_admin(aviso=""):
@@ -7230,7 +7222,7 @@ def email_uso_ia(u, k, usado, lim, tipo):
     if tipo == "fim":
         tit = f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram"
         txt = (f"Olá{', ' + nome if nome else ''}! Você usou todos os <b>{lim} créditos de IA</b> deste mês. "
-               f"Eles renovam em <b>1º de {prox}</b>. Precisa de mais antes disso? Compre <b>créditos extras</b> em <b>Meus Créditos</b>, a partir de US$ 10.")
+               f"Eles renovam em <b>1º de {prox}</b>. Precisa de mais antes disso? Compre <b>créditos extras</b> em <b>Meus Créditos</b>, a partir de US$ 5.")
         assunto = "NaMiraPregão: seus créditos de IA do mês acabaram"
     else:
         tit = f"Restam {resta} créditos de IA neste mês"
@@ -7522,7 +7514,7 @@ def pagina_termos():
         ("8. Extensão do Chrome", ["A extensão “NaMiraPregão – Mensagens e MiraRobô” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não guarda sua senha do Compras.gov.br.",
                                    "O <b>MiraRobô</b> só funciona quando você o liga em um item. Ele dá lances automaticamente na disputa aberta no seu Chrome, respeitando o valor mínimo e as regras que você definir. Você é responsável por configurar o robô, acompanhar a disputa e pelos lances enviados. Se o computador desligar, a internet cair ou o portal mudar, o robô pode parar de funcionar."]),
         ("9. Painel do Licitante e inteligência artificial (plano Black)", ["O Painel do Licitante reúne ferramentas que usam inteligência artificial: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação.",
-                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta 1 crédito, e a manifestação desconta 4 créditos. Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam. Se os créditos acabarem antes do fim do mês, o assinante pode comprar créditos extras, a partir de US$ 10 e no valor que escolher, pagos à parte, que valem só para o mês da compra.",
+                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam. Se os créditos acabarem antes do fim do mês, o assinante pode comprar créditos extras, a partir de US$ 5 e no valor que escolher, pagos à parte, que valem só para o mês da compra.",
                                    "<b>A inteligência artificial pode errar.</b> Resumos, respostas, cálculos, propostas e manifestações são sugestões para ajudar o seu trabalho. Confira sempre no edital e revise os textos antes de usar ou enviar. A decisão de participar, o valor dos lances e o conteúdo enviado ao órgão são de responsabilidade de quem usa.",
                                    "Os editais, arquivos e textos que você envia às ferramentas são processados pela <b>Anthropic</b>, empresa que fornece a inteligência artificial, apenas para gerar a resposta. Veja mais na <a href=\"/privacidade\">Política de privacidade</a>."]),
         ("10. Limite de responsabilidade", ["O NaMiraPregão é uma ferramenta de apoio. Não nos responsabilizamos por perdas decorrentes de licitações não encontradas, informações erradas vindas dos portais públicos, mensagens não recebidas, instabilidade da internet ou dos portais, nem por decisões tomadas com base nas informações do site.",
