@@ -765,12 +765,13 @@ def saldo_ant_descontar(us):
         sys.stderr.write("saldo anthropic: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
 
 
-def saldo_ant_registrar(us, corrigir=False):
+def saldo_ant_registrar(us, corrigir=False, total=None):
     """Admin: registra um crédito colocado na Anthropic, ou corrige o saldo para o valor visto no console."""
     d = saldo_ant_ler()
     agora = time.strftime("%d/%m/%Y", time.gmtime(time.time() - 3 * 3600))
     if corrigir:  # recomeça do zero a partir do valor visto no console da Anthropic
-        d = {"depositos": [{"us": us, "quando": agora, "base": True}], "gasto": 0}
+        t = total if total is not None and total >= us else us  # "colocou no total" (opcional): o gasto vira a diferença
+        d = {"depositos": [{"us": t, "quando": agora, "base": True}], "gasto": round(t - us, 6)}
     else:
         d["depositos"] = (d.get("depositos") or []) + [{"us": us, "quando": agora}]
     d["avisado"] = saldo_ant_valor(d) < SALDO_ANT_AVISO_US
@@ -6177,12 +6178,12 @@ def _admin_saldo_ant(us):
     h += (f'<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px">'
           f'<form method="post" action="/admin" style="display:flex;gap:6px;align-items:center;margin:0">US$ <input name="valor" inputmode="decimal" placeholder="500" style="{inp}" required>'
           f'<button name="acao" value="saldo_colocar">Registrar crédito colocado</button></form>'
-          + (f'<form method="post" action="/admin" style="display:flex;gap:6px;align-items:center;margin:0" onsubmit="return confirm(\'Trocar o saldo estimado pelo valor que você viu no console da Anthropic?\')">US$ <input name="valor" inputmode="decimal" placeholder="{br(max(saldo, 0))}" style="{inp}" required>'
+          + (f'<form method="post" action="/admin" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0" onsubmit="return confirm(\'Trocar o saldo estimado pelo valor que você viu no console da Anthropic?\')">Colocou no total US$ <input name="total" inputmode="decimal" placeholder="opcional" style="{inp}"> Sobrou no console US$ <input name="valor" inputmode="decimal" placeholder="{br(max(saldo, 0))}" style="{inp}" required>'
              f'<button name="acao" value="saldo_corrigir" class="sec" style="background:transparent;color:#B0B8C4;border:1px solid #3A414B">Corrigir saldo</button></form>' if deps else "")
           + '</div>')
     if deps:
         ult = [x for x in deps if not x.get("ajuste")][-5:]
-        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Valor estimado pelo uso no site. Uma vez por mês, compare com o console da Anthropic. Se tiver diferença, use Corrigir saldo: a conta recomeça do zero com o valor do console.'
+        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Valor estimado pelo uso no site. Uma vez por mês, compare com o console da Anthropic. Se tiver diferença, use Corrigir saldo com o que sobrou no console (e, se quiser, quanto você colocou no total): a conta recomeça desses valores.'
               + (' Últimos créditos: ' + " · ".join(f"US$ {br(float(x['us']))} em {e(x.get('quando') or '')}" for x in reversed(ult)) + '.' if ult else '') + '</p>')
     return h
 
@@ -7542,13 +7543,16 @@ def _tratar_contas(handler):
             u = conta_buscar(email, fresco=True) if email else None
             if acao in ("saldo_colocar", "saldo_corrigir"):
                 try:
-                    t = str(d.get("valor", "")).replace("US$", "").replace(" ", "")
-                    v = float(t.replace(".", "").replace(",", ".") if "," in t else t)
-                    if v < 0 or v > 100000 or (acao == "saldo_colocar" and v == 0):
+                    num = lambda x: float(x.replace(".", "").replace(",", ".") if "," in x else x)
+                    v = num(str(d.get("valor", "")).replace("US$", "").replace(" ", ""))
+                    tt = str(d.get("total", "")).replace("US$", "").replace(" ", "")
+                    tot = num(tt) if tt else None
+                    if v < 0 or v > 100000 or (acao == "saldo_colocar" and v == 0) or (tot is not None and not v <= tot <= 100000):
                         raise ValueError
-                    saldo_ant_registrar(v, corrigir=acao == "saldo_corrigir")
+                    saldo_ant_registrar(v, corrigir=acao == "saldo_corrigir", total=tot)
                     vt = f"{v:.2f}".replace(".", ",")
-                    aviso = f"Registrado: US$ {vt} colocados na Anthropic." if acao == "saldo_colocar" else f"Saldo corrigido para US$ {vt}."
+                    aviso = (f"Registrado: US$ {vt} colocados na Anthropic." if acao == "saldo_colocar"
+                             else f"Saldo corrigido: sobrou US$ {vt}" + (f" de US$ {tot:.2f} colocados.".replace(".", ",", 1) if tot is not None else "."))
                 except Exception:
                     aviso = "Valor inválido. Escreva só o número, por exemplo 500 ou 37,50."
                 if acao == "mais7":
