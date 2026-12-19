@@ -723,6 +723,62 @@ def _uso_dona_ler():
     return u if isinstance(u, dict) and u.get("mes") == _mes_br() else {"mes": _mes_br()}
 
 
+# Saldo na Anthropic (estimado): a CEO registra no Admin cada crédito que coloca no console da Anthropic;
+# o site desconta o custo estimado de cada uso da IA (dos clientes e dela). Fica na tabela "fotos", como o uso da dona.
+_SALDO_ANT = "anthropic:saldo"
+SALDO_ANT_AVISO_US = float(os.environ.get("SALDO_ANTHROPIC_AVISO", "20") or 20)  # e-mail quando o saldo estimado ficar abaixo disso
+
+
+def saldo_ant_ler():
+    try:
+        r = _sb("GET", "fotos?email=eq." + urllib.parse.quote(_SALDO_ANT) + "&select=img")
+        d = json.loads(r[0]["img"]) if r else {}
+    except Exception:
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def _saldo_ant_gravar(d):
+    _sb("POST", "fotos?on_conflict=email", {"email": _SALDO_ANT, "img": json.dumps(d)}, "resolution=merge-duplicates,return=minimal")
+
+
+def saldo_ant_valor(d):
+    return sum(float(x.get("us") or 0) for x in d.get("depositos") or []) - float(d.get("gasto") or 0)
+
+
+def saldo_ant_descontar(us):
+    """Depois de cada uso da IA: desconta o custo estimado do saldo. Avisa a CEO uma vez quando fica baixo."""
+    if us <= 0:
+        return
+    try:
+        d = saldo_ant_ler()
+        if not d.get("depositos"):
+            return  # ainda não registrou nenhum crédito: nada para descontar
+        d["gasto"] = round(float(d.get("gasto") or 0) + us, 6)
+        baixo = saldo_ant_valor(d) < SALDO_ANT_AVISO_US
+        avisar = baixo and not d.get("avisado")
+        d["avisado"] = baixo and (d.get("avisado") or avisar)
+        _saldo_ant_gravar(d)
+        if avisar:
+            _em_fundo(email_saldo_ant_baixo, saldo_ant_valor(d))
+    except Exception as ex:
+        sys.stderr.write("saldo anthropic: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
+
+
+def saldo_ant_registrar(us, corrigir=False):
+    """Admin: registra um crédito colocado na Anthropic, ou corrige o saldo para o valor visto no console."""
+    d = saldo_ant_ler()
+    agora = time.strftime("%d/%m/%Y", time.gmtime(time.time() - 3 * 3600))
+    if corrigir:
+        dif = round(us - saldo_ant_valor(d), 6)
+        d["depositos"] = (d.get("depositos") or []) + [{"us": dif, "quando": agora, "ajuste": True}]
+    else:
+        d["depositos"] = (d.get("depositos") or []) + [{"us": us, "quando": agora}]
+    d["avisado"] = saldo_ant_valor(d) < SALDO_ANT_AVISO_US
+    _saldo_ant_gravar(d)
+    return d
+
+
 def uso_ia_ler(c):
     """Uso da IA do mês atual: {"mes", "leitura", "pergunta", "manifestacao", "total", "lotes"}."""
     if (c or {}).get("dona"):
@@ -804,6 +860,7 @@ def uso_ia_somar(c, acao, lote):
         with _uso_trava:
             try:
                 u = _uso_dona_ler()
+                antes = _gasto_us(u)
                 u["total"] = int(u.get("total") or 0) + 1
                 if acao == "manifestacao":
                     u["manif_partes"] = int(u.get("manif_partes") or 0) + 1
@@ -812,6 +869,7 @@ def uso_ia_somar(c, acao, lote):
                     if acao == "manifestacao" and lote:
                         u["lotes"] = ((u.get("lotes") or []) + [lote])[-20:]
                 _sb("POST", "fotos?on_conflict=email", {"email": _USO_DONA, "img": json.dumps(u)}, "resolution=merge-duplicates,return=minimal")
+                saldo_ant_descontar(_gasto_us(u) - antes)
             except Exception as ex:
                 sys.stderr.write("uso_ia (dona): não consegui somar (" + erro_txt(ex)[:200] + ")\n"); sys.stderr.flush()
         return None
@@ -820,6 +878,7 @@ def uso_ia_somar(c, acao, lote):
     with _uso_trava:
         try:
             u = uso_ia_ler(conta_buscar(c["email"], fresco=True) or c)
+            antes = _gasto_us(u)
             u["total"] = int(u.get("total") or 0) + 1
             if acao == "manifestacao":
                 u["manif_partes"] = int(u.get("manif_partes") or 0) + 1  # para a estimativa de custo no Admin
@@ -839,6 +898,7 @@ def uso_ia_somar(c, acao, lote):
                 u["avisos"] = ja + ["creditos:" + tipo] + (["creditos:quase"] if tipo == "fim" else [])
                 avisar.append(("creditos", usado, lim, tipo))
             conta_mudar(c["email"], {"uso_ia": u})
+            saldo_ant_descontar(_gasto_us(u) - antes)
             for k, usado, lim, tipo in avisar[:1]:
                 _em_fundo(email_uso_ia, {"email": c["email"], "nome": c.get("nome") or ""}, k, usado, lim, tipo)
         except Exception as ex:
@@ -6083,6 +6143,51 @@ def _admin_saldo_ia(us, gasto):
             'O saldo real fica no console da Anthropic, em Billing.</p>')
 
 
+def _admin_saldo_ant(us):
+    """Saldo estimado na Anthropic: o que a CEO colocou menos o que o site estima que foi gasto."""
+    from html import escape as e
+    br = lambda v: f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    d = saldo_ant_ler()
+    deps = d.get("depositos") or []
+    colocado = sum(float(x.get("us") or 0) for x in deps if not x.get("ajuste"))  # só os créditos de verdade
+    saldo = saldo_ant_valor(d)
+    gasto = colocado - saldo  # inclui as correções feitas pelo console
+    reservado = 0.0
+    for u in us:
+        if _e_black(u) and _situacao(u)["cod"] in ("ativo", "atrasado", "cancelado"):
+            uso = uso_ia_ler(u)
+            reservado += max(0.0, CARTEIRA_IA_US * (1 + recargas_liberadas(uso)) - _gasto_us(uso))
+    livre = saldo - reservado
+    cx = "flex:1 1 150px;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:10px 14px"
+    lb = "display:block;font-size:12px;color:#94a3bb"
+    vl = "display:block;font-size:20px;font-weight:800;margin-top:2px;color:"
+    cor = "#f87171" if saldo < SALDO_ANT_AVISO_US else "#D4AF37"
+    h = '<h3 style="margin:22px 0 6px;font-size:15px">Saldo na Anthropic</h3>'
+    if not deps:
+        h += '<p style="font-size:13px;color:#94a3bb;margin:0 0 8px">Registre aqui o crédito que você já tem no console da Anthropic (Billing). A partir daí o site desconta cada uso da IA e mostra o saldo.</p>'
+    else:
+        h += (f'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 8px">'
+              f'<div style="{cx}"><span style="{lb}">Total que você colocou</span><span style="{vl}#D4AF37">US$ {br(colocado)}</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Gasto até agora</span><span style="{vl}#D4AF37">US$ {br(gasto)}</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Saldo estimado</span><span style="{vl}{cor}">US$ {br(saldo)}</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Reservado para os Black</span><span style="{vl}#D4AF37">US$ {br(reservado)}</span><span style="{lb}">o que eles ainda podem usar no mês</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Livre</span><span style="{vl}{"#f87171" if livre < 0 else "#3ecf8e"}">US$ {br(livre)}</span><span style="{lb}">inclui o seu uso como licitante</span></div></div>')
+        if livre < 0:
+            h += '<p style="font-size:13px;color:#f87171;margin:0 0 8px">⚠️ O saldo não cobre o que os assinantes Black ainda podem usar. Coloque mais crédito na Anthropic.</p>'
+    inp = "width:120px;padding:7px 9px;border-radius:8px;border:1px solid #3A414B;background:#0E1216;color:#F3F4F6"
+    h += (f'<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px">'
+          f'<form method="post" action="/admin" style="display:flex;gap:6px;align-items:center;margin:0">US$ <input name="valor" inputmode="decimal" placeholder="500" style="{inp}" required>'
+          f'<button name="acao" value="saldo_colocar">Registrar crédito colocado</button></form>'
+          + (f'<form method="post" action="/admin" style="display:flex;gap:6px;align-items:center;margin:0" onsubmit="return confirm(\'Trocar o saldo estimado pelo valor que você viu no console da Anthropic?\')">US$ <input name="valor" inputmode="decimal" placeholder="{br(max(saldo, 0))}" style="{inp}" required>'
+             f'<button name="acao" value="saldo_corrigir" class="sec" style="background:transparent;color:#B0B8C4;border:1px solid #3A414B">Corrigir saldo</button></form>' if deps else "")
+          + '</div>')
+    if deps:
+        ult = [x for x in deps if not x.get("ajuste")][-5:]
+        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Valor estimado pelo uso no site. Uma vez por mês, compare com o console da Anthropic e use Corrigir saldo se tiver diferença.'
+              + (' Últimos créditos: ' + " · ".join(f"US$ {br(float(x['us']))} em {e(x.get('quando') or '')}" for x in reversed(ult)) + '.' if ult else '') + '</p>')
+    return h
+
+
 def _admin_recargas(us):
     """Recargas pagas pelo Asaas: as que esperam a CEO liberar (com o botão) e as já liberadas no mês."""
     from html import escape as e
@@ -6095,8 +6200,8 @@ def _admin_recargas(us):
     if not fila:
         h += '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhuma recarga esperando.</p>'
     else:
-        h += ('<p style="font-size:12px;color:#94a3bb;margin:0 0 6px">Para cada uma: coloque US$ ' + br(CARTEIRA_IA_US)
-              + ' de crédito no console da Anthropic e depois clique em Liberar. O cliente recebe 100 créditos e um e-mail.</p>'
+        h += ('<p style="font-size:12px;color:#94a3bb;margin:0 0 6px">Para cada uma: confira se o Saldo na Anthropic tem pelo menos US$ ' + br(CARTEIRA_IA_US)
+              + ' livres e clique em Liberar. O cliente recebe 100 créditos e um e-mail.</p>'
               + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Pago em</th><th style="text-align:right">Valor</th><th></th></tr>'
               + "".join(f'''<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td><td>{e(r.get('pago') or '')}</td>
 <td style="text-align:right;font-weight:800">{_brl(float(r.get('valor') or 0))}</td>
@@ -6134,7 +6239,7 @@ def _admin_uso_ia(us):
 <td style="text-align:right;font-weight:800">US$ {br(custo)}</td></tr>""")
     ano, mes = _mes_br().split("-")
     tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
-    tit += _admin_saldo_ia(us, soma) + _admin_recargas(us)
+    tit += _admin_saldo_ia(us, soma) + _admin_saldo_ant(us) + _admin_recargas(us)
     tit += '<h3 style="margin:22px 0 6px;font-size:15px">Saldo de cada assinante</h3>'
     if not linhas:
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
@@ -6562,10 +6667,18 @@ def recarga_liberar(email, rid):
     return f"{email}: recarga liberada (+100 créditos de IA)."
 
 
+def email_saldo_ant_baixo(saldo):
+    html = _em_casca("Saldo na Anthropic está baixo ⚠️", [
+        _em_p(f"O saldo estimado na Anthropic está em <b>US$ {f'{saldo:.2f}'.replace('.', ',')}</b>. Coloque mais crédito no console da Anthropic (Billing) e registre o valor no Admin, em \"Saldo na Anthropic\".").replace("margin:0 0 14px", "margin:0"),
+        _em_botao("Abrir o Admin", SITE_PUBLICO + "/admin"),
+    ])
+    enviar_email("NaMiraPregão: saldo na Anthropic está baixo", html, _email_dono())
+
+
 def email_recarga_dona(u, valor):
     html = _em_casca("Recarga de créditos de IA paga 💳", [
         _em_p(f"<b>{u.get('nome') or u.get('email')}</b> ({u.get('email')}) pagou uma recarga de créditos de IA de <b>{_brl(valor)}</b>.").replace("margin:0 0 14px", "margin:0"),
-        _em_nota(f"Coloque <b>US$ {CARTEIRA_IA_US:.2f}</b> de crédito no console da Anthropic (Billing) e depois clique em <b>Liberar</b> no Admin, em \"Recargas pagas\".".replace(".00", ",00"), tracejada=False),
+        _em_nota(f"Confira no Admin se o <b>Saldo na Anthropic</b> tem pelo menos <b>US$ {f'{CARTEIRA_IA_US:.2f}'.replace('.', ',')}</b> livres (se não tiver, coloque crédito no console da Anthropic e registre) e depois clique em <b>Liberar</b>, em \"Recargas pagas\".", tracejada=False),
         _em_botao("Abrir o Admin", SITE_PUBLICO + "/admin"),
     ])
     enviar_email("NaMiraPregão: recarga de IA paga — " + (u.get("nome") or u.get("email") or "")[:60], html, _email_dono())
@@ -7427,8 +7540,18 @@ def _tratar_contas(handler):
         if handler.command == "POST":
             d = _ler_form(handler)
             email, acao = d.get("email", ""), d.get("acao", "")
-            u = conta_buscar(email, fresco=True)
-            if u:
+            u = conta_buscar(email, fresco=True) if email else None
+            if acao in ("saldo_colocar", "saldo_corrigir"):
+                try:
+                    t = str(d.get("valor", "")).replace("US$", "").replace(" ", "")
+                    v = float(t.replace(".", "").replace(",", ".") if "," in t else t)
+                    if v < 0 or v > 100000 or (acao == "saldo_colocar" and v == 0):
+                        raise ValueError
+                    saldo_ant_registrar(v, corrigir=acao == "saldo_corrigir")
+                    vt = f"{v:.2f}".replace(".", ",")
+                    aviso = f"Registrado: US$ {vt} colocados na Anthropic." if acao == "saldo_colocar" else f"Saldo corrigido para US$ {vt}."
+                except Exception:
+                    aviso = "Valor inválido. Escreva só o número, por exemplo 500 ou 37,50."
                 if acao == "mais7":
                     base = max(time.time(), _quando(u.get("teste_ate")))
                     conta_mudar(email, {"status": "teste", "teste_ate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(base + 7 * 86400))})
