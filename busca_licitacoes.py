@@ -6002,7 +6002,7 @@ def _doc_valido(d):
 def _plano_txt(u):
     """Nome do plano para o Admin: Silver / Premium / Black (mensal ou anual), ou Teste grátis."""
     if u.get("dona"):
-        return "Black (dona)"
+        return "Black (CEO)"
     p = str(u.get("plano") or "")
     if u.get("status") == "teste":
         return "Teste grátis"
@@ -6028,6 +6028,24 @@ def _selo_plano(c, ver=""):
     return f'<span class="nm-selo {k}" title="Seu plano: {nome}"><i>{ico}</i>{nome}</span>'
 
 
+def _admin_saldo_ia(us, gasto):
+    """Resumo para controle: quanto deixar na Anthropic e quanto a recarga deve repor neste mês (estimativas)."""
+    ativos = sum(1 for u in us if _e_black(u) and _situacao(u)["cod"] in ("ativo", "atrasado", "cancelado"))
+    br = lambda v: f"{v:.2f}".replace(".", ",")
+    rec = ativos * CARTEIRA_IA_US
+    cx = "flex:1 1 180px;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:10px 14px"
+    lb = "display:block;font-size:12px;color:#94a3bb"
+    vl = "display:block;font-size:20px;font-weight:800;color:#D4AF37;margin-top:2px"
+    return (f'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 10px">'
+            f'<div style="{cx}"><span style="{lb}">Assinantes Black ativos</span><span style="{vl}">{ativos}</span></div>'
+            f'<div style="{cx}"><span style="{lb}">Saldo normal (deixar na Anthropic)</span><span style="{vl}">US$ {br(rec)}</span>'
+            f'<span style="{lb}">US$ {br(CARTEIRA_IA_US)} por assinante Black</span></div>'
+            f'<div style="{cx}"><span style="{lb}">Recarga extra deste mês</span><span style="{vl}">US$ {br(gasto)}</span>'
+            f'<span style="{lb}">O que já foi gasto e a recarga vai repor</span></div></div>'
+            '<p style="font-size:12px;color:#94a3bb;margin:0 0 8px">Estimativas calculadas pelo uso no site (inclui os seus testes). '
+            'O saldo real e as recargas ficam no console da Anthropic, em Billing.</p>')
+
+
 def _admin_uso_ia(us):
     """Quadro do Admin: uso da IA no mês de cada assinante Black (e de quem usou, mesmo sem Black)."""
     from html import escape as e
@@ -6050,6 +6068,7 @@ def _admin_uso_ia(us):
 <td style="text-align:right">US$ {custo_txt}</td><td style="text-align:right;color:{cor_s};font-weight:800">US$ {f"{saldo:.2f}".replace(".", ",")}<br><small style="color:#94a3bb;font-weight:400">de US$ {f"{CARTEIRA_IA_US:.2f}".replace(".", ",")} · cliente vê {cred} créditos</small></td></tr>""")
     ano, mes = _mes_br().split("-")
     tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
+    tit += _admin_saldo_ia(us, soma)
     if not linhas:
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
     return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Plano</th><th>Leituras</th><th>Perguntas</th><th>Manifestações</th><th style="text-align:right">Usado</th><th style="text-align:right">Saldo</th></tr>'
