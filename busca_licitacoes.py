@@ -4874,9 +4874,9 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
         ${R.pendente && !U.dona ? `<p>Recebemos o pagamento da sua recarga. Estamos liberando os créditos e você recebe um e-mail assim que entrarem.</p>`
           : `<p>${U.dona ? "Você é a CEO: sem limite de créditos. O cliente Black vê aqui a compra de créditos extras." : resta <= 0 ? "Compre créditos extras e continue usando as ferramentas com IA." : "Os créditos renovam todo dia 1º. Se precisar de mais antes disso, compre créditos extras no valor que quiser."}</p>
-            <form method="post" action="/recarga-ia" class="ct-rec" onsubmit="${U.dona ? "alert('Teste da CEO: aqui o cliente vai para o pagamento no Asaas. Nenhuma cobrança foi criada.');return false" : ""}">
-              <label>Valor <select name="us" id="ct-us" style="margin:0 6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-weight:700">${(R.valores || []).map((v) => `<option value="${v}"${v === 10 ? " selected" : ""}>US$ ${v}</option>`).join("")}</select></label>
-              <span id="ct-rec-txt"></span>
+            <form method="post" action="/recarga-ia" class="ct-rec" style="display:grid;gap:10px;justify-items:start;margin:4px 0 8px" onsubmit="${U.dona ? "alert('Teste da CEO: aqui o cliente vai para o pagamento no Asaas. Nenhuma cobrança foi criada.');return false" : ""}">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><label>Valor <select name="us" id="ct-us" style="margin:0 6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-weight:700">${(R.valores || []).map((v) => `<option value="${v}"${v === 10 ? " selected" : ""}>US$ ${v}</option>`).join("")}</select></label>
+              <span id="ct-rec-txt"></span></div>
               <button type="submit" class="ct-bt" id="ct-rec-bt"${R.pode || U.dona ? "" : " disabled"}>Comprar créditos</button></form>
             <small>Pague por Pix, boleto ou cartão. Os créditos entram depois que o pagamento é confirmado.</small>`}
         </div></div>`;
