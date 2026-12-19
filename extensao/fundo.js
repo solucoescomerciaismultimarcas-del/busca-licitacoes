@@ -330,5 +330,21 @@ async function roboDeNovo(compra, n) {
 function roboAvisar(c, n, tit, texto) {
   chrome.notifications.create("siga-robo-" + Date.now(), { type: "basic", iconUrl: "icone.png", priority: 2, requireInteraction: true, title: tit, message: texto + " · " + titulo(c) });
 }
-chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: SIGA }));
+// Avisos da CEO (créditos de um assinante acabaram, recarga paga, saldo baixo): o site só responde para a conta da CEO
+const SITE = "https://namirapregao.com.br";
+async function avisosCeo() {
+  try {
+    const r = await fetch(SITE + "/api/avisos-ceo", { credentials: "include", cache: "no-store" });
+    if (!r.ok) return;
+    const avisos = (await r.json()).avisos || [];
+    if (!avisos.length) return;
+    const { ceoVistos } = await chrome.storage.local.get({ ceoVistos: [] });
+    const novos = avisos.filter((a) => a.id && !ceoVistos.includes(a.id));
+    novos.forEach((a, i) => chrome.notifications.create("ceo-" + Date.now() + "-" + i, { type: "basic", iconUrl: "icone.png", priority: 2, requireInteraction: true, title: a.titulo, message: a.texto }));
+    if (novos.length) await chrome.storage.local.set({ ceoVistos: ceoVistos.concat(novos.map((a) => a.id)).slice(-300) });
+  } catch (e) {}
+}
+chrome.alarms.get("ceo-avisos", (a) => { if (!a) chrome.alarms.create("ceo-avisos", { delayInMinutes: 1, periodInMinutes: 5 }); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "ceo-avisos") avisosCeo(); });
+chrome.notifications.onClicked.addListener((id) => chrome.tabs.create({ url: String(id).startsWith("ceo-") ? SITE + "/admin" : SIGA }));
 chrome.runtime.onInstalled.addListener(atualizarSelo);

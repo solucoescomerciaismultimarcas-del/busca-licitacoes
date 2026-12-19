@@ -6773,6 +6773,34 @@ def recarga_liberar(email, rid):
     return f"{email}: recarga liberada (+{recarga_creditos(us)} créditos de IA)."
 
 
+def avisos_ceo():
+    """Avisos para a CEO, que a extensão mostra como janela no Windows. Cada aviso tem um id fixo
+    (a extensão mostra cada id uma vez só)."""
+    lista = []
+    mes = _mes_br()
+    nome_mes = MESES_BR[int(mes.split("-")[1]) - 1]
+    for u in contas_listar():
+        if not _e_black(u):
+            continue
+        uso = uso_ia_ler(u)
+        nome = u.get("nome") or u.get("email")
+        lim = limite_creditos(uso)
+        if lim - creditos_usados(uso) <= 0:
+            lista.append({"id": f"fim|{mes}|{u.get('email')}|{lim}", "titulo": "Créditos de IA acabaram",
+                          "texto": f"{nome} usou os {lim} créditos de {nome_mes}."})
+        for r in uso.get("recargas") or []:
+            if not r.get("liberada"):
+                lista.append({"id": "recarga|" + str(r.get("id")), "titulo": "Recarga paga: libere no Admin",
+                              "texto": f"{nome} pagou {_brl(float(r.get('valor') or 0))} por {recarga_creditos(float(r.get('us') or CARTEIRA_IA_US))} créditos."})
+    d = saldo_ant_ler()
+    if d.get("depositos"):
+        saldo = saldo_ant_valor(d)
+        if saldo < SALDO_ANT_AVISO_US:
+            lista.append({"id": "saldo|" + _hoje_br(), "titulo": "Saldo na Anthropic baixo",
+                          "texto": f"Sobram cerca de US$ {_us_txt(saldo)}. Coloque crédito no console da Anthropic e registre no Admin."})
+    return lista
+
+
 def email_saldo_ant_baixo(saldo):
     html = _em_casca("Saldo na Anthropic está baixo ⚠️", [
         _em_p(f"O saldo estimado na Anthropic está em <b>US$ {f'{saldo:.2f}'.replace('.', ',')}</b>. Coloque mais crédito no console da Anthropic (Billing) e registre o valor no Admin, em \"Saldo na Anthropic\".").replace("margin:0 0 14px", "margin:0"),
@@ -8079,6 +8107,14 @@ class Handler(BaseHTTPRequestHandler):
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or (not _situacao(c)["bloqueado"] and _nivel(c) == "gold"))
             return self._send(200, json.dumps({"ok": ok}), "application/json; charset=utf-8")
+        if u.path == "/api/avisos-ceo":  # a extensão pergunta a cada 5 minutos (só a CEO recebe avisos)
+            c = _conta(self)
+            try:
+                av = avisos_ceo() if c and c.get("dona") else []
+            except Exception as ex:
+                sys.stderr.write("avisos-ceo: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
+                av = []
+            return self._send(200, json.dumps({"avisos": av}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/uasg":  # nome do órgão pelo código da UASG (para o MiraRobô)
             q = urllib.parse.parse_qs(u.query)
             return self._send(200, json.dumps({"nome": nome_uasg((q.get("c") or [""])[0])}), "application/json; charset=utf-8")
