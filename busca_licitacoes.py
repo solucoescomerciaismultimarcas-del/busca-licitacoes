@@ -769,9 +769,8 @@ def saldo_ant_registrar(us, corrigir=False):
     """Admin: registra um crédito colocado na Anthropic, ou corrige o saldo para o valor visto no console."""
     d = saldo_ant_ler()
     agora = time.strftime("%d/%m/%Y", time.gmtime(time.time() - 3 * 3600))
-    if corrigir:
-        dif = round(us - saldo_ant_valor(d), 6)
-        d["depositos"] = (d.get("depositos") or []) + [{"us": dif, "quando": agora, "ajuste": True}]
+    if corrigir:  # recomeça do zero a partir do valor visto no console da Anthropic
+        d = {"depositos": [{"us": us, "quando": agora, "base": True}], "gasto": 0}
     else:
         d["depositos"] = (d.get("depositos") or []) + [{"us": us, "quando": agora}]
     d["avisado"] = saldo_ant_valor(d) < SALDO_ANT_AVISO_US
@@ -6183,7 +6182,7 @@ def _admin_saldo_ant(us):
           + '</div>')
     if deps:
         ult = [x for x in deps if not x.get("ajuste")][-5:]
-        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Valor estimado pelo uso no site. Uma vez por mês, compare com o console da Anthropic e use Corrigir saldo se tiver diferença.'
+        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Valor estimado pelo uso no site. Uma vez por mês, compare com o console da Anthropic. Se tiver diferença, use Corrigir saldo: a conta recomeça do zero com o valor do console.'
               + (' Últimos créditos: ' + " · ".join(f"US$ {br(float(x['us']))} em {e(x.get('quando') or '')}" for x in reversed(ult)) + '.' if ult else '') + '</p>')
     return h
 
