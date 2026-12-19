@@ -815,9 +815,15 @@ def pode_comprar_recarga(u):
 
 
 def _gasto_us(u):
-    """Custo estimado (US$) do que a pessoa já usou da IA no mês."""
-    n = {k: int(u.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total")}
-    outros = max(0, n["total"] - n["leitura"] - n["pergunta"] - int(u.get("manif_partes") or 0))
+    """Custo (US$) do que a pessoa já usou da IA no mês: o custo real de cada uso (informado pela Anthropic)
+    e, para os usos de antes do custo real, a estimativa por tipo de uso."""
+    r = u.get("real") or {}
+    n = {k: max(0, int(u.get(k) or 0) - int(r.get(k) or 0)) for k in ("leitura", "pergunta", "manifestacao", "total")}
+    outros = max(0, n["total"] - n["leitura"] - n["pergunta"] - max(0, int(u.get("manif_partes") or 0) - int(r.get("manif_partes") or 0)))
+    return float(u.get("gasto_real") or 0) + _gasto_estimado(n, outros)
+
+
+def _gasto_estimado(n, outros):
     return n["leitura"] * CUSTO_IA_US["leitura"] + n["pergunta"] * CUSTO_IA_US["pergunta"] + n["manifestacao"] * CUSTO_IA_US["manifestacao"] + outros * CUSTO_IA_US["outros"]
 
 
@@ -852,7 +858,22 @@ def uso_ia_conferir(c, acao, lote):
     return ""
 
 
-def uso_ia_somar(c, acao, lote):
+def _somar_real(u, antes_n, custo):
+    """Guarda o custo real deste uso e quais contadores ele já cobre (para não estimar de novo)."""
+    if custo is None:
+        return
+    u["gasto_real"] = round(float(u.get("gasto_real") or 0) + float(custo), 6)
+    r = u.get("real") or {}
+    for k in ("leitura", "pergunta", "manifestacao", "total", "manif_partes"):
+        r[k] = int(r.get(k) or 0) + int(u.get(k) or 0) - int(antes_n.get(k) or 0)
+    u["real"] = r
+
+
+def _contadores(u):
+    return {k: int(u.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total", "manif_partes")}
+
+
+def uso_ia_somar(c, acao, lote, custo=None):
     """Depois que a IA respondeu: soma 1 no mês. Devolve {"acao", "usado", "limite"} para a ferramenta avisar."""
     if not c:
         return None
@@ -860,7 +881,7 @@ def uso_ia_somar(c, acao, lote):
         with _uso_trava:
             try:
                 u = _uso_dona_ler()
-                antes = _gasto_us(u)
+                antes, antes_n = _gasto_us(u), _contadores(u)
                 u["total"] = int(u.get("total") or 0) + 1
                 if acao == "manifestacao":
                     u["manif_partes"] = int(u.get("manif_partes") or 0) + 1
@@ -868,6 +889,7 @@ def uso_ia_somar(c, acao, lote):
                     u[acao] = int(u.get(acao) or 0) + 1
                     if acao == "manifestacao" and lote:
                         u["lotes"] = ((u.get("lotes") or []) + [lote])[-20:]
+                _somar_real(u, antes_n, custo)
                 _sb("POST", "fotos?on_conflict=email", {"email": _USO_DONA, "img": json.dumps(u)}, "resolution=merge-duplicates,return=minimal")
                 saldo_ant_descontar(_gasto_us(u) - antes)
             except Exception as ex:
@@ -878,7 +900,7 @@ def uso_ia_somar(c, acao, lote):
     with _uso_trava:
         try:
             u = uso_ia_ler(conta_buscar(c["email"], fresco=True) or c)
-            antes = _gasto_us(u)
+            antes, antes_n = _gasto_us(u), _contadores(u)
             u["total"] = int(u.get("total") or 0) + 1
             if acao == "manifestacao":
                 u["manif_partes"] = int(u.get("manif_partes") or 0) + 1  # para a estimativa de custo no Admin
@@ -891,6 +913,7 @@ def uso_ia_somar(c, acao, lote):
                         u["lotes"] = (lotes + [lote])[-20:]
                 if acao:
                     u[acao] = int(u.get(acao) or 0) + 1
+            _somar_real(u, antes_n, custo)
             avisar = []  # e-mail quando os créditos chegam a 80% e quando acabam (uma vez por mês cada)
             usado, ja, lim = creditos_usados(u), u.get("avisos") or [], limite_creditos(u)
             tipo = "fim" if usado >= lim else ("quase" if usado >= lim - 20 else "")
@@ -935,6 +958,21 @@ def pode_ferramentas_black(c):
     if c.get("dona"):
         return True
     return _e_black(c) and _situacao(c)["cod"] in ("ativo", "atrasado", "cancelado")
+
+
+# Preço da Anthropic por milhão de tokens (US$): entrada, saída. Usado para calcular o custo real de cada uso.
+PRECO_IA_MTOK = (("fable", 8.0, 40.0), ("mythos", 8.0, 40.0), ("opus", 4.0, 20.0), ("sonnet", 2.0, 10.0), ("haiku", 0.10, 0.50))
+
+
+def ia_custo_us(resp, modelo):
+    """Custo real de uma resposta da IA, pelos tokens que a Anthropic informa (inclui o raciocínio, cobrado como saída)."""
+    us = resp.get("usage") or {}
+    m = str(resp.get("model") or modelo or "").lower()
+    ent, sai = next(((a, b) for k, a, b in PRECO_IA_MTOK if k in m), (8.0, 40.0))  # modelo desconhecido: preço mais alto, para não faltar
+    tin, tcw, tcr = int(us.get("input_tokens") or 0), int(us.get("cache_creation_input_tokens") or 0), int(us.get("cache_read_input_tokens") or 0)
+    if "haiku" in m and tin + tcw + tcr > 100_000:  # Haiku: prompt acima de 100 mil tokens custa 5x
+        ent, sai = ent * 5, sai * 5
+    return (tin * ent + tcw * ent * 1.25 + tcr * ent * 0.1 + int(us.get("output_tokens") or 0) * sai) / 1_000_000
 
 
 def ia_perguntar(texto, imagens, nivel, ferramenta=None):
@@ -983,7 +1021,8 @@ def ia_perguntar(texto, imagens, nivel, ferramenta=None):
     if resp.get("stop_reason") == "refusal":
         raise RuntimeError("a IA não aceitou analisar este conteúdo; revise os arquivos e tente de novo")
     texto = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
-    return {"texto": texto, "cortado": resp.get("stop_reason") == "max_tokens", "modelo": resp.get("model") or modelo}
+    return {"texto": texto, "cortado": resp.get("stop_reason") == "max_tokens", "modelo": resp.get("model") or modelo,
+            "custo_us": ia_custo_us(resp, modelo) if resp.get("usage") else None}
 
 
 def enviar_video(h, nome):
@@ -4716,7 +4755,7 @@ function saldoIA() {
   const d = U.det || [0, 0, 0], pl = (n, a, b) => n + " " + (n === 1 ? a : b);
   return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seus créditos de IA em ${U.mes}</b><small>Renovam em 1º de ${U.prox}</small></div>
     <div class="pl-s-grade">${U.itens.map(linha).join("")}</div>
-    <small class="pl-s-det">Este mês: ${pl(d[0], "leitura de edital", "leituras de edital")} · ${pl(d[1], "pergunta", "perguntas")} · ${pl(d[2], "manifestação", "manifestações")}. Cada uso gasta um pouco dos créditos; a manifestação é a que mais gasta.</small></section>`;
+    <small class="pl-s-det">Este mês: ${pl(d[0], "leitura de edital", "leituras de edital")} · ${pl(d[1], "pergunta", "perguntas")} · ${pl(d[2], "manifestação", "manifestações")}. Cada uso desconta o custo daquele trabalho; a manifestação é a que mais gasta.</small></section>`;
 }
 
 const PAINEL_PAG = {
@@ -4807,11 +4846,11 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
     const usado = U.itens[0][2], resta = Math.max(0, U.itens[0][3] - usado), R = U.recarga || {};
     h += saldoIA() + `<div class="ct-grade">
       <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
-        <li><span>Pergunte ao edital</span><i>¼ de crédito</i></li>
-        <li><span>Leitura de edital</span><i>½ crédito</i></li>
-        <li><span>Manifestação</span><i>cerca de 2 créditos</i></li>
-        <li><span>Calculadora, Proposta e Fornecedor</span><i>bem pouco</i></li></ul>
-        <small>Valores aproximados: um edital grande gasta um pouco mais.</small></div>
+        <li><span>Leitura de edital</span><i>cerca de 4 créditos</i></li>
+        <li><span>Pergunte ao edital</span><i>cerca de 1 a 3 créditos</i></li>
+        <li><span>Manifestação</span><i>a que mais gasta</i></li>
+        <li><span>Calculadora, Proposta e Fornecedor</span><i>menos de 1 crédito</i></li></ul>
+        <small>Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta mais que um pequeno.</small></div>
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
         ${U.dona ? `<p>Você é a CEO: sem limite de créditos. O cliente Black vê aqui o botão para comprar a recarga de 100 créditos por ${R.preco}.</p>`
@@ -6139,8 +6178,8 @@ def _admin_saldo_ia(us, gasto):
             f'<span style="{lb}">US$ {br(CARTEIRA_IA_US)} por assinante Black</span></div>'
             f'<div style="{cx}"><span style="{lb}">Gasto do mês</span><span style="{vl}">US$ {br(gasto)}</span>'
             f'<span style="{lb}">Soma do uso de todos neste mês</span></div></div>'
-            + '<p style="font-size:12px;color:#94a3bb;margin:0 0 8px">Estimativas calculadas pelo uso no site (inclui os seus testes). '
-            'O saldo real fica no console da Anthropic, em Billing.</p>')
+            + '<p style="font-size:12px;color:#94a3bb;margin:0 0 8px">Calculado pelo custo real de cada uso, que a Anthropic informa a cada resposta (inclui os seus testes). '
+            'O saldo oficial fica no console da Anthropic, em Billing.</p>')
 
 
 def _admin_saldo_ant(us):
@@ -6188,7 +6227,7 @@ def _admin_saldo_ant(us):
           + '</div>')
     if deps:
         ult = [x for x in deps if not x.get("ajuste")][-5:]
-        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Valor estimado pelo uso no site. Uma vez por mês, compare com o console da Anthropic. Se tiver diferença, use Corrigir saldo com o que sobrou no console (e, se quiser, quanto você colocou no total): a conta recomeça desses valores.'
+        h += ('<p style="font-size:12px;color:#94a3bb;margin:8px 0 0">Calculado pelo custo real de cada uso. Uma vez por mês, compare com o console da Anthropic. Se tiver diferença, use Corrigir saldo com o que sobrou no console (e, se quiser, quanto você colocou no total): a conta recomeça desses valores.'
               + (' Últimos créditos: ' + " · ".join(f"US$ {br(float(x['us']))} em {e(x.get('quando') or '')}" for x in reversed(ult)) + '.' if ult else '') + '</p>')
     return h
 
@@ -6250,7 +6289,7 @@ def _admin_uso_ia(us):
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
     return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Saldo</th><th style="text-align:right">Gasto do mês</th></tr>'
             + "".join(linhas) + f'<tr><td colspan="2" style="text-align:right"><b>Total gasto no mês</b></td><td style="text-align:right"><b>US$ {br(soma)}</b></td></tr></table></div>'
-            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se acabar antes do fim do mês, ele pode comprar uma recarga de 100 créditos por {_brl(RECARGA_IA_PRECO)} (só repasse do custo). Valores estimados. O saldo volta ao cheio no dia 1º.</p>')
+            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se acabar antes do fim do mês, ele pode comprar uma recarga de 100 créditos por {_brl(RECARGA_IA_PRECO)} (só repasse do custo). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
 
 
 def pagina_admin(aviso=""):
@@ -7935,8 +7974,9 @@ class Handler(BaseHTTPRequestHandler):
                 if barra:
                     return self._send(429, json.dumps({"erro": barra, "limite": True}, ensure_ascii=False), "application/json; charset=utf-8")
                 res = ia_perguntar(d.get("texto"), d.get("imagens") or [], d.get("nivel"), d.get("ferramenta"))
-                res["uso"] = uso_ia_somar(c, acao, lote)
-                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} {acao or ''} ok ({res.get('modelo')}, {len(res['texto'])} letras)\n"); sys.stderr.flush()
+                custo = res.pop("custo_us", None)
+                res["uso"] = uso_ia_somar(c, acao, lote, custo)
+                sys.stderr.write(f"ia: {d.get('ferramenta') or '-'} {acao or ''} ok ({res.get('modelo')}, {len(res['texto'])} letras, US$ {custo or 0:.4f})\n"); sys.stderr.flush()
                 return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             except ValueError as ex:
                 return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
