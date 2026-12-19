@@ -6175,11 +6175,17 @@ def _admin_saldo_ant(us):
         if livre < 0:
             h += '<p style="font-size:13px;color:#f87171;margin:0 0 8px">⚠️ O saldo não cobre o que os assinantes Black ainda podem usar. Coloque mais crédito na Anthropic.</p>'
     inp = "width:120px;padding:7px 9px;border-radius:8px;border:1px solid #3A414B;background:#0E1216;color:#F3F4F6"
-    h += (f'<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px">'
-          f'<form method="post" action="/admin" style="display:flex;gap:6px;align-items:center;margin:0">US$ <input name="valor" inputmode="decimal" placeholder="500" style="{inp}" required>'
-          f'<button name="acao" value="saldo_colocar">Registrar crédito colocado</button></form>'
-          + (f'<form method="post" action="/admin" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0" onsubmit="return confirm(\'Trocar o saldo estimado pelo valor que você viu no console da Anthropic?\')">Colocou no total US$ <input name="total" inputmode="decimal" placeholder="opcional" style="{inp}"> Sobrou no console US$ <input name="valor" inputmode="decimal" placeholder="{br(max(saldo, 0))}" style="{inp}" required>'
-             f'<button name="acao" value="saldo_corrigir" class="sec" style="background:transparent;color:#B0B8C4;border:1px solid #3A414B">Corrigir saldo</button></form>' if deps else "")
+    lin = "display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 10px"
+    cmp = "display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;flex:1 1 auto"
+    bt = "width:230px;flex:0 0 230px;margin:0;padding:9px 12px"
+    rot = "display:inline-flex;align-items:center;gap:6px;white-space:nowrap"
+    h += (f'<div style="font-size:13px;margin-top:4px">'
+          f'<form method="post" action="/admin" style="{lin}"><div style="{cmp}"><label style="{rot}">Crédito novo US$ <input name="valor" inputmode="decimal" placeholder="500" style="{inp}" required></label></div>'
+          f'<button name="acao" value="saldo_colocar" style="{bt}">Registrar crédito colocado</button></form>'
+          + (f'<form method="post" action="/admin" style="{lin}" onsubmit="return confirm(\'Trocar o saldo estimado pelo valor que você viu no console da Anthropic?\')"><div style="{cmp}">'
+             f'<label style="{rot}">Colocou no total US$ <input name="total" inputmode="decimal" placeholder="opcional" style="{inp}"></label>'
+             f'<label style="{rot}">Sobrou no console US$ <input name="valor" inputmode="decimal" placeholder="{br(max(saldo, 0))}" style="{inp}" required></label></div>'
+             f'<button name="acao" value="saldo_corrigir" class="sec" style="{bt};background:transparent;color:#B0B8C4;border:1px solid #3A414B">Corrigir saldo</button></form>' if deps else "")
           + '</div>')
     if deps:
         ult = [x for x in deps if not x.get("ajuste")][-5:]
