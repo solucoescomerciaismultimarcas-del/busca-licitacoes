@@ -693,17 +693,26 @@ IA_MODELOS = {
 LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 2000}  # por função: só referência; quem trava é a carteira
 # Carteira de IA do Black: cada assinante tem US$ CARTEIRA_IA_US por mês. O cliente vê isso como 100 "créditos de IA"
 # (1 crédito = 1% da carteira). Cada uso desconta o custo estimado (CUSTO_IA_US). Recomeça no dia 1º.
-CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "2.5") or 2.5)  # US$ 2,50 = 100 créditos (100 Black = US$ 250)
+CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "3") or 3)  # US$ 3,00 = 100 créditos (100 Black = US$ 300)
 # Recarga paga: quando os créditos do mês acabam, o Black compra mais 100 créditos (mais US$ CARTEIRA_IA_US na carteira)
 # pelo Asaas. É só repasse do custo, sem lucro. A CEO confere no Admin, coloca o crédito na Anthropic e libera.
 # Recarga de valor fixo: mais 100 créditos (mais US$ CARTEIRA_IA_US) por RECARGA_IA_PRECO reais
 # (cobre o dólar, o IOF do cartão e a taxa do Asaas, sem lucro). Pode comprar quantas vezes quiser, uma de cada vez.
-RECARGA_IA_PRECO = float(os.environ.get("RECARGA_IA_PRECO", "19.90") or 19.90)
+RECARGA_IA_PRECO = float(os.environ.get("RECARGA_IA_PRECO", "23.90") or 23.90)
 RECARGA_IA_VALORES_US = [CARTEIRA_IA_US]  # só a recarga de 100 créditos
 
 
 def recarga_preco(us):
     return round(RECARGA_IA_PRECO * us / CARTEIRA_IA_US, 2)
+
+
+def _cred(us):
+    """Quantos créditos valem esses dólares (100 créditos = US$ CARTEIRA_IA_US)."""
+    return int(round(float(us) * 100 / CARTEIRA_IA_US))
+
+
+def _cred_txt(us):
+    return f"{_cred(us):,}".replace(",", ".")
 
 
 def _us_txt(v):
@@ -886,7 +895,7 @@ def uso_ia_conferir(c, acao, lote):
         resta = max(0, limite_creditos(u) - creditos_usados(u))
         precisa = max(1, int(round(custo * 100 / CARTEIRA_IA_US)))
         nome = {"leitura": "uma leitura de edital", "pergunta": "uma pergunta ao edital", "manifestacao": "uma manifestação"}.get(acao, "este uso")
-        return (f"Restam {resta} créditos de IA e {nome} precisa de cerca de {precisa}. "
+        return (f"{'Resta' if resta == 1 else 'Restam'} {resta} {'crédito' if resta == 1 else 'créditos'} de IA e {nome} precisa de cerca de {precisa}. "
                 + _uso_msg_fim("creditos", u).split(". ", 2)[-1]).strip()
     return ""
 
@@ -4881,7 +4890,7 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
       <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
         <li><span>Leitura de edital</span><i>cerca de 3 créditos</i></li>
         <li><span>Pergunte ao edital</span><i>cerca de 2 créditos</i></li>
-        <li><span>Manifestação</span><i>cerca de 14 créditos</i></li>
+        <li><span>Manifestação</span><i>cerca de 12 créditos</i></li>
         <li><span>Calculadora, Proposta e Fornecedor</span><i>menos de 1 crédito</i></li></ul>
         <small>Valores aproximados. Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta um pouco mais.</small></div>
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
@@ -6216,7 +6225,7 @@ def _admin_saldo_ia(us, gasto):
     return (f'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 10px">'
             f'<div style="{cx}"><span style="{lb}">Assinantes Black ativos</span><span style="{vl}">{ativos}</span></div>'
             f'<div style="{cx}"><span style="{lb}">Saldo normal (deixar na Anthropic)</span><span style="{vl}">US$ {br(rec)}</span>'
-            f'<span style="{lb}">US$ {br(CARTEIRA_IA_US)} por assinante Black</span></div>'
+            f'<span style="{lb}">{_cred_txt(rec)} créditos · US$ {br(CARTEIRA_IA_US)} (100 créditos) por assinante Black</span></div>'
             f'<div style="{cx}"><span style="{lb}">Gasto do mês</span><span style="{vl}">US$ {br(gasto)}</span>'
             f'<span style="{lb}">Soma do uso de todos neste mês</span></div></div>'
             + '<p style="font-size:12px;color:#94a3bb;margin:0 0 8px">Calculado pelo custo real de cada uso, que a Anthropic informa a cada resposta (inclui os seus testes). '
@@ -6247,11 +6256,11 @@ def _admin_saldo_ant(us):
         h += '<p style="font-size:13px;color:#94a3bb;margin:0 0 8px">Registre aqui o crédito que você já tem no console da Anthropic (Billing). A partir daí o site desconta cada uso da IA e mostra o saldo.</p>'
     else:
         h += (f'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 8px">'
-              f'<div style="{cx}"><span style="{lb}">Total que você colocou</span><span style="{vl}#D4AF37">US$ {br(colocado)}</span></div>'
-              f'<div style="{cx}"><span style="{lb}">Gasto até agora</span><span style="{vl}#D4AF37">US$ {br(gasto)}</span></div>'
-              f'<div style="{cx}"><span style="{lb}">Saldo estimado</span><span style="{vl}{cor}">US$ {br(saldo)}</span></div>'
-              f'<div style="{cx}"><span style="{lb}">Reservado para os Black</span><span style="{vl}#D4AF37">US$ {br(reservado)}</span><span style="{lb}">o que eles ainda podem usar no mês</span></div>'
-              f'<div style="{cx}"><span style="{lb}">Livre</span><span style="{vl}{"#f87171" if livre < 0 else "#3ecf8e"}">US$ {br(livre)}</span><span style="{lb}">inclui o seu uso como licitante</span></div></div>')
+              f'<div style="{cx}"><span style="{lb}">Total que você colocou</span><span style="{vl}#D4AF37">US$ {br(colocado)}</span><span style="{lb}">{_cred_txt(colocado)} créditos</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Gasto até agora</span><span style="{vl}#D4AF37">US$ {br(gasto)}</span><span style="{lb}">{_cred_txt(gasto)} créditos</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Saldo estimado</span><span style="{vl}{cor}">US$ {br(saldo)}</span><span style="{lb}">{_cred_txt(saldo)} créditos</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Reservado para os Black</span><span style="{vl}#D4AF37">US$ {br(reservado)}</span><span style="{lb}">{_cred_txt(reservado)} créditos que eles ainda podem usar no mês</span></div>'
+              f'<div style="{cx}"><span style="{lb}">Livre</span><span style="{vl}{"#f87171" if livre < 0 else "#3ecf8e"}">US$ {br(livre)}</span><span style="{lb}">{_cred_txt(livre)} créditos · inclui o seu uso como licitante</span></div></div>')
         if livre < 0:
             h += '<p style="font-size:13px;color:#f87171;margin:0 0 8px">⚠️ O saldo não cobre o que os assinantes Black ainda podem usar. Coloque mais crédito na Anthropic.</p>'
     inp = "width:120px;padding:7px 9px;border-radius:8px;border:1px solid #3A414B;background:#0E1216;color:#F3F4F6"
@@ -6319,9 +6328,15 @@ def _admin_uso_ia(us):
         cred = limite_creditos(uso) - creditos_usados(uso)
         cor_s = "#f87171" if cred <= 0 else ("#fbbf24" if cred <= 20 else "#3ecf8e")
         extra = " + recarga" if recargas_liberadas(uso) else ""
-        saldo_txt = ("sem limite" if u.get("dona") else f'US$ {br(saldo)}<br><small style="color:#94a3bb;font-weight:400">de US$ {br(total)}{extra} · cliente vê {cred} créditos</small>')
+        if u.get("dona"):
+            cred_txt, us_txt = "sem limite", "sem limite"
+        else:
+            cred_txt = f'{max(0, cred)} de {limite_creditos(uso)}<br><small style="color:#94a3bb;font-weight:400">créditos{extra}</small>'
+            us_txt = f'US$ {br(saldo)}<br><small style="color:#94a3bb;font-weight:400">de US$ {br(total)}</small>'
+        cor = '#94a3bb' if u.get('dona') else cor_s
         linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
-<td style="text-align:right;color:{'#94a3bb' if u.get('dona') else cor_s};font-weight:800">{saldo_txt}</td>
+<td style="text-align:right;color:{cor};font-weight:800">{cred_txt}</td>
+<td style="text-align:right;color:{cor};font-weight:800">{us_txt}</td>
 <td style="text-align:right;font-weight:800">US$ {br(custo)}</td></tr>""")
     ano, mes = _mes_br().split("-")
     tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
@@ -6329,8 +6344,8 @@ def _admin_uso_ia(us):
     tit += '<h3 style="margin:22px 0 6px;font-size:15px">Saldo de cada assinante</h3>'
     if not linhas:
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
-    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Saldo</th><th style="text-align:right">Gasto do mês</th></tr>'
-            + "".join(linhas) + f'<tr><td colspan="2" style="text-align:right"><b>Total gasto no mês</b></td><td style="text-align:right"><b>US$ {br(soma)}</b></td></tr></table></div>'
+    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Créditos restantes</th><th style="text-align:right">Saldo em dólar</th><th style="text-align:right">Gasto do mês</th></tr>'
+            + "".join(linhas) + f'<tr><td colspan="3" style="text-align:right"><b>Total gasto no mês</b></td><td style="text-align:right"><b>US$ {br(soma)}</b></td></tr></table></div>'
             + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se precisar de mais, ele compra uma recarga de 100 créditos (US$ {br(CARTEIRA_IA_US)}) por {_brl(recarga_preco(CARTEIRA_IA_US))} (só repasse do custo e das taxas). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
 
 
