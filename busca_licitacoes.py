@@ -693,13 +693,13 @@ IA_MODELOS = {
 LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 2000}  # por função: só referência; quem trava é a carteira
 # Carteira de IA do Black: cada assinante tem US$ CARTEIRA_IA_US por mês. O cliente vê isso como 100 "créditos de IA"
 # (1 crédito = 1% da carteira). Cada uso desconta o custo estimado (CUSTO_IA_US). Recomeça no dia 1º.
-CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "10") or 10)
+CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "20") or 20)
 # Recarga paga: quando os créditos do mês acabam, o Black compra mais 100 créditos (mais US$ CARTEIRA_IA_US na carteira)
 # pelo Asaas. É só repasse do custo, sem lucro. A CEO confere no Admin, coloca o crédito na Anthropic e libera.
-# O cliente escolhe o valor (a partir de US$ 5, de 5 em 5) e paga em reais: dólar × RECARGA_IA_REAL_POR_US
+# Recarga de valor fixo (US$ 20 = mais 100 créditos), paga em reais: dólar × RECARGA_IA_REAL_POR_US
 # (cobre o dólar, o IOF do cartão e a taxa do Asaas, sem lucro). Pode comprar quantas vezes quiser, uma de cada vez.
 RECARGA_IA_REAL_POR_US = float(os.environ.get("RECARGA_IA_REAL_POR_US", "6.20") or 6.20)
-RECARGA_IA_VALORES_US = list(range(5, 105, 5))  # US$ 5, 10, 15 ... 100
+RECARGA_IA_VALORES_US = [20]  # só US$ 20
 
 
 def recarga_preco(us):
@@ -859,7 +859,7 @@ def _uso_msg_fim(acao, u=None):
     if recarga_pendente(u):
         mais = "Sua recarga já foi paga e está sendo liberada. Você recebe um e-mail quando os créditos entrarem."
     elif pode_comprar_recarga(u):
-        mais = "Precisa de mais? Compre créditos extras em Meus Créditos (a partir de US$ 5)."
+        mais = "Precisa de mais? Compre créditos extras em Meus Créditos (US$ 20 = 100 créditos)."
     else:
         mais = ""
     return f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram. Renovam em 1º de {prox}. {mais}".strip()
@@ -4865,19 +4865,19 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
     const usado = U.itens[0][2], resta = Math.max(0, U.itens[0][3] - usado), R = U.recarga || {};
     h += saldoIA() + `<div class="ct-grade">
       <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
-        <li><span>Leitura de edital</span><i>cerca de 1 crédito</i></li>
-        <li><span>Pergunte ao edital</span><i>cerca de ½ crédito</i></li>
-        <li><span>Manifestação</span><i>cerca de 4 créditos</i></li>
+        <li><span>Leitura de edital</span><i>cerca de ½ crédito</i></li>
+        <li><span>Pergunte ao edital</span><i>cerca de ¼ de crédito</i></li>
+        <li><span>Manifestação</span><i>cerca de 2 créditos</i></li>
         <li><span>Calculadora, Proposta e Fornecedor</span><i>bem pouco</i></li></ul>
-        <small>Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta mais que um pequeno.</small></div>
+        <small>Valores aproximados. Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta um pouco mais.</small></div>
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
         ${R.pendente && !U.dona ? `<p>Recebemos o pagamento da sua recarga. Estamos liberando os créditos e você recebe um e-mail assim que entrarem.</p>`
-          : `<p>${U.dona ? "Você é a CEO: sem limite de créditos. O cliente Black vê aqui a compra de créditos extras." : resta <= 0 ? "Compre créditos extras e continue usando as ferramentas com IA." : "Os créditos renovam todo dia 1º. Se precisar de mais antes disso, compre créditos extras no valor que quiser."}</p>
+          : `<p>${U.dona ? "Você é a CEO: sem limite de créditos. O cliente Black vê aqui a compra de créditos extras." : resta <= 0 ? "Compre créditos extras e continue usando as ferramentas com IA." : "Os créditos renovam todo dia 1º. Se precisar de mais antes disso, compre uma recarga de 100 créditos."}</p>
             <form method="post" action="/recarga-ia" class="ct-rec" style="display:grid;gap:10px;justify-items:start;margin:4px 0 8px" onsubmit="${U.dona ? "alert('Teste da CEO: aqui o cliente vai para o pagamento no Asaas. Nenhuma cobrança foi criada.');return false" : ""}">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><label>Valor <select name="us" id="ct-us" style="margin:0 6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-weight:700">${(R.valores || []).map((v) => `<option value="${v}"${v === 10 ? " selected" : ""}>US$ ${v}</option>`).join("")}</select></label>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><label${(R.valores || []).length < 2 ? " hidden" : ""}>Valor <select name="us" id="ct-us" style="margin:0 6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-weight:700">${(R.valores || []).map((v) => `<option value="${v}"${v === (R.valores || [])[0] ? " selected" : ""}>US$ ${v}</option>`).join("")}</select></label>
               <span id="ct-rec-txt"></span></div>
-              <button type="submit" class="ct-bt" id="ct-rec-bt"${R.pode || U.dona ? "" : " disabled"}>Comprar créditos</button></form>
+              <button type="submit" class="ct-bt" id="ct-rec-bt"${R.pode || U.dona ? "" : " disabled"}>Comprar recarga</button></form>
             <small>Pague por Pix, boleto ou cartão. Os créditos entram depois que o pagamento é confirmado.</small>`}
         </div></div>`;
   }
@@ -4886,8 +4886,8 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
   if (sel) {  // créditos extras: mostra quantos créditos e quanto paga no valor escolhido
     const R = (window.NM_USO || {}).recarga || {};
     const atualiza = () => { const v = +sel.value, preco = (v * R.porUs).toLocaleString("pt-BR", {style: "currency", currency: "BRL"});
-      document.getElementById("ct-rec-txt").innerHTML = `<b>${Math.round(v * R.credPorUs)} créditos</b> por <b>${preco.replace(" ", "\u00a0")}</b>`;
-      document.getElementById("ct-rec-bt").textContent = "Comprar créditos · " + preco.replace(" ", "\u00a0"); };
+      document.getElementById("ct-rec-txt").innerHTML = `Recarga de <b>US$ ${v}</b> = <b>${Math.round(v * R.credPorUs)} créditos</b> por <b>${preco.replace(" ", "\u00a0")}</b>`;
+      document.getElementById("ct-rec-bt").textContent = "Comprar recarga · " + preco.replace(" ", "\u00a0"); };
     sel.addEventListener("change", atualiza); atualiza();
   }
 }
@@ -6317,7 +6317,7 @@ def _admin_uso_ia(us):
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
     return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Saldo</th><th style="text-align:right">Gasto do mês</th></tr>'
             + "".join(linhas) + f'<tr><td colspan="2" style="text-align:right"><b>Total gasto no mês</b></td><td style="text-align:right"><b>US$ {br(soma)}</b></td></tr></table></div>'
-            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se precisar de mais, ele compra créditos extras a partir de US$ 5, pagando {_brl(RECARGA_IA_REAL_POR_US)} por dólar (só repasse do custo). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
+            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se precisar de mais, ele compra uma recarga de US$ 20 (100 créditos), pagando {_brl(RECARGA_IA_REAL_POR_US)} por dólar (só repasse do custo). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
 
 
 def pagina_admin(aviso=""):
@@ -7222,7 +7222,7 @@ def email_uso_ia(u, k, usado, lim, tipo):
     if tipo == "fim":
         tit = f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram"
         txt = (f"Olá{', ' + nome if nome else ''}! Você usou todos os <b>{lim} créditos de IA</b> deste mês. "
-               f"Eles renovam em <b>1º de {prox}</b>. Precisa de mais antes disso? Compre <b>créditos extras</b> em <b>Meus Créditos</b>, a partir de US$ 5.")
+               f"Eles renovam em <b>1º de {prox}</b>. Precisa de mais antes disso? Compre <b>créditos extras</b> em <b>Meus Créditos</b> (US$ 20 = 100 créditos).")
         assunto = "NaMiraPregão: seus créditos de IA do mês acabaram"
     else:
         tit = f"Restam {resta} créditos de IA neste mês"
@@ -7514,7 +7514,7 @@ def pagina_termos():
         ("8. Extensão do Chrome", ["A extensão “NaMiraPregão – Mensagens e MiraRobô” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não guarda sua senha do Compras.gov.br.",
                                    "O <b>MiraRobô</b> só funciona quando você o liga em um item. Ele dá lances automaticamente na disputa aberta no seu Chrome, respeitando o valor mínimo e as regras que você definir. Você é responsável por configurar o robô, acompanhar a disputa e pelos lances enviados. Se o computador desligar, a internet cair ou o portal mudar, o robô pode parar de funcionar."]),
         ("9. Painel do Licitante e inteligência artificial (plano Black)", ["O Painel do Licitante reúne ferramentas que usam inteligência artificial: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação.",
-                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam. Se os créditos acabarem antes do fim do mês, o assinante pode comprar créditos extras, a partir de US$ 5 e no valor que escolher, pagos à parte, que valem só para o mês da compra.",
+                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam. Se os créditos acabarem antes do fim do mês, o assinante pode comprar uma recarga de 100 créditos, paga à parte, que valem só para o mês da compra.",
                                    "<b>A inteligência artificial pode errar.</b> Resumos, respostas, cálculos, propostas e manifestações são sugestões para ajudar o seu trabalho. Confira sempre no edital e revise os textos antes de usar ou enviar. A decisão de participar, o valor dos lances e o conteúdo enviado ao órgão são de responsabilidade de quem usa.",
                                    "Os editais, arquivos e textos que você envia às ferramentas são processados pela <b>Anthropic</b>, empresa que fornece a inteligência artificial, apenas para gerar a resposta. Veja mais na <a href=\"/privacidade\">Política de privacidade</a>."]),
         ("10. Limite de responsabilidade", ["O NaMiraPregão é uma ferramenta de apoio. Não nos responsabilizamos por perdas decorrentes de licitações não encontradas, informações erradas vindas dos portais públicos, mensagens não recebidas, instabilidade da internet ou dos portais, nem por decisões tomadas com base nas informações do site.",
