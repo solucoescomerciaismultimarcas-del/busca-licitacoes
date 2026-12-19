@@ -6028,17 +6028,6 @@ def _selo_plano(c, ver=""):
     return f'<span class="nm-selo {k}" title="Seu plano: {nome}"><i>{ico}</i>{nome}</span>'
 
 
-def _admin_extra_por_cliente(us):
-    """Quem gerou a recarga extra do mês: nome de cada cliente e quanto gastou, do maior para o menor."""
-    from html import escape as e
-    gastos = [("Você", _gasto_us(_uso_dona_ler()))] + [(u.get("nome") or u.get("email") or "", _gasto_us(uso_ia_ler(u))) for u in us]
-    gastos = sorted([g for g in gastos if g[1] > 0], key=lambda g: -g[1])
-    if not gastos:
-        return '<p style="font-size:13px;color:#94a3bb;margin:0 0 6px">Recarga extra por cliente: ninguém usou a IA neste mês.</p>'
-    itens = " · ".join(f'<b>{e(n)}</b> US$ {f"{v:.2f}".replace(".", ",")}' for n, v in gastos)
-    return f'<p style="font-size:13px;margin:0 0 6px"><span style="color:#94a3bb">Recarga extra por cliente:</span> {itens}</p>'
-
-
 def _admin_saldo_ia(us, gasto):
     """Resumo para controle: quanto deixar na Anthropic e quanto a recarga deve repor neste mês (estimativas)."""
     ativos = sum(1 for u in us if _e_black(u) and _situacao(u)["cod"] in ("ativo", "atrasado", "cancelado"))
@@ -6053,7 +6042,6 @@ def _admin_saldo_ia(us, gasto):
             f'<span style="{lb}">US$ {br(CARTEIRA_IA_US)} por assinante Black</span></div>'
             f'<div style="{cx}"><span style="{lb}">Recarga extra deste mês</span><span style="{vl}">US$ {br(gasto)}</span>'
             f'<span style="{lb}">O que já foi gasto e a recarga vai repor</span></div></div>'
-            + _admin_extra_por_cliente(us)
             + '<p style="font-size:12px;color:#94a3bb;margin:0 0 8px">Estimativas calculadas pelo uso no site (inclui os seus testes). '
             'O saldo real e as recargas ficam no console da Anthropic, em Billing.</p>')
 
@@ -6063,7 +6051,8 @@ def _admin_uso_ia(us):
     from html import escape as e
     linhas, soma = [], 0.0
     dona = {"nome": "Você", "email": "sua conta", "dona": True}
-    for u in [dona] + list(us):
+    todos = sorted([dona] + list(us), key=lambda u: -_gasto_us(uso_ia_ler(u)))  # quem gastou mais fica em cima
+    for u in todos:
         uso = uso_ia_ler(u)
         if not (u.get("dona") or _e_black(u) or int(uso.get("total") or 0)):
             continue
