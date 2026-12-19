@@ -6060,20 +6060,19 @@ def _admin_uso_ia(us):
         custo = _gasto_us(uso)
         soma += custo
         custo_txt = f"{custo:.2f}".replace(".", ",")
-        def cel(k):
-            return f'<td style="text-align:center">{n[k]}</td>'
         saldo = max(0.0, CARTEIRA_IA_US - custo)
         cred = 100 - creditos_usados(uso)
         cor_s = "#f87171" if cred <= 0 else ("#fbbf24" if cred <= 20 else "#3ecf8e")
-        linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td><td><small>{e(_plano_txt(u))}</small></td>{cel('leitura')}{cel('pergunta')}{cel('manifestacao')}
-<td style="text-align:right">US$ {custo_txt}</td><td style="text-align:right;color:{cor_s};font-weight:800">US$ {f"{saldo:.2f}".replace(".", ",")}<br><small style="color:#94a3bb;font-weight:400">de US$ {f"{CARTEIRA_IA_US:.2f}".replace(".", ",")} · cliente vê {cred} créditos</small></td></tr>""")
+        linhas.append(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
+<td style="text-align:right;color:{cor_s};font-weight:800">US$ {f"{saldo:.2f}".replace(".", ",")}<br><small style="color:#94a3bb;font-weight:400">de US$ {f"{CARTEIRA_IA_US:.2f}".replace(".", ",")} · cliente vê {cred} créditos</small></td>
+<td style="text-align:right;font-weight:800">US$ {custo_txt}</td></tr>""")
     ano, mes = _mes_br().split("-")
     tit = f'<h3 style="margin:22px 0 6px;font-size:15px">Uso da IA em {MESES_BR[int(mes) - 1]} (plano Black)</h3>'
     tit += _admin_saldo_ia(us, soma)
     if not linhas:
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
-    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Plano</th><th>Leituras</th><th>Perguntas</th><th>Manifestações</th><th style="text-align:right">Usado</th><th style="text-align:right">Saldo</th></tr>'
-            + "".join(linhas) + f'<tr><td colspan="5" style="text-align:right"><b>Total do mês</b></td><td style="text-align:right"><b>US$ {f"{soma:.2f}".replace(".", ",")}</b></td><td></td></tr></table></div>'
+    return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Saldo</th><th style="text-align:right">Recarga extra</th></tr>'
+            + "".join(linhas) + f'<tr><td colspan="2" style="text-align:right"><b>Total de recarga extra</b></td><td style="text-align:right"><b>US$ {f"{soma:.2f}".replace(".", ",")}</b></td></tr></table></div>'
             + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {f"{CARTEIRA_IA_US:.2f}".replace(".", ",")} por mês, que o cliente vê como 100 créditos de IA (1 crédito = US$ {f"{CARTEIRA_IA_US / 100:.2f}".replace(".", ",")}). Valores estimados. O saldo volta ao cheio no dia 1º. O valor real cobrado fica no console da Anthropic.</p>')
 
 
