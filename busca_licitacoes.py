@@ -878,6 +878,16 @@ def uso_ia_conferir(c, acao, lote):
         return ""  # outra parte da mesma manifestação: já contada
     if creditos_usados(u) >= limite_creditos(u) or int(u.get("total") or 0) >= LIMITES_IA["total"] * (1 + recargas_liberadas(u)):
         return _uso_msg_fim("creditos", u)
+    # Trava: só começa um trabalho novo se ainda houver créditos para o custo normal dele
+    # (assim o assinante não passa do valor do mês; uma manifestação precisa de cerca de 14 créditos)
+    falta_us = carteira_total(u) - _gasto_us(u)
+    custo = CUSTO_IA_US.get(acao, CUSTO_IA_US["outros"])
+    if falta_us < custo:
+        resta = max(0, limite_creditos(u) - creditos_usados(u))
+        precisa = max(1, int(round(custo * 100 / CARTEIRA_IA_US)))
+        nome = {"leitura": "uma leitura de edital", "pergunta": "uma pergunta ao edital", "manifestacao": "uma manifestação"}.get(acao, "este uso")
+        return (f"Restam {resta} créditos de IA e {nome} precisa de cerca de {precisa}. "
+                + _uso_msg_fim("creditos", u).split(". ", 2)[-1]).strip()
     return ""
 
 
