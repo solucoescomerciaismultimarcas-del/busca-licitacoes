@@ -696,8 +696,18 @@ LIMITES_IA = {"leitura": 30, "pergunta": 100, "manifestacao": 10, "total": 2000}
 CARTEIRA_IA_US = float(os.environ.get("CARTEIRA_IA_US", "10") or 10)
 # Recarga paga: quando os créditos do mês acabam, o Black compra mais 100 créditos (mais US$ CARTEIRA_IA_US na carteira)
 # pelo Asaas. É só repasse do custo, sem lucro. A CEO confere no Admin, coloca o crédito na Anthropic e libera.
-RECARGA_IA_PRECO = float(os.environ.get("RECARGA_IA_PRECO", "60") or 60)
-RECARGAS_IA_MES = 1  # quantas recargas cada assinante pode comprar por mês
+# O cliente escolhe o valor (a partir de US$ 5, de 5 em 5) e paga em reais: dólar × RECARGA_IA_REAL_POR_US
+# (cobre o dólar, o IOF do cartão e a taxa do Asaas, sem lucro). Pode comprar quantas vezes quiser, uma de cada vez.
+RECARGA_IA_REAL_POR_US = float(os.environ.get("RECARGA_IA_REAL_POR_US", "6.20") or 6.20)
+RECARGA_IA_VALORES_US = list(range(5, 105, 5))  # US$ 5, 10, 15 ... 100
+
+
+def recarga_preco(us):
+    return round(us * RECARGA_IA_REAL_POR_US, 2)
+
+
+def recarga_creditos(us):
+    return int(round(us * 100 / CARTEIRA_IA_US))
 NOMES_USO = {"leitura": ("leitura de edital", "leituras de edital"), "pergunta": ("pergunta ao edital", "perguntas ao edital"),
              "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA"),
              "creditos": ("crédito de IA", "créditos de IA")}
@@ -801,17 +811,26 @@ def recargas_liberadas(u):
     return sum(1 for r in (u.get("recargas") or []) if r.get("liberada"))
 
 
+def extra_us(u):
+    """Dólares das recargas já liberadas no mês (recargas antigas, sem valor guardado, eram de US$ CARTEIRA_IA_US)."""
+    return sum(float(r.get("us") or CARTEIRA_IA_US) for r in (u.get("recargas") or []) if r.get("liberada"))
+
+
+def carteira_total(u):
+    return CARTEIRA_IA_US + extra_us(u)
+
+
 def recarga_pendente(u):
     return next((r for r in (u.get("recargas") or []) if not r.get("liberada")), None)
 
 
 def limite_creditos(u):
-    """100 créditos do mês + 100 por recarga liberada."""
-    return 100 * (1 + recargas_liberadas(u))
+    """100 créditos do mês + os créditos das recargas liberadas (10 créditos por dólar)."""
+    return int(round(100 * carteira_total(u) / CARTEIRA_IA_US))
 
 
 def pode_comprar_recarga(u):
-    return len(u.get("recargas") or []) < RECARGAS_IA_MES
+    return not recarga_pendente(u)  # sem limite por mês: só uma esperando liberação de cada vez
 
 
 def _gasto_us(u):
@@ -840,10 +859,10 @@ def _uso_msg_fim(acao, u=None):
     if recarga_pendente(u):
         mais = "Sua recarga já foi paga e está sendo liberada. Você recebe um e-mail quando os créditos entrarem."
     elif pode_comprar_recarga(u):
-        mais = f"Precisa de mais? Compre uma recarga de 100 créditos ({_brl(RECARGA_IA_PRECO)}) em Meus Créditos."
+        mais = "Precisa de mais? Compre créditos extras em Meus Créditos (a partir de US$ 5)."
     else:
-        mais = "Você já usou a recarga deste mês."
-    return f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram. Renovam em 1º de {prox}. {mais}"
+        mais = ""
+    return f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram. Renovam em 1º de {prox}. {mais}".strip()
 
 
 def uso_ia_conferir(c, acao, lote):
@@ -4853,16 +4872,24 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
         <small>Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta mais que um pequeno.</small></div>
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
-        ${U.dona ? `<p>Você é a CEO: sem limite de créditos. O cliente Black vê aqui o botão para comprar a recarga de 100 créditos por ${R.preco}.</p>`
-          : R.pendente ? `<p>Recebemos o pagamento da sua recarga. Estamos liberando os 100 créditos e você recebe um e-mail assim que entrarem.</p>`
-          : resta <= 0 && R.pode ? `<p>Compre uma recarga de <b>100 créditos</b> por <b>${R.preco}</b> e continue usando as ferramentas com IA. Pague por Pix, boleto ou cartão.</p>
-            <form method="post" action="/recarga-ia"><button type="submit" class="ct-bt">Comprar recarga · ${R.preco}</button></form>
-            <small>Os créditos entram depois que o pagamento é confirmado. Uma recarga por mês.</small>`
-          : resta <= 0 ? `<p>Você já usou a recarga deste mês. Os créditos renovam em 1º de ${U.prox}.</p>`
-          : `<p>Os créditos renovam todo dia 1º, e o que sobra não passa para o mês seguinte. Se acabarem antes, você pode comprar uma recarga de 100 créditos por ${R.preco} (uma por mês).</p>`}
+        ${R.pendente && !U.dona ? `<p>Recebemos o pagamento da sua recarga. Estamos liberando os créditos e você recebe um e-mail assim que entrarem.</p>`
+          : `<p>${U.dona ? "Você é a CEO: sem limite de créditos. O cliente Black vê aqui a compra de créditos extras." : resta <= 0 ? "Compre créditos extras e continue usando as ferramentas com IA." : "Os créditos renovam todo dia 1º. Se precisar de mais antes disso, compre créditos extras no valor que quiser."}</p>
+            <form method="post" action="/recarga-ia" class="ct-rec" onsubmit="${U.dona ? "alert('Teste da CEO: aqui o cliente vai para o pagamento no Asaas. Nenhuma cobrança foi criada.');return false" : ""}">
+              <label>Valor <select name="us" id="ct-us" style="margin:0 6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-weight:700">${(R.valores || []).map((v) => `<option value="${v}"${v === 10 ? " selected" : ""}>US$ ${v}</option>`).join("")}</select></label>
+              <span id="ct-rec-txt"></span>
+              <button type="submit" class="ct-bt" id="ct-rec-bt"${R.pode || U.dona ? "" : " disabled"}>Comprar créditos</button></form>
+            <small>Pague por Pix, boleto ou cartão. Os créditos entram depois que o pagamento é confirmado.</small>`}
         </div></div>`;
   }
   alvo.innerHTML = h;
+  const sel = document.getElementById("ct-us");
+  if (sel) {  // créditos extras: mostra quantos créditos e quanto paga no valor escolhido
+    const R = (window.NM_USO || {}).recarga || {};
+    const atualiza = () => { const v = +sel.value, preco = (v * R.porUs).toLocaleString("pt-BR", {style: "currency", currency: "BRL"});
+      document.getElementById("ct-rec-txt").innerHTML = `<b>${Math.round(v * R.credPorUs)} créditos</b> por <b>${preco.replace(" ", "\u00a0")}</b>`;
+      document.getElementById("ct-rec-bt").textContent = "Comprar créditos · " + preco.replace(" ", "\u00a0"); };
+    sel.addEventListener("change", atualiza); atualiza();
+  }
 }
 
 async function paginaDocumentos() {
@@ -6195,7 +6222,7 @@ def _admin_saldo_ant(us):
     for u in us:
         if _e_black(u) and _situacao(u)["cod"] in ("ativo", "atrasado", "cancelado"):
             uso = uso_ia_ler(u)
-            reservado += max(0.0, CARTEIRA_IA_US * (1 + recargas_liberadas(uso)) - _gasto_us(uso))
+            reservado += max(0.0, carteira_total(uso) - _gasto_us(uso))
     livre = saldo - reservado
     cx = "flex:1 1 150px;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:10px 14px"
     lb = "display:block;font-size:12px;color:#94a3bb"
@@ -6244,18 +6271,19 @@ def _admin_recargas(us):
     if not fila:
         h += '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhuma recarga esperando.</p>'
     else:
-        h += ('<p style="font-size:12px;color:#94a3bb;margin:0 0 6px">Para cada uma: confira se o Saldo na Anthropic tem pelo menos US$ ' + br(CARTEIRA_IA_US)
-              + ' livres e clique em Liberar. O cliente recebe 100 créditos e um e-mail.</p>'
-              + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Pago em</th><th style="text-align:right">Valor</th><th></th></tr>'
+        h += ('<p style="font-size:12px;color:#94a3bb;margin:0 0 6px">Para cada uma: confira se o Saldo na Anthropic tem livre o valor em dólar da recarga'
+              + ' (se não tiver, coloque na Anthropic e registre) e clique em Liberar. O cliente recebe os créditos e um e-mail.</p>'
+              + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Pago em</th><th style="text-align:right">Recarga</th><th style="text-align:right">Pagou</th><th></th></tr>'
               + "".join(f'''<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td><td>{e(r.get('pago') or '')}</td>
-<td style="text-align:right;font-weight:800">{_brl(float(r.get('valor') or 0))}</td>
-<td style="text-align:right"><form method="post" action="/admin" onsubmit="return confirm('Já colocou o crédito na Anthropic? Liberar 100 créditos para este cliente?')">
+<td style="text-align:right;font-weight:800;color:#D4AF37">US$ {br(float(r.get('us') or CARTEIRA_IA_US))}<br><small style="color:#94a3bb;font-weight:400">{recarga_creditos(float(r.get('us') or CARTEIRA_IA_US))} créditos</small></td>
+<td style="text-align:right">{_brl(float(r.get('valor') or 0))}</td>
+<td style="text-align:right"><form method="post" action="/admin" onsubmit="return confirm('Já colocou US$ {br(float(r.get('us') or CARTEIRA_IA_US))} na Anthropic? Liberar {recarga_creditos(float(r.get('us') or CARTEIRA_IA_US))} créditos para este cliente?')">
 <input type="hidden" name="email" value="{e(u.get('email'))}"><input type="hidden" name="rid" value="{e(r.get('id') or '')}">
 <button name="acao" value="recarga_liberar" class="sec">Liberar</button></form></td></tr>''' for u, r in fila)
               + '</table></div>')
     if feitas:
         h += ('<p style="font-size:12.5px;color:#94a3bb;margin:8px 0 0">Liberadas neste mês: '
-              + " · ".join(f"{e(u.get('nome') or u.get('email'))} ({e(r.get('liberada'))})" for u, r in feitas) + '</p>')
+              + " · ".join(f"{e(u.get('nome') or u.get('email'))} US$ {br(float(r.get('us') or CARTEIRA_IA_US))} ({e(r.get('liberada'))})" for u, r in feitas) + '</p>')
     return h
 
 
@@ -6272,7 +6300,7 @@ def _admin_uso_ia(us):
             continue
         custo = _gasto_us(uso)
         soma += custo
-        total = CARTEIRA_IA_US * (1 + recargas_liberadas(uso))
+        total = carteira_total(uso)
         saldo = max(0.0, total - custo)
         cred = limite_creditos(uso) - creditos_usados(uso)
         cor_s = "#f87171" if cred <= 0 else ("#fbbf24" if cred <= 20 else "#3ecf8e")
@@ -6289,7 +6317,7 @@ def _admin_uso_ia(us):
         return tit + '<p style="font-size:13px;color:#94a3bb;margin:0">Nenhum assinante Black ainda.</p>'
     return (tit + '<div style="overflow-x:auto"><table><tr><th>Assinante</th><th style="text-align:right">Saldo</th><th style="text-align:right">Gasto do mês</th></tr>'
             + "".join(linhas) + f'<tr><td colspan="2" style="text-align:right"><b>Total gasto no mês</b></td><td style="text-align:right"><b>US$ {br(soma)}</b></td></tr></table></div>'
-            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se acabar antes do fim do mês, ele pode comprar uma recarga de 100 créditos por {_brl(RECARGA_IA_PRECO)} (só repasse do custo). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
+            + f'<p style="font-size:12px;color:#94a3bb;margin:6px 0 0">Cada Black tem US$ {br(CARTEIRA_IA_US)} por mês, que o cliente vê como 100 créditos de IA. Se precisar de mais, ele compra créditos extras a partir de US$ 5, pagando {_brl(RECARGA_IA_REAL_POR_US)} por dólar (só repasse do custo). Cada uso desconta o custo real informado pela Anthropic. O saldo volta ao cheio no dia 1º.</p>')
 
 
 def pagina_admin(aviso=""):
@@ -6655,13 +6683,13 @@ def asaas_assinar(u, plano, doc):
     return fat["invoiceUrl"]
 
 
-def asaas_recarga(u):
-    """Recarga de créditos de IA: cobrança avulsa no Asaas. Devolve o link para pagar (reaproveita a fatura em aberto)."""
+def asaas_recarga(u, us):
+    """Créditos extras de IA no valor escolhido (US$): cobrança avulsa no Asaas. Devolve o link para pagar."""
     uso = uso_ia_ler(u)
-    if recarga_pendente(uso) or not pode_comprar_recarga(uso) or creditos_usados(uso) < limite_creditos(uso):
+    if us not in RECARGA_IA_VALORES_US or not pode_comprar_recarga(uso):
         return "/carteira"
     ab = uso.get("recarga_aberta") or {}
-    if ab.get("id"):
+    if ab.get("id") and ab.get("us") == us:  # mesma recarga ainda em aberto: reaproveita a fatura
         try:
             p = _asaas("GET", "/payments/" + ab["id"])
             if p.get("status") in ("PENDING", "OVERDUE") and p.get("invoiceUrl"):
@@ -6669,10 +6697,10 @@ def asaas_recarga(u):
         except Exception:
             pass
     cid = _asaas_cliente(u, _so_numeros(u.get("cnpj")))
-    p = _asaas("POST", "/payments", {"customer": cid, "billingType": "UNDEFINED", "value": RECARGA_IA_PRECO, "dueDate": _hoje_br(),
-                                     "description": "NaMiraPregão - Recarga de 100 créditos de IA",
-                                     "externalReference": "recarga|" + _mes_br()})
-    uso["recarga_aberta"] = {"id": p["id"]}
+    p = _asaas("POST", "/payments", {"customer": cid, "billingType": "UNDEFINED", "value": recarga_preco(us), "dueDate": _hoje_br(),
+                                     "description": f"NaMiraPregão - Créditos extras de IA: US$ {us} ({recarga_creditos(us)} créditos)",
+                                     "externalReference": f"recarga|{_mes_br()}|{us}"})
+    uso["recarga_aberta"] = {"id": p["id"], "us": us}
     conta_mudar(u["email"], {"uso_ia": uso})
     return p["invoiceUrl"]
 
@@ -6686,12 +6714,16 @@ def recarga_paga(email, p):
         uso = uso_ia_ler(u)
         if any(r.get("id") == p["id"] for r in uso.get("recargas") or []):
             return  # aviso repetido
-        uso["recargas"] = (uso.get("recargas") or []) + [{"id": p["id"], "valor": float(p.get("value") or 0),
+        try:
+            us = int(str(p.get("externalReference") or "").split("|")[2])
+        except Exception:
+            us = int(CARTEIRA_IA_US)  # recarga antiga, sem o valor no código
+        uso["recargas"] = (uso.get("recargas") or []) + [{"id": p["id"], "valor": float(p.get("value") or 0), "us": us,
                                                           "pago": time.strftime("%d/%m %H:%M", time.gmtime(time.time() - 3 * 3600))}]
         uso.pop("recarga_aberta", None)
         conta_mudar(email, {"uso_ia": uso})
-    _asaas_registrar(f"recarga de IA paga: {email} ({_brl(float(p.get('value') or 0))}) · aguardando liberação no Admin")
-    _em_fundo(email_recarga_dona, u, float(p.get("value") or 0))
+    _asaas_registrar(f"recarga de IA paga: {email} US$ {us} ({_brl(float(p.get('value') or 0))}) · aguardando liberação no Admin")
+    _em_fundo(email_recarga_dona, u, float(p.get("value") or 0), us)
 
 
 def recarga_liberar(email, rid):
@@ -6707,8 +6739,9 @@ def recarga_liberar(email, rid):
         r["liberada"] = time.strftime("%d/%m %H:%M", time.gmtime(time.time() - 3 * 3600))
         uso["avisos"] = [a for a in uso.get("avisos") or [] if not a.startswith("creditos:")]
         conta_mudar(email, {"uso_ia": uso})
-    _em_fundo(email_recarga_cliente, u)
-    return f"{email}: recarga liberada (+100 créditos de IA)."
+    us = float(r.get("us") or CARTEIRA_IA_US)
+    _em_fundo(email_recarga_cliente, u, us)
+    return f"{email}: recarga liberada (+{recarga_creditos(us)} créditos de IA)."
 
 
 def email_saldo_ant_baixo(saldo):
@@ -6719,19 +6752,20 @@ def email_saldo_ant_baixo(saldo):
     enviar_email("NaMiraPregão: saldo na Anthropic está baixo", html, _email_dono())
 
 
-def email_recarga_dona(u, valor):
+def email_recarga_dona(u, valor, us=None):
+    us = us or CARTEIRA_IA_US
     html = _em_casca("Recarga de créditos de IA paga 💳", [
-        _em_p(f"<b>{u.get('nome') or u.get('email')}</b> ({u.get('email')}) pagou uma recarga de créditos de IA de <b>{_brl(valor)}</b>.").replace("margin:0 0 14px", "margin:0"),
-        _em_nota(f"Confira no Admin se o <b>Saldo na Anthropic</b> tem pelo menos <b>US$ {f'{CARTEIRA_IA_US:.2f}'.replace('.', ',')}</b> livres (se não tiver, coloque crédito no console da Anthropic e registre) e depois clique em <b>Liberar</b>, em \"Recargas pagas\".", tracejada=False),
+        _em_p(f"<b>{u.get('nome') or u.get('email')}</b> ({u.get('email')}) comprou <b>US$ {us} de créditos extras de IA</b> ({recarga_creditos(us)} créditos) e pagou <b>{_brl(valor)}</b>.").replace("margin:0 0 14px", "margin:0"),
+        _em_nota(f"Confira no Admin se o <b>Saldo na Anthropic</b> tem pelo menos <b>US$ {us}</b> livres (se não tiver, coloque crédito no console da Anthropic e registre) e depois clique em <b>Liberar</b>, em \"Recargas pagas\".", tracejada=False),
         _em_botao("Abrir o Admin", SITE_PUBLICO + "/admin"),
     ])
     enviar_email("NaMiraPregão: recarga de IA paga — " + (u.get("nome") or u.get("email") or "")[:60], html, _email_dono())
 
 
-def email_recarga_cliente(u):
+def email_recarga_cliente(u, us=None):
     nome = _primeiro_nome(u)
     html = _em_casca("Sua recarga de créditos de IA foi liberada ✓", [
-        _em_p(f"Olá{', ' + nome if nome else ''}! Os <b>100 créditos de IA</b> da sua recarga já estão na sua conta. Pode voltar a usar as ferramentas do Painel do Licitante.").replace("margin:0 0 14px", "margin:0"),
+        _em_p(f"Olá{', ' + nome if nome else ''}! Os <b>{recarga_creditos(us or CARTEIRA_IA_US)} créditos de IA</b> da sua recarga já estão na sua conta. Pode voltar a usar as ferramentas do Painel do Licitante.").replace("margin:0 0 14px", "margin:0"),
         _em_botao("Ver meus créditos", SITE_PUBLICO + "/carteira"),
     ], motivo="Você recebeu este e-mail porque assina o plano Black do NaMiraPregão.")
     enviar_email("NaMiraPregão: sua recarga de créditos de IA foi liberada", html, u["email"])
@@ -7188,7 +7222,7 @@ def email_uso_ia(u, k, usado, lim, tipo):
     if tipo == "fim":
         tit = f"Seus créditos de IA de {MESES_BR[mes - 1]} acabaram"
         txt = (f"Olá{', ' + nome if nome else ''}! Você usou todos os <b>{lim} créditos de IA</b> deste mês. "
-               f"Eles renovam em <b>1º de {prox}</b>. Precisa de mais antes disso? Compre uma recarga de <b>100 créditos por {_brl(RECARGA_IA_PRECO)}</b> em <b>Meus Créditos</b>.")
+               f"Eles renovam em <b>1º de {prox}</b>. Precisa de mais antes disso? Compre <b>créditos extras</b> em <b>Meus Créditos</b>, a partir de US$ 5.")
         assunto = "NaMiraPregão: seus créditos de IA do mês acabaram"
     else:
         tit = f"Restam {resta} créditos de IA neste mês"
@@ -7480,7 +7514,7 @@ def pagina_termos():
         ("8. Extensão do Chrome", ["A extensão “NaMiraPregão – Mensagens e MiraRobô” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não guarda sua senha do Compras.gov.br.",
                                    "O <b>MiraRobô</b> só funciona quando você o liga em um item. Ele dá lances automaticamente na disputa aberta no seu Chrome, respeitando o valor mínimo e as regras que você definir. Você é responsável por configurar o robô, acompanhar a disputa e pelos lances enviados. Se o computador desligar, a internet cair ou o portal mudar, o robô pode parar de funcionar."]),
         ("9. Painel do Licitante e inteligência artificial (plano Black)", ["O Painel do Licitante reúne ferramentas que usam inteligência artificial: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação.",
-                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam. Se os créditos acabarem antes do fim do mês, o assinante pode comprar uma recarga de 100 créditos, paga à parte, que vale só para o mês da compra.",
+                                   "<b>Créditos de IA:</b> o plano Black inclui 100 créditos de IA por mês. Cada uso das ferramentas com IA desconta créditos, conforme o tamanho do trabalho (a manifestação, por exemplo, gasta mais que uma pergunta). Os créditos recomeçam no dia 1º de cada mês e o que não for usado não acumula para o mês seguinte. O Painel do Licitante mostra quantos créditos ainda restam. Se os créditos acabarem antes do fim do mês, o assinante pode comprar créditos extras, a partir de US$ 5 e no valor que escolher, pagos à parte, que valem só para o mês da compra.",
                                    "<b>A inteligência artificial pode errar.</b> Resumos, respostas, cálculos, propostas e manifestações são sugestões para ajudar o seu trabalho. Confira sempre no edital e revise os textos antes de usar ou enviar. A decisão de participar, o valor dos lances e o conteúdo enviado ao órgão são de responsabilidade de quem usa.",
                                    "Os editais, arquivos e textos que você envia às ferramentas são processados pela <b>Anthropic</b>, empresa que fornece a inteligência artificial, apenas para gerar a resposta. Veja mais na <a href=\"/privacidade\">Política de privacidade</a>."]),
         ("10. Limite de responsabilidade", ["O NaMiraPregão é uma ferramenta de apoio. Não nos responsabilizamos por perdas decorrentes de licitações não encontradas, informações erradas vindas dos portais públicos, mensagens não recebidas, instabilidade da internet ou dos portais, nem por decisões tomadas com base nas informações do site.",
@@ -7622,7 +7656,11 @@ def _tratar_contas(handler):
             _redirecionar(handler, "/carteira")
             return True
         try:
-            _redirecionar(handler, asaas_recarga(conta_buscar(c["email"], fresco=True) or c))
+            try:
+                us = int(_ler_form(handler).get("us") or 0)
+            except ValueError:
+                us = 0
+            _redirecionar(handler, asaas_recarga(conta_buscar(c["email"], fresco=True) or c, us))
         except Exception as ex:
             sys.stderr.write("recarga: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
             _redirecionar(handler, "/carteira?recarga=erro")
@@ -8327,7 +8365,8 @@ class Handler(BaseHTTPRequestHandler):
                     mes = int(_mes_br().split("-")[1])
                     dados = {"dona": bool(c.get("dona")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
                              "itens": [["creditos", "créditos de IA", creditos_usados(uso), limite_creditos(uso)]],
-                             "recarga": {"preco": _brl(RECARGA_IA_PRECO).replace(" ", "\u00a0"), "pode": pode_comprar_recarga(uso) and _asaas_ligado(),
+                             "recarga": {"porUs": RECARGA_IA_REAL_POR_US, "valores": RECARGA_IA_VALORES_US, "credPorUs": 100 / CARTEIRA_IA_US,
+                                         "pode": pode_comprar_recarga(uso) and _asaas_ligado(),
                                          "pendente": bool(recarga_pendente(uso)), "feitas": recargas_liberadas(uso), "msg": (urllib.parse.parse_qs(u.query).get("recarga") or [""])[0][:20]},
                              "det": [int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao")]}
                     pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
