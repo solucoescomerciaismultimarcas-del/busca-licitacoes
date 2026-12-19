@@ -4847,7 +4847,7 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
     h += saldoIA() + `<div class="ct-grade">
       <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
         <li><span>Leitura de edital</span><i>cerca de 4 créditos</i></li>
-        <li><span>Pergunte ao edital</span><i>cerca de 1 a 3 créditos</i></li>
+        <li><span>Pergunte ao edital</span><i>depende do tamanho do edital</i></li>
         <li><span>Manifestação</span><i>a que mais gasta</i></li>
         <li><span>Calculadora, Proposta e Fornecedor</span><i>menos de 1 crédito</i></li></ul>
         <small>Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta mais que um pequeno.</small></div>
