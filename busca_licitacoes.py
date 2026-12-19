@@ -4846,10 +4846,10 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
     const usado = U.itens[0][2], resta = Math.max(0, U.itens[0][3] - usado), R = U.recarga || {};
     h += saldoIA() + `<div class="ct-grade">
       <div class="ct-box"><b>Quanto gasta cada uso</b><ul>
-        <li><span>Leitura de edital</span><i>cerca de 4 créditos</i></li>
-        <li><span>Pergunte ao edital</span><i>depende do tamanho do edital</i></li>
-        <li><span>Manifestação</span><i>a que mais gasta</i></li>
-        <li><span>Calculadora, Proposta e Fornecedor</span><i>menos de 1 crédito</i></li></ul>
+        <li><span>Leitura de edital</span><i>cerca de 1 crédito</i></li>
+        <li><span>Pergunte ao edital</span><i>cerca de ½ crédito</i></li>
+        <li><span>Manifestação</span><i>cerca de 4 créditos</i></li>
+        <li><span>Calculadora, Proposta e Fornecedor</span><i>bem pouco</i></li></ul>
         <small>Cada uso desconta o custo exato daquele trabalho: um edital grande, com muitas páginas, gasta mais que um pequeno.</small></div>
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
