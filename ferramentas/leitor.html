@@ -420,7 +420,9 @@ async function resumir(){if(!DOCS.length){msg("Anexe pelo menos um PDF.",1);retu
   var pick=escolher(70000),txt=pick.map(function(x){return "[doc "+x.d+" · pág "+x.p+"] "+x.t}).join("\n\n"),opts={acao:"leitura"},aviso="";
   if(chars<400*DOCS.length){aviso="Os PDFs parecem ser imagem (sem texto). O resumo pode vir incompleto: confira tudo no documento.";try{var lim=await sm.limits();if(lim&&lim.images){var im=[];await loadPdf();for(var di=0;di<DOCS.length&&im.length<4;di++){var dd=await pdfjsLib.getDocument({data:await DOCS[di].file.arrayBuffer()}).promise;for(var pi=1;pi<=Math.min(2,dd.numPages)&&im.length<4;pi++){var pg=await dd.getPage(pi),vp=pg.getViewport({scale:1.4}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;im.push(await new Promise(function(r){cv.toBlob(r,"image/jpeg",.8)}))}}opts.images=im}}catch(e){}}
   msg("Resumindo… pode levar um minutinho.");
-  var r=await sm(prompt(txt),opts),L=lerLinhas(r.text);montar(L,pick.length,aviso);msg("")}
+  var r=await sm(prompt(txt),opts),L=lerLinhas(r.text);montar(L,pick.length,aviso);msg("");
+   /* salva sozinho, para não perder a leitura se a pessoa esquecer de clicar em Salvar resumo */
+ try{await $("svb").onclick();var m2=$("msg2");if(/^Resumo salvo/.test(m2.textContent)){var op="";try{op=await opDoR()}catch(e){}m2.textContent=m2.textContent.replace("Resumo salvo","Resumo salvo automaticamente em Resumos salvos"+op)}}catch(e){}}
  catch(e){msg("Não consegui resumir agora ("+String((e&&(e.message||e.code))||"erro").slice(0,80)+"). Tente de novo.",1)}
  bt.disabled=false}
 
@@ -474,6 +476,14 @@ function montar(L,np,aviso){var g=L.g,A=function(k){return g[k]||null};
  if(/^(exige|sim|possível exigência)/i.test(atv.v))atencao.unshift({t:"Pode exigir atestado de capacidade técnica. Confira se você tem antes de disputar: sem ele, a habilitação pode falhar.",ref:atv.ref,warn:false});
  PICK=-1;R={docs:DOCS.map(function(d){return d.name}),campos:campos,itens:itens,total:total,difTotal:difTotal,atencao:atencao,aviso:aviso||"",paginas:np,quando:new Date().toISOString()};
  renderR()}
+/* põe o edital lido nas Oportunidades (se ainda não estiver lá), com data, hora, valor e os PDFs */
+async function opDoR(){if(!R)return "";var mod=cv(R,"Modalidade e número"),uas=(cv(R,"UASG").match(/\d{5,6}/)||[""])[0],a=opList();
+ var o=OPFROM?a.filter(function(x){return x.id===OPFROM})[0]:null;if(!o&&mod)o=a.filter(function(x){return x.mod===mod&&(!uas||!x.uas||x.uas===uas)})[0];
+ if(o){if(!o.lv){o.lv=1;opSave(a);opRender()}return ""}if(!mod)return "";
+ var dm=/(\d{2})\/(\d{2})\/(\d{4})/.exec(cv(R,"Data da sessão")),hm=/(\d{1,2})[:h](\d{2})/.exec(cv(R,"Horário"));
+ o={id:Date.now().toString(36),files:[],mod:mod,uas:uas,val:R.total||"",org:cv(R,"Órgão"),dt:dm?dm[3]+"-"+dm[2]+"-"+dm[1]:"",hr:hm?("0"+hm[1]).slice(-2)+":"+hm[2]:"",loc:"",link:"",obs:"Adicionada sozinha pela leitura do edital.",lv:1};
+ try{for(var i=0;i<DOCS.length;i++){var k="op_"+o.id+"_"+i;await idbPut(k,await DOCS[i].file.arrayBuffer());o.files.push({n:DOCS[i].name,k:k})}}catch(e){}
+ a.unshift(o);if(!opSave(a))return "";opRender();return " e em Oportunidades"}
 
 function rch(ref,w,tt){return '<button type="button" class="ref'+(w?" w":"")+'" data-rd="'+ref.d+'" data-rp="'+ref.p+'" title="'+esc(tt||"Clique para ver a página")+'">'+(w?"⚠ confira · ":"")+esc(refTxt(ref))+'</button>'}
 function refTxt(ref){if(!ref)return"";return(R.docs.length>1?"doc "+ref.d+" · ":"")+"pág. "+ref.p}
