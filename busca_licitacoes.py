@@ -31,7 +31,7 @@ except AttributeError:  # Windows não tem tzset
     pass
 
 PORT = int(os.environ.get("PORT", "8000"))
-PNCP = "https://pncp.gov.br/api/consulta/v1"
+PNCP = "https://www.pncp.gov.br/api/consulta/v1"
 UA = "busca-licitacoes/1.0"
 
 
@@ -193,7 +193,7 @@ def diagnostico():
         linhas.append(json.dumps(primeiro, ensure_ascii=False, indent=1)[:4000])
     linhas.append("")
     linhas.append("== busca rapida do site do PNCP (teste)")
-    for url in ("https://pncp.gov.br/api/search/?tipos_documento=edital&ordenacao=-data&pagina=1&tam_pagina=5&status=recebendo_proposta",):
+    for url in ("https://www.pncp.gov.br/api/search/?tipos_documento=edital&ordenacao=-data&pagina=1&tam_pagina=5&status=recebendo_proposta",):
         t0 = time.time()
         try:
             d = http_get(url, timeout=40)
@@ -206,7 +206,7 @@ def diagnostico():
     return "\n".join(linhas)
 
 
-SEARCH = "https://pncp.gov.br/api/search/"
+SEARCH = "https://www.pncp.gov.br/api/search/"
 
 
 def diagnostico_busca():
@@ -396,7 +396,7 @@ def resumir(c, portal):
     pncp = ""
     m = re.match(r"^(\d{14})-\d+-(\d+)/(\d{4})$", controle)
     if m:
-        pncp = f"https://pncp.gov.br/app/editais/{m.group(1)}/{m.group(3)}/{int(m.group(2))}"
+        pncp = f"https://www.pncp.gov.br/app/editais/{m.group(1)}/{m.group(3)}/{int(m.group(2))}"
     origem = c.get("linkSistemaOrigem") or ""
     if origem and not str(origem).startswith("http"):
         origem = "https://" + str(origem)
@@ -524,7 +524,7 @@ def buscar_modalidade(uf, modalidade, forcar=False):
     return res
 
 
-PNCP_API = "https://pncp.gov.br/api/pncp/v1"
+PNCP_API = "https://www.pncp.gov.br/api/pncp/v1"
 
 
 def _get_tentando(url, tentativas=3):
@@ -2740,7 +2740,7 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
 // O PNCP recusa a maioria dos pedidos que vêm do Render (muitos sites usam o mesmo endereço de lá).
 // Por isso o próprio navegador da usuária busca no PNCP, com a internet dela. O servidor fica de reserva.
 const CFG = __CONFIG_PNCP__;
-const PNCP_URL = "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta";
+const PNCP_URL = "https://www.pncp.gov.br/api/consulta/v1/contratacoes/proposta";
 function semAc(s) { return String(s || "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase(); }
 function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\\/-]/g, "\\$&"); }
 function padraoP(w) { w = w.trim(); const p = escRe(w); return w.length <= 6 ? p + "(?:s|es)?(?![a-z])" : p; }
@@ -2779,7 +2779,7 @@ function resumirP(c) {
     esfera: {F: "Federal", E: "Estadual", M: "Municipal", D: "Distrital"}[org.esferaId] || "",
     poder: {E: "Executivo", L: "Legislativo", J: "Judiciário", N: "Não se aplica"}[org.poderId] || "",
     situacao: c.situacaoCompraNome || "",
-    linkPncp: m ? `https://pncp.gov.br/app/editais/${m[1]}/${m[3]}/${parseInt(m[2], 10)}` : "",
+    linkPncp: m ? `https://www.pncp.gov.br/app/editais/${m[1]}/${m[3]}/${parseInt(m[2], 10)}` : "",
     linkPortal: origem || (portal === "Compras.gov.br" ? linkCompras(c) : ""),
   };
 }
@@ -3101,7 +3101,7 @@ async function buscarNosItens() {
   const ids = new Set();
   try {
     for (let pg = 1; pg <= 4; pg++) {  // até 2.000 licitações abertas com a palavra
-      const url = "https://pncp.gov.br/api/search/?" + new URLSearchParams({q: $("#q").value.trim(), tipos_documento: "edital", status: "recebendo_proposta", tam_pagina: 500, pagina: pg});
+      const url = "https://www.pncp.gov.br/api/search/?" + new URLSearchParams({q: $("#q").value.trim(), tipos_documento: "edital", status: "recebendo_proposta", tam_pagina: 500, pagina: pg});
       const r = await fetch(url, {headers: {Accept: "application/json"}});
       if (!r.ok) break;
       const d = await r.json(), it = d.items || [];
@@ -6516,7 +6516,7 @@ def vencedores_pncp(chave, itens, compra=""):
             continue
         v = None
         try:
-            lst = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{n}/resultados", timeout=20) or []
+            lst = http_get(f"https://www.pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{n}/resultados", timeout=20) or []
             lst = [x for x in lst if isinstance(x, dict) and x.get("nomeRazaoSocialFornecedor")]
             if lst:
                 x = sorted(lst, key=lambda r: r.get("ordemClassificacaoSrp") or 0)[0]

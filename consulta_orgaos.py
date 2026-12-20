@@ -43,7 +43,7 @@ PORT = int(os.environ.get("PORT", "8000"))
 SICONFI = "https://apidatalake.tesouro.gov.br/ords/siconfi/tt"
 PORTAL = "https://api.portaldatransparencia.gov.br/api-de-dados"
 CKAN = "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id="
-PNCP = "https://pncp.gov.br/api/consulta/v1"
+PNCP = "https://www.pncp.gov.br/api/consulta/v1"
 UA = "consulta-pagador-publico/1.0"
 
 _cache = {}
@@ -686,7 +686,7 @@ def link_pncp(numero):
     m = re.match(r"^(\d{14})-\d+-(\d+)/(\d{4})$", str(numero or ""))
     if not m:
         return ""
-    return f"https://pncp.gov.br/app/contratos/{m.group(1)}/{m.group(3)}/{int(m.group(2))}"
+    return f"https://www.pncp.gov.br/app/contratos/{m.group(1)}/{m.group(3)}/{int(m.group(2))}"
 
 
 def pncp_pagina(cnpj, ini, fim, pagina, tamanho, timeout=40, tentativas=2):
