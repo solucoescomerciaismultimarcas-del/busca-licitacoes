@@ -2006,7 +2006,7 @@ aside summary::-webkit-details-marker{display:none}
 .dados b.m{font-family:var(--mono);font-size:12.5px}
 .txt{margin:0;color:var(--ink);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .marcar-item{display:block;margin:6px auto 0;width:17px;height:17px;accent-color:var(--gold);cursor:pointer}
-tr.escolhido td{background:var(--gold-soft)}
+tr.escolhido td{background:var(--gold-soft)}.itens-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.ver-itens{margin-left:auto;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--gold,#D4AF37);background:transparent;color:var(--gold,#D4AF37);cursor:pointer}
 .copiar{font:600 11px var(--font);padding:2px 8px;border-radius:6px;background:transparent;border:1px solid var(--line2);color:var(--accent);margin-left:6px;cursor:pointer;white-space:nowrap}
 .copiar:hover{border-color:var(--accent)}
 .copiar.ok{color:#4ade80;border-color:currentColor}
@@ -3601,11 +3601,13 @@ async function paginaLicitacao(id) {
     sec.redesenhar = (so) => {
       const escolhidos = new Set(((SALVAS[x.id] || {}).meusItens || []).map((m) => String(m.n)));
       const lista = so ? d.itens.filter((i) => escolhidos.has(String(i.n))) : d.itens, tot = lista.reduce((s, i) => s + (i.vt || 0), 0);
-      sec.innerHTML = `<h3>${so ? `Meus itens (${lista.length} de ${d.itens.length})` : `Itens da contratação (${d.itens.length})${escolhidos.size ? ` · ${escolhidos.size} escolhido${escolhidos.size > 1 ? "s" : ""} por você` : ""}`}</h3><div class="tw"><table><thead><tr><th>Item</th><th style="text-align:left">Descrição</th><th>Un.</th><th>Qtd</th><th>Valor unit.</th><th>Valor total</th></tr></thead><tbody>` +
+      const btn = escolhidos.size ? `<button type="button" class="ver-itens" data-ver-itens="${so ? "todos" : "meus"}">${so ? `Ver todos os ${d.itens.length} itens` : `Ver só os meus itens (${escolhidos.size})`}</button>` : "";
+      sec.innerHTML = `<h3 class="itens-cab">${so ? `Meus itens (${lista.length} de ${d.itens.length})` : `Itens da contratação (${d.itens.length})${escolhidos.size ? ` · ${escolhidos.size} escolhido${escolhidos.size > 1 ? "s" : ""} por você` : ""}`}${btn}</h3><div class="tw"><table><thead><tr><th>Item</th><th style="text-align:left">Descrição</th><th>Un.</th><th>Qtd</th><th>Valor unit.</th><th>Valor total</th></tr></thead><tbody>` +
         lista.map((i) => `<tr${!so && escolhidos.has(String(i.n)) ? ' class="escolhido"' : ""}><td>${esc(i.n)}${so ? "" : `<input type="checkbox" class="marcar-item" data-item="${esc(i.n)}"${escolhidos.has(String(i.n)) ? " checked" : ""} title="Marque os itens em que você vai participar" aria-label="Participar do item ${esc(i.n)}">`}</td><td class="d">${esc(i.descricao)}${i.tipo ? `<span class="tipo">${esc(i.tipo)}</span>` : ""}<button type="button" class="copiar" data-t="${esc(i.descricao)}" title="Copiar a descrição deste item">📋 Copiar</button>${i.me && !/sem benef|nao se aplica|não se aplica/i.test(i.me) ? `<small>${esc(i.me)}</small>` : ""}</td><td>${esc(i.un)}</td><td>${qtd(i.qtd)}</td><td>${i.vu != null ? brl(i.vu) : "—"}</td><td>${i.vt != null ? brl(i.vt) : "—"}</td></tr>`).join("") +
         `</tbody>${tot ? `<tfoot><tr><td colspan="5">${so ? "Total dos meus itens" : "Total estimado dos itens"}</td><td>${brl(tot)}</td></tr></tfoot>` : ""}</table></div>`;
     };
-    sec.redesenhar(false);  // sempre a lista completa; os itens escolhidos aparecem marcados
+    sec.redesenhar(!!((SALVAS[x.id] || {}).meusItens || []).length);  // salva com itens escolhidos: mostra só eles (o botão mostra a lista toda)
+    sec.addEventListener("click", (e) => { const t = e.target.closest("[data-ver-itens]"); if (t) sec.redesenhar(t.dataset.verItens === "meus"); });
     sec.addEventListener("change", (e) => {
       if (!e.target.matches(".marcar-item")) return;
       e.target.closest("tr").classList.toggle("escolhido", e.target.checked);
@@ -3614,7 +3616,7 @@ async function paginaLicitacao(id) {
       SALVAS[x.id].meusItens = d.itens.filter((i) => marcados.includes(String(i.n)))
         .map((i) => ({n: i.n, descricao: i.descricao, un: i.un, qtd: i.qtd, vu: i.vu, vt: i.vt}));
       guardarSalvas();
-      const h3 = sec.querySelector("h3"); if (h3) h3.textContent = `Itens da contratação (${d.itens.length})` + (marcados.length ? ` · ${marcados.length} escolhido${marcados.length > 1 ? "s" : ""} por você` : "");
+      sec.redesenhar(false);
       const b = alvo.querySelector("[data-salvar-det]"); if (b) b.outerHTML = botaoSalvarDet(x.id);
     });
   }
