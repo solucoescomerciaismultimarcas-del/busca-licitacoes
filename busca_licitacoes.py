@@ -5624,10 +5624,14 @@ def _site_publico(url):
 def _baixar_pagina(url):
     """Baixa até 1,5 MB de uma página pública, seguindo até 4 redirecionamentos (cada um conferido)."""
     abre = urllib.request.build_opener(_SemRedirecionar)
-    for _ in range(5):
+    # Algumas lojas (Loja Integrada, VTEX…) bloqueiam quem diz ser o Chrome sem ser: aí tenta de novo com um pedido simples
+    cabecalhos = [{"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"},
+                  {"User-Agent": "Mozilla/5.0", "Accept": "*/*", "Accept-Language": "pt-BR,pt;q=0.9"}]
+    jeito = 0
+    for _ in range(6):
         if not _site_publico(url):
             return None, url
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"})
+        req = urllib.request.Request(url, headers=cabecalhos[jeito])
         try:
             with abre.open(req, timeout=8) as r:
                 if "html" not in (r.headers.get("Content-Type") or "html"):
@@ -5638,6 +5642,9 @@ def _baixar_pagina(url):
         except urllib.error.HTTPError as e:
             if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
                 url = urllib.parse.urljoin(url, e.headers["Location"])
+                continue
+            if e.code in (403, 406, 429, 503) and jeito == 0:
+                jeito = 1
                 continue
             return None, url
         except Exception:
