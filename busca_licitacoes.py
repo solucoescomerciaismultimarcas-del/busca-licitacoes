@@ -2294,7 +2294,7 @@ html.nm-black:not([data-theme="light"]) .lado>div:first-child b{color:#D4AF37}
 .pl-s-top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}.pl-s-top b{font-variant-numeric:tabular-nums}
 .pl-s-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden}.pl-s-bar i{display:block;height:100%;border-radius:99px;background:#D4AF37}
 .pl-s-it small{display:block;margin-top:5px;color:var(--muted);font-size:12px}
-.pl-s-it.quase .pl-s-bar i{background:#F59E0B}.pl-s-it.quase small{color:#F59E0B}.pl-s-it.fim .pl-s-top b,.pl-s-it.fim small{color:#F87171}
+.pl-s-it.quase .pl-s-bar i{background:#F59E0B}.pl-s-it.fim .pl-s-bar i{background:#F87171}.pl-s-it.quase small{color:#F59E0B}.pl-s-it.fim .pl-s-top b,.pl-s-it.fim small{color:#F87171}
 html.nm-black:not([data-theme="light"]) .pl-saldo{background:linear-gradient(180deg,#161B21 0%,#12161B 100%);border-color:var(--nm-gold-borda)}
 .pl-card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;color:var(--ink);text-decoration:none;min-width:0;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
 a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.22)}
@@ -4791,8 +4791,8 @@ function saldoIA() {
   const linha = ([k, nome, usado, lim]) => {
     const resta = Math.max(0, lim - usado), pct = Math.min(100, Math.round(usado / lim * 100));
     const cor = usado >= lim ? "fim" : (pct >= 80 ? "quase" : "");
-    return `<div class="pl-s-it ${cor}"><div class="pl-s-top"><span>${cap(nome)}</span><b>${resta} de ${lim}</b></div>
-      <div class="pl-s-bar"><i style="width:${100 - pct}%"></i></div><small>${usado >= lim ? "Acabaram. Renovam em 1º de " + U.prox + "." : (pct >= 80 ? "Está acabando: restam " + resta + "." : "Usou " + usado + " de " + lim + ".")}</small></div>`;
+    return `<div class="pl-s-it ${cor}"><div class="pl-s-top"><span>${cap(nome)}</span><b>${usado} de ${lim} usados</b></div>
+      <div class="pl-s-bar"><i style="width:${pct}%"></i></div><small>${usado >= lim ? "Acabaram. Renovam em 1º de " + U.prox + "." : (pct >= 80 ? "Está acabando: restam " + resta + "." : (resta === 1 ? "Resta 1 crédito." : "Restam " + resta + " créditos."))}</small></div>`;
   };
   const d = U.det || [0, 0, 0], pl = (n, a, b) => n + " " + (n === 1 ? a : b);
   return `<section class="pl-saldo"><div class="pl-s-cab"><b>Seus créditos de IA em ${U.mes}</b><small>Renovam em 1º de ${U.prox}</small></div>
