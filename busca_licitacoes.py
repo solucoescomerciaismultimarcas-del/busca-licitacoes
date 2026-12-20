@@ -3028,8 +3028,8 @@ function cartao(x, emSalvas) {
       ${!emSalvas && achadaSoNosItens(x) ? `<span class="tag nos-itens" title="O produto que você procurou está na lista de itens desta licitação">🔎 nos itens</span>` : ""}
     </div>
     <div class="corpo">
-      <h3><a href="/licitacao?id=${encodeURIComponent(x.id)}">${esc(x.orgao)}</a></h3>
-      <p class="obj"><a href="/licitacao?id=${encodeURIComponent(x.id)}" title="Abrir a página da licitação">${esc(x.objeto)}</a></p>
+      <h3><a href="/licitacao?id=${encodeURIComponent(x.id)}${VER_SALVAS ? "&de=op" : ""}">${esc(x.orgao)}</a></h3>
+      <p class="obj"><a href="/licitacao?id=${encodeURIComponent(x.id)}${VER_SALVAS ? "&de=op" : ""}" title="Abrir a página da licitação">${esc(x.objeto)}</a></p>
       <div class="loc">${esc([x.municipio, x.uf].filter(Boolean).join(" · "))}${x.unidade ? " · " + esc(x.unidade) : ""}</div>
     </div>
     <div class="lado">
@@ -3606,7 +3606,8 @@ async function paginaLicitacao(id) {
         lista.map((i) => `<tr${!so && escolhidos.has(String(i.n)) ? ' class="escolhido"' : ""}><td>${esc(i.n)}${so ? "" : `<input type="checkbox" class="marcar-item" data-item="${esc(i.n)}"${escolhidos.has(String(i.n)) ? " checked" : ""} title="Marque os itens em que você vai participar" aria-label="Participar do item ${esc(i.n)}">`}</td><td class="d">${esc(i.descricao)}${i.tipo ? `<span class="tipo">${esc(i.tipo)}</span>` : ""}<button type="button" class="copiar" data-t="${esc(i.descricao)}" title="Copiar a descrição deste item">📋 Copiar</button>${i.me && !/sem benef|nao se aplica|não se aplica/i.test(i.me) ? `<small>${esc(i.me)}</small>` : ""}</td><td>${esc(i.un)}</td><td>${qtd(i.qtd)}</td><td>${i.vu != null ? brl(i.vu) : "—"}</td><td>${i.vt != null ? brl(i.vt) : "—"}</td></tr>`).join("") +
         `</tbody>${tot ? `<tfoot><tr><td colspan="5">${so ? "Total dos meus itens" : "Total estimado dos itens"}</td><td>${brl(tot)}</td></tr></tfoot>` : ""}</table></div>`;
     };
-    sec.redesenhar(!!((SALVAS[x.id] || {}).meusItens || []).length);  // salva com itens escolhidos: mostra só eles (o botão mostra a lista toda)
+    // aberta pelas Oportunidades: só os itens escolhidos; aberta pela busca: a lista toda (o botão troca)
+    sec.redesenhar(new URLSearchParams(location.search).get("de") === "op" && !!((SALVAS[x.id] || {}).meusItens || []).length);
     sec.addEventListener("click", (e) => { const t = e.target.closest("[data-ver-itens]"); if (t) sec.redesenhar(t.dataset.verItens === "meus"); });
     sec.addEventListener("change", (e) => {
       if (!e.target.matches(".marcar-item")) return;
@@ -4340,7 +4341,7 @@ async function paginaMeuDia() {
       const t = s.encerramento ? new Date(s.encerramento).getTime() : 0;
       if (!t || t < agora - 12 * 3600e3 || vistas.has(id)) continue;
       if (t < agora && diaDe(t) !== hj) continue;
-      ev.push({t, titulo: s.modalidadeNome || "Licitação", orgao: s.orgao || "", objeto: s.objeto || "", href: "/licitacao?id=" + encodeURIComponent(id), st: "salva",
+      ev.push({t, titulo: s.modalidadeNome || "Licitação", orgao: s.orgao || "", objeto: s.objeto || "", href: "/licitacao?id=" + encodeURIComponent(id) + "&de=op", st: "salva",
         info: `⭐ Oportunidade salva${(s.meusItens || []).length ? " · " + s.meusItens.length + " ite" + (s.meusItens.length > 1 ? "ns" : "m") + " escolhido" + (s.meusItens.length > 1 ? "s" : "") : ""}`});
     }
     ev.sort((a, b) => a.t - b.t);
