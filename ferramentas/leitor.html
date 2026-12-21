@@ -436,7 +436,8 @@ function montar(L,np,aviso){var g=L.g,A=function(k){return g[k]||null};
  var ed=A("edital");if(dEd){var mod=dMod?dMod.m[1]:"";ed={v:(mod?mod+" ":"")+parseInt(dEd.m[1],10)+"/"+dEd.m[2],ref:{d:dEd.d,p:dEd.p}}}
  push("Identificação","Modalidade e número",ed);
  var dDisp=achar(/modo de disputa:?\s*([^.;]{3,80})/i),dDisp2=achar(/(aberto e fechado|fechado e aberto|aberto-fechado|fechado-aberto)/i),dDisp3=achar(/lances p[úu]blicos e sucessivos/i),dJ=achar(/(?:julgamento|adjudica[çc][ãa]o)[^.]{0,60}?(por item|por grupo|por lote|global)/i),dJ2=achar(/valor unit[áa]rio do item/i);
- var detD=dDisp?{v:dDisp.m[1].trim(),ref:{d:dDisp.d,p:dDisp.p}}:(dDisp2?{v:dDisp2.m[1].charAt(0).toUpperCase()+dDisp2.m[1].slice(1),ref:{d:dDisp2.d,p:dDisp2.p}}:null);
+ var dDv=dDisp?dDisp.m[1].trim():"",dDm=dDv.match(/^(aberto e fechado|fechado e aberto|aberto-fechado|fechado-aberto|aberto|fechado)\b/i);if(dDm)dDv=dDm[1].charAt(0).toUpperCase()+dDm[1].slice(1).toLowerCase();
+ var detD=dDisp?{v:dDv,ref:{d:dDisp.d,p:dDisp.p}}:(dDisp2?{v:dDisp2.m[1].charAt(0).toUpperCase()+dDisp2.m[1].slice(1),ref:{d:dDisp2.d,p:dDisp2.p}}:null);
  var jv=A("julgamento"),detJ=dJ?{v:dJ.m[1].charAt(0).toUpperCase()+dJ.m[1].slice(1),ref:{d:dJ.d,p:dJ.p}}:null;
  if(!detJ&&!jv&&dJ2)jv={v:"Provavelmente por item (não está dito de forma expressa; o edital pede lance pelo valor unitário do item)",ref:{d:dJ2.d,p:dJ2.p},fixed:true};
  var dv0=A("disputa");if(!detD&&!dv0&&dDisp3)dv0={v:"Aberto (lances públicos e sucessivos)",ref:{d:dDisp3.d,p:dDisp3.p},fixed:true};
