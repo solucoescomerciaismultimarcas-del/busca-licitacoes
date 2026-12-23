@@ -6551,8 +6551,8 @@ PRECO_BLACK_FUNDADOR = float(os.environ.get("PRECO_BLACK_FUNDADOR", "297.90") or
 PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", "2979.00") or 2979.0)  # Black anual dos primeiros assinantes
 VAGAS_BLACK_FUNDADOR = int(os.environ.get("VAGAS_BLACK_FUNDADOR", "20") or 20)
 # o que é só do Gold (páginas e APIs)
-SO_GOLD = ("/mensagens", "/robo", "/meu-dia", "/participacoes", "/documentos", "/gastos", "/score", "/gold-ok", "/extensao/baixar")
-SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores", "/api/minhas-vitorias", "/api/compra-info")
+SO_GOLD = ("/mensagens", "/robo", "/meu-dia", "/participacoes", "/documentos", "/gastos", "/score", "/mirascore", "/gold-ok", "/extensao/baixar")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores", "/api/minhas-vitorias", "/api/compra-info", "/mirascore/")
 
 
 def _nivel(c):
@@ -8252,19 +8252,41 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(f)
             return
-        if u.path == "/score":  # botão Score: leva ao MiraScore com um passe de 2 minutos (os dois sites estão em endereços diferentes)
+        if u.path == "/score":  # botão Score: o MiraScore agora roda dentro deste site (/mirascore); SCORE_EXTERNO=1 volta ao serviço separado
             cnpj = re.sub(r"\D", "", (urllib.parse.parse_qs(u.query).get("cnpj") or [""])[0])[:14]
+            if os.environ.get("SCORE_EXTERNO") != "1":
+                return _redirecionar(self, "/mirascore" + ("?cnpj=" + cnpj if cnpj else ""))
             q = {"cnpj": cnpj} if cnpj else {}
             if _senha_site():
                 exp = str(int(time.time()) + 120)
                 q["passe"] = exp + "." + hmac.new(_token_site().encode(), ("score-passe|" + exp).encode(), hashlib.sha256).hexdigest()
-                c = _conta(self) or {}  # o MiraScore usa as cores do plano (Silver grafite, Premium grafite e rosé, Black preto)
-                ver = _ver_como(self) if c.get("dona") else ""  # a dona vendo como Premium/Silver vê as cores deles
+                c = _conta(self) or {}
+                ver = _ver_como(self) if c.get("dona") else ""
                 if ver == "std" or (not c.get("dona") and _nivel(c) == "standard"):
                     q["plano"] = "silver"
                 elif ver or not pode_ferramentas_black(c):
                     q["plano"] = "premium"
             return _redirecionar(self, SCORE_URL + "/" + ("?" + urllib.parse.urlencode(q) if q else ""))
+        if u.path == "/mirascore":  # MiraScore dentro do site: cada plano com as suas cores (Premium grafite e rosé, Black preto)
+            c = _conta(self) or {}
+            ver = _ver_como(self) if c.get("dona") else ""
+            plano = "silver" if (ver == "std" or (not c.get("dona") and _nivel(c) == "standard")) else "premium" if (ver or not pode_ferramentas_black(c)) else ""
+            return self._send(200, _pagina_mirascore(plano), "text/html; charset=utf-8")
+        if u.path in ("/mirascore/api/consulta", "/mirascore/api/pncp"):
+            MS = _mirascore()
+            q = urllib.parse.parse_qs(u.query)
+            js = "application/json; charset=utf-8"
+            if u.path.endswith("/pncp"):
+                cn, en = MS.digitos(q.get("cnpj", [""])[0]), MS.digitos(q.get("ente", [""])[0])
+                if len(cn) != 14:
+                    return self._send(400, json.dumps({"erro": "CNPJ inválido."}), js)
+                return self._send(200, json.dumps(MS.pncp_do_orgao(cn, en if len(en) == 14 else ""), ensure_ascii=False), js)
+            try:
+                return self._send(200, json.dumps(MS.consultar_rapido(q.get("cnpj", [""])[0], q.get("chave", [""])[0].strip()), ensure_ascii=False), js)
+            except ValueError as e:
+                return self._send(400, json.dumps({"erro": str(e)}, ensure_ascii=False), js)
+            except Exception as e:
+                return self._send(502, json.dumps({"erro": str(e)}, ensure_ascii=False), js)
         if u.path in ("/logo-email.png", "/logo-email-escura.png"):
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo_email_escura.png" if "escura" in u.path else "logo_email.png"), "rb") as f:
                 dados = f.read()
@@ -8483,12 +8505,46 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
 
 
+_MS_MOD = None
+_MS_PAGINA = None
+
+
+def _mirascore():
+    """O programa do MiraScore (consulta_orgaos.py), carregado uma vez e ligado na primeira chamada."""
+    global _MS_MOD
+    if _MS_MOD is None:
+        import consulta_orgaos as m
+        _MS_MOD = m
+    return _MS_MOD
+
+
+def _iniciar_mirascore():
+    MS = _mirascore()
+    if os.environ.get("PORTAL_TRANSPARENCIA_CHAVE"):
+        MS.iniciar_lista_orgaos(os.environ["PORTAL_TRANSPARENCIA_CHAVE"])
+    threading.Thread(target=MS.aquecer, daemon=True).start()
+
+
+def _pagina_mirascore(plano):
+    global _MS_PAGINA
+    if _MS_PAGINA is None:
+        p = _mirascore().PAGINA
+        p = p.replace("fetch(`/api/consulta?", "fetch(`/mirascore/api/consulta?").replace("fetch(`/api/pncp?", "fetch(`/mirascore/api/pncp?")
+        p = p.replace('href="https://namirapregao.com.br"', 'href="/"')
+        _MS_PAGINA = p
+    return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
+
+
 def main():
     na_nuvem = "PORT" in os.environ
     srv = ThreadingHTTPServer(("0.0.0.0" if na_nuvem else "127.0.0.1", PORT), Handler)
     print(f"Busca Licitações rodando na porta {PORT}")
     if na_nuvem or os.environ.get("AQUECER") == "1":
         threading.Thread(target=aquecedor, daemon=True).start()
+        try:
+            _iniciar_mirascore()
+        except Exception as e:
+            print("MiraScore não iniciou:", e)
     srv.serve_forever()
 
 
