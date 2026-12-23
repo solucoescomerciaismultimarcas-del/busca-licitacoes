@@ -4290,7 +4290,7 @@ function paginaCertificado() {
       <h3 class="ct-h">2. Confirme o pagamento</h3>
       <p class="ct-txt">Pague via <b>Pix, cartão ou boleto</b>. Pix e cartão são aprovados na hora; o boleto compensa em 1 a 3 dias úteis. Assim que o sistema confirmar, seu pedido entra automaticamente na fila de emissão.</p>
       <h3 class="ct-h">3. Agende sua videoconferência pelo MiraChat ${chat}</h3>
-      <p class="ct-txt">Após o pagamento, chame nossa equipe no <b>MiraChat</b> (ícone dourado no canto da tela) para escolher o melhor <b>dia e horário disponível</b> na agenda oficial da certificadora.</p>
+      <p class="ct-txt">Após o pagamento, chame nossa equipe no <b>MiraChat</b> (ícone dourado no canto da tela) e escolha o <b>dia e o horário</b> que forem melhores para você.</p>
       <h3 class="ct-h">4. Validação rápida e emissão imediata</h3>
       <p class="ct-txt">No horário agendado, basta apresentar um <b>documento oficial com foto</b> na videochamada. A validação leva poucos minutos e seu Certificado e-CNPJ A1 é <b>emitido na hora</b>.</p>
       <div class="ct-forma" id="ct-forma"${C.semPlano || !C.preco ? " hidden" : ""}><span>Forma de pagamento</span>
@@ -6145,7 +6145,7 @@ def pagina_certificado(u, erro="", d=None, dona=False):
 form.cert select{{padding:12px 14px;border-radius:10px;font:inherit;font-size:15px;background:inherit;color:inherit;border:1px solid rgba(255,255,255,.14)}}
 form.cert input[type=date]{{color-scheme:dark}}</style>
 <h2>🔐 Certificado digital e-CNPJ A1</h2><p class="sub">O certificado da sua empresa, válido por <b>1 ano</b>, com emissão por <b>videoconferência</b>, sem sair de casa.</p>"""
-    passos = """<ol class="cert-passos"><li>Preencha os dados da empresa e faça o pagamento.</li><li>Chame a gente no <b>MiraChat</b> para escolher o <b>dia e o horário</b> da <b>videoconferência</b>, conforme as vagas da certificadora.</li>
+    passos = """<ol class="cert-passos"><li>Preencha os dados da empresa e faça o pagamento.</li><li>Chame a gente no <b>MiraChat</b> para escolher o <b>dia e o horário</b> da <b>videoconferência</b>, quando for melhor para você.</li>
 <li>No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido.</li></ol>"""
     if dona:
         return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
@@ -6162,7 +6162,7 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
 <label for="resp">Nome do responsável pela empresa</label><input id="resp" name="resp" value="{v('resp', u.get('nome') or '')}" required>
 <label for="fone">Celular com DDD (WhatsApp)</label><input id="fone" name="fone" inputmode="tel" value="{v('fone')}" placeholder="(61) 99999-9999" required>
 <label for="email">E-mail</label><input id="email" name="email" type="email" value="{v('email', u.get('email') or '')}" required>
-<div class="cert-ag"><b>📅 Agendamento</b><small>Depois do pagamento, fale com a gente pelo WhatsApp ou MiraChat: passamos os dias e horários com vaga na agenda oficial da certificadora.</small></div>
+<div class="cert-ag"><b>📅 Agendamento</b><small>Depois do pagamento, fale com a gente pelo WhatsApp ou MiraChat e escolha o dia e o horário que forem melhores para você.</small></div>
 <button type="submit">{'Pedir meu certificado' if not preco else 'Ir para o pagamento'}</button></form>
 <p class="pe" style="font-size:12.5px">Não pedimos cópia de documentos: a conferência é feita na videoconferência, pela certificadora credenciada ICP-Brasil.</p>
 <a class="bt2 sec" href="/minha-conta">Voltar</a>"""
@@ -6987,7 +6987,7 @@ def email_cert_dona(u, dd, valor, ant=""):
                                ("WhatsApp", _fone_fmt(dd["fone"])), ("E-mail", dd["email"]), ("Videoconferência", _cert_quando(dd)), ("Conta no site", u.get("email", "")), ("Plano", "Avulso (sem plano)" if valor == CERT_PRECOS["avulso"] else _plano_txt(u)),
                                ("Valor", "Grátis (Black anual)" if not valor else _brl(valor))))
     html = _em_casca("Novo pedido de certificado 🔐", [
-        _em_p(("Um <b>cliente avulso</b> (sem plano)" if valor == CERT_PRECOS["avulso"] else "Um assinante") + " comprou o <b>certificado digital e-CNPJ A1</b>. Ele vai chamar você no <b>MiraChat</b> para combinar o dia e o horário. Veja as vagas no Flow e agende com os dados abaixo:").replace("margin:0 0 14px", "margin:0"),
+        _em_p(("Um <b>cliente avulso</b> (sem plano)" if valor == CERT_PRECOS["avulso"] else "Um assinante") + " comprou o <b>certificado digital e-CNPJ A1</b>. Ele vai chamar você no <b>MiraChat</b> para combinar o dia e o horário. Faça o pedido no painel da certificadora com os dados abaixo:").replace("margin:0 0 14px", "margin:0"),
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0">{lin}</table>',
         _em_nota("📌 Black anual: o certificado é grátis <b>uma vez por ano de assinatura</b>. Confira se ele ainda não pediu neste ano." if not valor
                  else "💳 O pagamento já foi confirmado pelo Asaas."
@@ -7003,7 +7003,7 @@ def email_cert_cliente(u, dd):
     html = _em_casca("Pedido do certificado recebido 🔐", [
         _em_p(f"Olá{', ' + nome if nome else ''}! Recebemos o seu pedido do <b>certificado digital e-CNPJ A1</b> para <b>{dd['razao']}</b>.").replace("margin:0 0 14px", "margin:0"),
         _em_nota("📅 <b>Agora é só agendar:</b> entre no NaMiraPregão e chame a gente no <b>MiraChat</b> (o botão redondo dourado no canto da tela). "
-                 "Passamos os dias e horários com vaga na agenda oficial da certificadora.<br>"
+                 "Você escolhe o dia e o horário que forem melhores para você.<br>"
                  "🪪 No dia, tenha em mãos o documento com foto do responsável pela empresa.<br>"
                  "🔐 O certificado vale por <b>1 ano</b>.", tracejada=False),
     ])
