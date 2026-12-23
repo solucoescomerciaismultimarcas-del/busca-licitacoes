@@ -7963,6 +7963,9 @@ class Handler(BaseHTTPRequestHandler):
         sys.stderr.write("  " + (fmt % args) + "\n")
 
     def _send(self, code, body, ctype):
+        if ctype.startswith("text/html") and "</body>" in body and 'id="nm-topo"' not in body:
+            i = body.rfind("</body>")
+            body = body[:i] + BOTAO_TOPO + body[i:]
         data = body.encode("utf-8")
         zip_ok = len(data) > 2000 and "gzip" in (self.headers.get("Accept-Encoding") or "")
         if zip_ok:
@@ -8537,6 +8540,9 @@ def _pagina_mirascore(plano):
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 
+
+# Setinha "voltar ao topo" (aparece depois de rolar; fica acima do botão de suporte quando ele existe)
+BOTAO_TOPO = """<button id="nm-topo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><style>#nm-topo{position:fixed;right:18px;bottom:18px;z-index:69;width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,162,39,.55);background:rgba(16,19,24,.88);color:#E6B032;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility .25s}#nm-topo.on{opacity:1;visibility:visible;transform:none}#nm-topo:hover{background:#C9A227;color:#0B0E11}#nm-topo.sup{bottom:72px}@media print{#nm-topo{display:none}}</style><script>(function(){if(window!==window.top)return;var b=document.getElementById("nm-topo");if(!b)return;function at(){var c=document.getElementById("sup-cx"),cx=c&&c.offsetParent!==null&&getComputedStyle(c).display!=="none";b.classList.toggle("sup",!!document.getElementById("sup-bt"));b.classList.toggle("on",scrollY>500&&!cx)}addEventListener("scroll",at,{passive:true});addEventListener("click",function(){setTimeout(at,50)});b.onclick=function(){scrollTo({top:0,behavior:"smooth"})};at()})()</script>"""
 
 def main():
     na_nuvem = "PORT" in os.environ
