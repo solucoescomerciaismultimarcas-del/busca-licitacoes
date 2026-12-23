@@ -1165,7 +1165,10 @@ def nota_orgao(cnpj):
         with _lock:  # outra pessoa pode ter buscado enquanto esperava a vaga
             if chave in _cache and time.time() - _cache[chave][0] < 86400:
                 return _cache[chave][1]
-        d = http_get(CONSULTA_API + cnpj, timeout=150) or {}
+        if os.environ.get("CONSULTA_PAGADOR"):  # serviço separado (antigo)
+            d = http_get(CONSULTA_API + cnpj, timeout=150) or {}
+        else:  # o MiraScore roda dentro deste site
+            d = _mirascore().consultar_rapido(cnpj, os.environ.get("PORTAL_TRANSPARENCIA_CHAVE", "")) or {}
     a = d.get("avaliacao") or {}
     res = {"nivel": a.get("nivel") or ("privado" if d.get("esfera") == "privado" else "sem_dados"),
            "titulo": a.get("titulo") or "", "score": a.get("score"),
