@@ -2163,7 +2163,7 @@ html.nm-black:not([data-theme="light"]) .pl-ia{background:var(--nm-gold-ia);colo
 :root:not([data-theme="light"]) .top-t{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-left:1px solid rgba(255,255,255,.04);border-radius:12px;padding:12px 16px}
 :root:not([data-theme="light"]) .top h1{color:#fff}
 :root:not([data-theme="light"]) .cab>span>b:first-child{font-size:19px;font-weight:700;color:#60A5FA;line-height:1;margin-right:2px}
-:root:not([data-theme="light"]) .lado .ate b{color:#FB7185}:root:not([data-theme="light"]) .lado .ate b.ok{color:var(--ink)}
+:root:not([data-theme="light"]) .quad .urg{color:#FB7185}:root:not([data-theme="light"]) .lado .ate b{color:#FB7185}:root:not([data-theme="light"]) .lado .ate b.ok{color:var(--ink)}
 @media (min-width:900px){:root:not([data-theme="light"]) .abas{background:#08152A;border-right:1px solid rgba(255,255,255,.05)}}
 /* tema claro: mesmas camadas de profundidade do escuro */
 :root[data-theme="light"] body{background:radial-gradient(circle at top center,rgba(59,130,246,.07),transparent 45%) no-repeat,#EEF3FA;background-attachment:fixed}
@@ -2178,7 +2178,7 @@ html.nm-black:not([data-theme="light"]) .pl-ia{background:var(--nm-gold-ia);colo
 :root[data-theme="light"] .tag.prazo.urg{color:#B45309;background:rgba(245,158,11,.14);border-color:rgba(217,119,6,.35)}
 :root[data-theme="light"] .tag.portal.meu{color:#fff;background:#1D4ED8;border-color:#1D4ED8}
 :root[data-theme="light"] .acoes a.pag{background:rgba(234,179,8,.14);color:#92400E}
-:root[data-theme="light"] .lado .ate b{color:#E11D48}:root[data-theme="light"] .lado .ate b.ok{color:var(--ink)}
+:root[data-theme="light"] .quad .urg{color:#E11D48}:root[data-theme="light"] .lado .ate b{color:#E11D48}:root[data-theme="light"] .lado .ate b.ok{color:var(--ink)}
 :root[data-theme="light"] .cab>span>b:first-child{font-size:19px;font-weight:700;color:#2563EB;line-height:1;margin-right:2px}
 .ufc[aria-pressed="true"],.ufc.uf-ok{background:#60A5FA;border-color:#60A5FA;color:#0B1730}
 .ordem button[aria-pressed="true"]{background:#60A5FA;color:#0B1730}:root[data-theme="light"] .ordem button[aria-pressed="true"]{background:#2563EB;color:#fff}
