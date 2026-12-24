@@ -201,14 +201,10 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 </details></section>
 <section style="margin-top:16px">
 <details id="ds"><summary style="cursor:pointer;list-style:none"><h2 style="display:inline">Dados do signatário</h2> <span class="note" style="margin:0 0 0 6px">▾</span><span class="note rsb" id="rs2"></span></summary>
-<p class="note" style="margin-top:0">Quem está enviando a manifestação. Aparecem no começo e na assinatura.</p>
+<p class="note" style="margin-top:0">Quem está enviando a manifestação. Preencheu aqui, vale também na Proposta.</p>
 <div class="p2"><div><label for="me">Razão social</label><input id="me"></div><div><label for="mn">Nome</label><input id="mn"></div></div>
 <label for="mc">CNPJ</label><input id="mc" inputmode="numeric">
 <label for="mcd">Cidade/UF (sai junto da data)</label><input id="mcd" placeholder="Ex.: Belo Horizonte/MG">
-<div class="row"><button class="sec" id="cme">Limpar dados</button></div>
-<label for="tim" style="margin-top:16px">Logo ou papel timbrado da sua empresa (PNG ou JPG, opcional)</label><input type="file" id="tim" accept="image/png,image/jpeg">
-<div id="utdl" hidden><img id="timg" alt="Sua logo ou papel timbrado" style="display:block;max-width:100%;max-height:90px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;margin:10px 0 8px"><label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink);margin:0"><input type="checkbox" id="utd" checked style="width:auto">Usar no documento</label><button type="button" class="lnk" id="utdx" title="Apagar a logo ou o timbrado salvo" style="margin-top:6px">Apagar a imagem</button></div>
-<div class="note" id="timok" style="margin-top:6px">A logo sai no topo de cada página. O papel timbrado de folha inteira vira o fundo.</div>
 </details></section>
 <section style="margin-top:16px">
 <div id="df"><h2 style="margin-bottom:8px">Adicionar fornecedor</h2><div class="note" id="sv" style="margin:0 0 6px"></div>
@@ -222,7 +218,8 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <section id="an"><p class="empty">Adicione um fornecedor para começar a análise.</p></section>
 <section id="rep" style="margin-top:16px">
 <h2>Relatório</h2>
-<div class="row" style="margin-top:0"><button class="pri" id="gen">Gerar relatório</button><button class="sec" id="cp">Copiar texto</button><button class="sec" id="pvw">Visualizar</button><button class="sec" id="dwp">Baixar em PDF</button><button class="sec" id="otx" type="button">Ocultar texto</button></div><p class="note" id="comoass" style="margin:10px 0 0"><strong>Para assinar:</strong> baixe o PDF e assine com o seu certificado digital ou, de graça, pelo assinador do Gov.br (conta prata ou ouro). O site não assina nem guarda o seu certificado.</p>
+<div class="row" style="margin-top:0"><button class="pri" id="gen">Gerar relatório</button><button class="sec" id="cp">Copiar texto</button><button class="sec" id="pvw">Visualizar</button><button class="sec" id="dwp">Baixar em PDF</button><button class="sec" id="otx" type="button">Ocultar texto</button></div><div id="nmlogo"></div>
+<p class="note" id="comoass" style="margin:10px 0 0"><strong>Para assinar:</strong> baixe o PDF e assine com o seu certificado digital ou, de graça, pelo assinador do Gov.br (conta prata ou ouro). O site não assina nem guarda o seu certificado.</p>
 <div id="mpv" hidden style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong>Visualização do PDF</strong><button class="sec" id="mpx" type="button">Fechar visualização</button></div><div id="mpb"></div></div>
 <pre id="out" style="margin-top:12px">O relatório aparece aqui depois de marcar as irregularidades.</pre>
 <p class="note">A verificação automática usa IA e pode errar ou deixar passar falhas: revise cada apontamento antes de usar. Confira sempre os dispositivos citados no texto atual da lei e as regras do seu edital, e submeta o parecer à assessoria jurídica. Vícios sanáveis devem ser tratados por diligência (arts. 12, III e 64), não por desclassificação direta.</p>
@@ -405,9 +402,7 @@ L.push(m.data,"","________________________________",m.sigN||"Nome","Representant
 
 var DEFTIM="";
 function loadPdfLib(){return new Promise(function(res,rej){if(window.PDFLib)return res();var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-function ehFolha(w,h){var q=h/w;return w>=500&&q>1.27&&q<1.55}
-async function getTim(){var tf=$("utd").checked&&$("tim").files[0];if(tf){var dm=await new Promise(function(r){var im=new Image();im.onload=function(){r([im.naturalWidth,im.naturalHeight])};im.onerror=function(){r([590,100])};im.src=URL.createObjectURL(tf)});var w=Math.min(590,dm[0]),h=Math.round(dm[1]*w/dm[0]);return{type:tf.type==="image/png"?"png":"jpg",data:new Uint8Array(await tf.arrayBuffer()),w:w,h:h,full:ehFolha(w,h)}}
- var sv=nmTim();if($("utd").checked&&sv){var bin=atob(sv.d),u8=new Uint8Array(bin.length);for(var z=0;z<bin.length;z++)u8[z]=bin.charCodeAt(z);return{type:sv.t,data:u8,w:sv.w,h:sv.h,full:ehFolha(sv.w,sv.h)}}return null}
+async function getTim(){var sv=nmTim();if(!sv)return null;var bin=atob(sv.d),u8=new Uint8Array(bin.length);for(var z=0;z<bin.length;z++)u8[z]=bin.charCodeAt(z);return{type:sv.t,data:u8,w:sv.w,h:sv.h,full:ehFolha(sv.w,sv.h)}}
 async function buildMPdf(m,tim){
  var L=PDFLib,doc=await L.PDFDocument.create(),H=await doc.embedFont(L.StandardFonts.Helvetica),B=await doc.embedFont(L.StandardFonts.HelveticaBold),rgb=L.rgb;
  var navy=rgb(.122,.22,.392),lab=rgb(.91,.933,.969),gry=rgb(.35,.35,.35),ink=rgb(0,0,0),bd=rgb(.72,.75,.8),wh=rgb(1,1,1),okc={};
@@ -514,18 +509,23 @@ stat();push()}catch(e){stat()}}
 var CDQ="";function cidMe(){var c=$("mc").value.replace(/\D/g,"");if(c.length!==14||$("mcd").value.trim()||CDQ===c)return;CDQ=c;
 function sa(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"")}
 function nm(t){return String(t).toLowerCase().replace(/(^|[\s'-])([a-zà-ú])/g,function(a,b,l){return b+l.toUpperCase()}).replace(/ (D[aeo]s?|Del|E)(?= )/g,function(a){return a.toLowerCase()})}
-function poe(t,uf){if($("mcd").value.trim()||$("mc").value.replace(/\D/g,"")!==c)return;$("mcd").value=nm(t)+(uf?"/"+uf:"");save()}
+function poe(t,uf){if($("mcd").value.trim()||$("mc").value.replace(/\D/g,"")!==c)return;$("mcd").value=nm(t)+(uf?"/"+uf:"");save();empGuarda()}
 fetch("https://brasilapi.com.br/api/cnpj/v1/"+c).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.municipio)return;
 // a Receita devolve sem acento: a lista do IBGE traz o nome certo
 return fetch("https://brasilapi.com.br/api/ibge/municipios/v1/"+d.uf).then(function(r){return r.ok?r.json():[]}).catch(function(){return[]}).then(function(l){var a=(l||[]).filter(function(x){return sa(x.nome)===sa(d.municipio)})[0];poe(a?a.nome:d.municipio,d.uf)})}).catch(function(){CDQ=""})}
 $("mc").addEventListener("change",cidMe);
-$("cme").onclick=function(){ME.forEach(function(i){$(i).value=""});save()};
+// nome, CNPJ, cidade e representante: os mesmos da Proposta (nm_empresa)
+var EMPM={me:"rz",mn:"rep",mc:"cnpj",mcd:"cid"};
+function empLer(){try{return JSON.parse(localStorage.getItem("nm_empresa")||"null")||{}}catch(e){return{}}}
+function empPuxa(){var o=empLer(),m=0;ME.forEach(function(i){var v=String(o[EMPM[i]]||"").trim();if(v&&v!==$(i).value){$(i).value=v;m=1}});if(m)save();cidMe()}
+function empGuarda(){var o=empLer();ME.forEach(function(i){o[EMPM[i]]=$(i).value.trim()});try{localStorage.setItem("nm_empresa",JSON.stringify(o))}catch(e){}}
+ME.forEach(function(i){$(i).addEventListener("input",empGuarda)});
 $("clf").onclick=function(){$("ln").value=$("lc").value=$("lv").value=$("lp").value="";$("ln").focus()};
-load();if(S.sel==null&&S.lic.length)S.sel=0;render();defMe();stat();initDb().then(cidMe,cidMe);
+load();if(S.sel==null&&S.lic.length)S.sel=0;render();defMe();stat();initDb().then(empPuxa,empPuxa);
 
 (function(){var t=false;function v(i){var e=document.getElementById(i);return e?(e.value||"").trim():""}
 function tx(){var a=[v("nro"),v("uas")?"UASG "+v("uas"):"",v("ses")?"sessão "+v("ses"):""].filter(Boolean).join(" · ");var e=document.getElementById("rs1");if(e)e.textContent=a?"— "+a:"";
-var b=[v("mn"),v("mc"),nmTim()?"com logo":"sem logo (clique para colocar)"].filter(Boolean).join(" · ");e=document.getElementById("rs2");if(e)e.textContent=b?"— "+b:""}
+var b=[v("mn"),v("mc")].filter(Boolean).join(" · ");e=document.getElementById("rs2");if(e)e.textContent=b?"— "+b:""}
 var dc=document.getElementById("dc"),ds=document.getElementById("ds");
 var fxn=0,fxi=setInterval(function(){try{var c=(typeof S!=="undefined"&&S.cert)||{},t=c.ft||"";if(t){var rx=t.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," "),mu=rx.match(/contratante \(uasg\)[^0-9]{0,12}(\d{5,6})/i)||rx.match(/uasg[^0-9]{0,12}(\d{5,6})/i),mv=rx.match(/valor total (?:da contratacao|estimado)[^0-9]{0,40}r\$\s*([\d.]+,\d{2})/i)||rx.match(/(?:custo|valor) estimado da contratacao[^0-9]{0,40}r\$\s*([\d.]+,\d{2})/i);[["uas",mu],["vest",mv]].forEach(function(p){var e=document.getElementById(p[0]);if(e&&p[1]&&!e.value.trim()){e.value=p[1][1];e.dispatchEvent(new Event("input",{bubbles:true}))}})}}catch(e){}if(++fxn>12)clearInterval(fxi)},700);
 if(dc)dc.addEventListener("toggle",function(){t=true});
@@ -576,14 +576,8 @@ window.addEventListener("scroll",up,{passive:true});window.addEventListener("res
 </html>
 
 <script>
-/* devolve à Proposta a logo guardada enquanto a logo era única */try{var _t=JSON.parse(localStorage.getItem("nm_timbrado")||"null");if(_t&&_t.c){if(!localStorage.getItem("nm_logo_prop")&&!(_t.w>=500&&_t.h/_t.w>1.27&&_t.h/_t.w<1.55)&&_t.t==="png")localStorage.setItem("nm_logo_prop",JSON.stringify({d:_t.d,r:_t.h/_t.w}));delete _t.c;localStorage.setItem("nm_timbrado",JSON.stringify(_t))}}catch(e){}
-/* NaMiraPregão: logo ou timbrado de cada empresa, salvo na conta (e neste computador) */
-function nmTim(){try{return JSON.parse(localStorage.getItem("nm_timbrado")||"null")}catch(e){return null}}
-(function(){function mostra(){var l=document.getElementById("utdl"),v=nmTim();if(!l)return;l.hidden=!v;if(v)document.getElementById("timg").src="data:image/"+(v.t==="png"?"png":"jpeg")+";base64,"+v.d}
-var t=document.getElementById("tim");if(t)t.addEventListener("change",function(){var f=t.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var w=Math.min(590,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth);try{localStorage.setItem("nm_timbrado",JSON.stringify({t:f.type==="image/png"?"png":"jpg",d:String(r.result).split(",")[1],w:w,h:h}));document.getElementById("utd").checked=true}catch(e){}mostra();fetch("/api/timbrado",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:String(r.result)})}).then(function(x){return x.json()}).then(function(j){var n=document.getElementById("timok");if(n)n.textContent=j.ok?"Imagem salva na sua conta.":(j.erro||"")}).catch(function(){})};im.src=r.result};r.readAsDataURL(f)});
-var x=document.getElementById("utdx");if(x)x.onclick=function(ev){ev.preventDefault();document.getElementById("tim").value="";document.getElementById("timok").textContent="Imagem apagada.";try{localStorage.removeItem("nm_timbrado")}catch(e){}fetch("/api/timbrado",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({apagar:1})}).catch(function(){});mostra()};mostra();
-/* traz o timbrado salvo na conta (vale em qualquer computador) */
-fetch("/api/timbrado",{credentials:"same-origin"}).then(function(x){if(!x.ok)throw 0;var ty=x.headers.get("Content-Type")||"";return x.blob().then(function(b){return[b,ty]})}).then(function(v){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var w=Math.min(590,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth);try{localStorage.setItem("nm_timbrado",JSON.stringify({t:/png/.test(v[1])?"png":"jpg",d:String(fr.result).split(",")[1],w:w,h:h}))}catch(e){}mostra()};im.src=fr.result};fr.readAsDataURL(v[0])}).catch(function(){})})();
+/* logo da empresa: uma só, colocada em Minha conta (funções em LOGO_JS, no servidor) */
+NMLogo.liga("manifestacao");
 </script>
 <style id="nm-site">
 
