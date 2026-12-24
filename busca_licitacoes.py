@@ -6240,7 +6240,7 @@ form.cert input[type=date]{{color-scheme:dark}}</style>
     passos = """<ol class="cert-passos"><li>Preencha os dados da empresa e faça o pagamento.</li><li>Chame a gente no <b>MiraChat</b> para escolher o <b>dia e o horário</b> da <b>videoconferência</b>, quando for melhor para você.</li>
 <li>No dia, o responsável pela empresa mostra o documento com foto e o certificado é emitido.</li></ol>"""
     if dona:
-        return _pagina_simples("Certificado digital", topo + '<div class="ok">Você é a dona: esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
+        return _pagina_simples("Certificado digital", topo + '<div class="ok">Esta é a página que os assinantes veem. Preço por plano:</div>' + tabela + passos
                                + "<a class='bt2 sec' href='/minha-conta'>Voltar</a>", 480)
     if preco is None:
         return _pagina_simples("Certificado digital", topo + tabela
@@ -7878,8 +7878,9 @@ def _tratar_contas(handler):
             return True
         _html(handler, pagina_certificado(u))
         return True
+    volta = (urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query).get("volta") or [""])[0]  # de onde veio (Proposta ou Manifestação)
     if c.get("dona"):
-        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>Você é a dona do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
+        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>CEO do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_logo(c, volta) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
         return True
     if caminho == "/assinar":
         if not _asaas_ligado():
@@ -7919,7 +7920,6 @@ def _tratar_contas(handler):
                 pass
         _html(handler, pagina_assinar(u))
         return True
-    volta = (urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query).get("volta") or [""])[0]
     _html(handler, pagina_minha_conta(c, volta=volta))
     return True
 
