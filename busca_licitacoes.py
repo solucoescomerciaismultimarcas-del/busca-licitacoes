@@ -6193,11 +6193,15 @@ function apara(c){var W=c.width,H=c.height,p=c.getContext("2d").getImageData(0,0
  for(y=0;y<H;y++)for(x=0;x<W;x++){i=(y*W+x)*4;if(p[i+3]>12&&(p[i]<244||p[i+1]<244||p[i+2]<244)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
  if(x1<0)return null;var m=Math.round(Math.max(x1-x0,y1-y0)*.02);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
  var o=tela(x1-x0+1,y1-y0+1);o.getContext("2d").drawImage(c,-x0,-y0);return o}
+// papel timbrado de verdade tem o meio da folha vazio (é onde entra o texto); logo em pé, não
+function timbre(c){var W=c.width,y0=Math.round(c.height*.35),h=Math.round(c.height*.4),p=c.getContext("2d").getImageData(0,y0,W,h).data,n=0;for(var i=0;i<p.length;i+=4)if(p[i+3]>60&&(p[i]+p[i+1]+p[i+2])/3<190)n++;return n<W*h*.04}
+// logo em pé com a proporção de uma folha: ganha uma folga dos lados para os documentos não a confundirem com papel timbrado
+function folga(c){var q=c.height/c.width;if(q<=1.25||q>=1.57)return c;var o=tela(c.height/1.2,c.height);o.getContext("2d").drawImage(c,Math.round((o.width-c.width)/2),0);return o}
 function branco(c){var o=tela(c.width,c.height),x=o.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);return o}
 function leve(c,max){var u=c.toDataURL("image/png");if(u.length<=max)return u;var b=branco(c),q=.9;do{u=b.toDataURL("image/jpeg",q);q-=.15}while(u.length>max&&q>.3);return u}
 arq.addEventListener("change",function(){var f=arq.files[0];arq.value="";if(!f)return;if(f.size>15e6){msg.textContent="Imagem grande demais (máximo 15 MB).";return}
  var im=new Image();im.onload=function(){var q=im.height/im.width,folha=im.width>=500&&q>1.27&&q<1.55,k=Math.min(1,(folha?1754:1000)/Math.max(im.width,im.height)),c=tela(im.width*k,im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
-  var g=apara(c);if(g&&folha&&g.width*g.height<c.width*c.height*.95)g=c;if(!g){msg.textContent="Essa logo é toda branca: ela não aparece no papel. Use a versão colorida ou preta.";return}
+  var g=apara(c);if(g)g=folha&&timbre(c)?c:folga(g);if(!g){msg.textContent="Essa logo é toda branca: ela não aparece no papel. Use a versão colorida ou preta.";return}
   bt.style.pointerEvents="none";msg.textContent="Salvando a sua logo…";
   manda("/api/timbrado",{img:leve(g,1300000)}).then(function(){try{sessionStorage.setItem("lg_ok","1")}catch(e){}location.reload()}).catch(function(e){bt.style.pointerEvents="";msg.textContent=e.message})};
  im.onerror=function(){msg.textContent="Não consegui abrir essa imagem. Use uma imagem JPG ou PNG."};im.src=URL.createObjectURL(f)});
