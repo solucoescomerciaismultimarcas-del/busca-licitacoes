@@ -981,31 +981,6 @@ FERR_CEDO = ('<script>try{var t=parent.document.documentElement.getAttribute("da
              'html:root:not([data-theme="light"]),html:root:not([data-theme="light"]) body{background:#0B0E11!important}</style>')
 
 
-# Logo da empresa: uma só por conta, colocada em Minha conta, que sai na Proposta e na Manifestação.
-# Fica guardada em "timbrado:" + e-mail. Quem salvou um papel timbrado de folha inteira continua com ele na Manifestação.
-LOGO_JS = """<script>
-function nmTim(){try{return JSON.parse(localStorage.getItem("nm_timbrado")||"null")}catch(e){return null}}
-function ehFolha(w,h){var q=h/w;return w>=500&&q>1.27&&q<1.55}
-var NMLogo={
- url:function(v){return"data:image/"+(v.t==="png"?"png":"jpeg")+";base64,"+v.d},
- guarda:function(url){return new Promise(function(ok,no){var im=new Image();im.onload=function(){var w=Math.min(590,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth);
-  try{localStorage.setItem("nm_timbrado",JSON.stringify({t:/^data:image\\/png/.test(url)?"png":"jpg",d:url.split(",")[1],w:w,h:h,c:1}))}catch(e){}ok()};im.onerror=no;im.src=url})},
- busca:function(){return fetch("/api/timbrado",{credentials:"same-origin"}).then(function(x){
-  if(x.status===404){var v=nmTim();if(v&&v.c)localStorage.removeItem("nm_timbrado");return NMLogo.antiga()}
-  if(!x.ok)return;return x.blob().then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){NMLogo.guarda(f.result).then(ok,ok)};f.readAsDataURL(b)})}).then(function(){localStorage.removeItem("nm_logo_prop")})}).catch(function(){})},
- antiga:function(){/* logo que estava só neste computador (campo antigo da Proposta ou da Manifestação): sobe para a conta */
-  var v=nmTim(),p=null;try{p=JSON.parse(localStorage.getItem("nm_logo_prop")||"null")}catch(e){}var url=p&&p.d?"data:image/png;base64,"+p.d:v&&v.d?NMLogo.url(v):"";if(!url)return;
-  return fetch("/api/timbrado",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:url})}).then(function(r){if(r.ok)return NMLogo.guarda(url).then(function(){localStorage.removeItem("nm_logo_prop")})})},
- png:function(cb){var v=nmTim();if(!v||ehFolha(v.w,v.h))return cb("",0);var im=new Image();im.onload=function(){var k=Math.min(1,700/im.naturalWidth),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/png").split(",")[1],c.height/c.width)};im.onerror=function(){cb("",0)};im.src=NMLogo.url(v)},
- mostra:function(pg){var b=document.getElementById("nmlogo");if(!b)return;var v=nmTim(),f=v&&ehFolha(v.w,v.h),ok=v&&!(f&&pg==="proposta"),ir='href="/minha-conta?volta='+pg+'#logo" target="_top"';b.className="nmlogo"+(ok?" ok":"");
-  b.innerHTML=ok?'<img alt="Sua logo" src="'+NMLogo.url(v)+'"><span><b>✔ '+(f?"Seu papel timbrado já está":"Sua logo já está")+' no documento</b><a '+ir+'>Trocar a logo</a></span>'
-   :'<span><b>'+(f?"Seu papel timbrado só sai na Manifestação":"Seu documento está sem logo")+'</b><small>'+(f?"Coloque a logo da empresa para ela sair aqui também.":"Coloque uma vez só: ela sai na Proposta e na Manifestação.")+'</small><a class="nmlogo-bt" '+ir+'>Colocar a logo da minha empresa</a></span>'},
- liga:function(pg,cb){var f=function(){NMLogo.mostra(pg);if(cb)cb()};f();NMLogo.busca().then(f)}};
-</script><style>.nmlogo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
-.nmlogo img{max-width:150px;max-height:60px;background:#fff;border-radius:8px;padding:5px;box-sizing:content-box}.nmlogo b{display:block;font-size:15px}.nmlogo small{display:block;font-size:14px;color:var(--mut);margin-top:2px}
-.nmlogo a{display:inline-block;margin-top:5px;font-size:14px;color:var(--acc)}.nmlogo a.nmlogo-bt{margin-top:10px;padding:12px 18px;border-radius:10px;background:var(--btn);color:var(--accfg);font-weight:700;font-size:15px;text-decoration:none}</style>"""
-
-
 def ia_ligada():
     """A IA só funciona quando a chave da Anthropic está no Render (variável ANTHROPIC_API_KEY)."""
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
@@ -6149,54 +6124,7 @@ tira.addEventListener("click",()=>{{if(confirm("Remover a imagem e voltar para a
     return foto
 
 
-def _bloco_logo(u, volta=""):
-    """Quadro "Logo da sua empresa" da Minha conta (quem tem a Proposta e a Manifestação): uma imagem só para os documentos e o topo do site."""
-    logo, foto = timbrado_de(u.get("email")), foto_de(u.get("email"))
-    nomes = {"proposta": "Proposta", "manifestacao": "Manifestação"}
-    if logo:
-        img = f'<img id="lg-img" src="/api/timbrado?v={hashlib.md5(logo).hexdigest()[:8]}" alt="Sua logo">'
-    else:
-        img = ""
-    aviso = "<p class='lg-av'>A imagem que você já tem aparece só no topo do site. Para sair nos documentos, coloque a logo aqui.</p>" if foto and not logo else ""
-    voltar = f'<a class="lg-volta{"" if logo else " sec"}" href="/{volta}">← Voltar para a {nomes[volta]}</a>' if volta in nomes else ""
-    return """<div class="lg" id="logo"><h3>Logo da sua empresa</h3>
-<p>Coloque <b>uma vez só</b>. Ela sai sozinha na <b>Proposta</b>, na <b>Manifestação</b> e no topo do site.</p>""" + aviso + img + f"""
-<p class="lg-ok" id="lg-ok" role="status" hidden>✔ Pronto! Sua logo já está nos documentos.</p>
-<label class="lg-bt{' sec' if logo else ''}" id="lg-bt" for="lg-arq">{'Trocar a logo' if logo else 'Colocar a logo da minha empresa'}</label><input type="file" id="lg-arq" accept="image/*">
-<p class="lg-msg" id="lg-msg" role="status"></p>
-{voltar}{'<button type="button" id="lg-tira">Tirar a logo</button>' if logo or foto else ''}</div>""" + """<style>
-.lg{margin:4px 0 18px;padding:18px 16px;border:1px solid rgba(212,175,55,.45);border-radius:14px;text-align:center}
-.lg h3{margin:0 0 6px;font-size:18px}.lg p{margin:0 0 12px;font-size:15px;line-height:1.5}.lg .lg-av{color:#f5b94a;font-size:14px}
-.lg img{display:block;max-width:240px;max-height:110px;margin:0 auto 14px;background:#fff;border-radius:10px;padding:10px}
-#lg-arq{position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0}#lg-arq:focus-visible+.lg-msg{outline:2px solid #D4AF37}
-.lg label.lg-bt,.lg .lg-volta{display:block;box-sizing:border-box;width:100%;margin:0;padding:15px 12px;border-radius:12px;background:#D4AF37;color:#0B0E11;font:700 16px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-.lg label.lg-bt.sec,.lg .lg-volta.sec{background:transparent;color:inherit;border:1px solid rgba(148,163,184,.45)}.lg .lg-volta{margin-top:10px}
-.lg .lg-ok{color:#3ecf8e;font-weight:700;font-size:16px}.lg .lg-msg{margin:8px 0 0;min-height:1.2em;font-size:14.5px}
-.lg #lg-tira{display:inline-block;width:auto;margin:10px 0 0;padding:8px 12px;background:none;border:0;color:#B0B8C4;font:500 14px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
-[hidden]{display:none!important}</style><script>(function(){
-var $=function(i){return document.getElementById(i)},arq=$("lg-arq"),msg=$("lg-msg"),bt=$("lg-bt"),tira=$("lg-tira");
-try{if(sessionStorage.getItem("lg_ok")){sessionStorage.removeItem("lg_ok");$("lg-ok").hidden=false;$("logo").scrollIntoView({block:"center"})}}catch(e){}
-function manda(rota,d){return fetch(rota,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.erro||"Não consegui salvar agora.")})})}
-function tela(w,h){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
-// tira a sobra branca ou transparente em volta da logo, para ela não sair pequena no documento
-function apara(c){var W=c.width,H=c.height,p=c.getContext("2d").getImageData(0,0,W,H).data,x0=W,y0=H,x1=-1,y1=-1,x,y,i;
- for(y=0;y<H;y++)for(x=0;x<W;x++){i=(y*W+x)*4;if(p[i+3]>12&&(p[i]<244||p[i+1]<244||p[i+2]<244)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
- if(x1<0)return null;var m=Math.round(Math.max(x1-x0,y1-y0)*.02);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
- var o=tela(x1-x0+1,y1-y0+1);o.getContext("2d").drawImage(c,-x0,-y0);return o}
-function branco(c){var o=tela(c.width,c.height),x=o.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);return o}
-function leve(c,max){var u=c.toDataURL("image/png");if(u.length<=max)return u;var b=branco(c),q=.9;do{u=b.toDataURL("image/jpeg",q);q-=.15}while(u.length>max&&q>.3);return u}
-arq.addEventListener("change",function(){var f=arq.files[0];arq.value="";if(!f)return;if(f.size>15e6){msg.textContent="Imagem grande demais (máximo 15 MB).";return}
- var im=new Image();im.onload=function(){var k=Math.min(1,1000/Math.max(im.width,im.height)),c=tela(im.width*k,im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
-  var g=apara(c);if(!g){msg.textContent="Essa logo é toda branca: ela não aparece no papel. Use a versão colorida ou preta.";return}
-  var T=160,a=tela(T,T),e=T*.8/Math.max(g.width,g.height);a.getContext("2d").drawImage(g,(T-g.width*e)/2,(T-g.height*e)/2,g.width*e,g.height*e);
-  bt.style.pointerEvents="none";msg.textContent="Salvando a sua logo…";
-  manda("/api/timbrado",{img:leve(g,1300000)}).then(function(){return manda("/api/foto",{img:branco(a).toDataURL("image/jpeg",.9)}).catch(function(){})}).then(function(){try{sessionStorage.setItem("lg_ok","1")}catch(e){}location.reload()}).catch(function(e){bt.style.pointerEvents="";msg.textContent=e.message})};
- im.onerror=function(){msg.textContent="Não consegui abrir essa imagem. Use uma imagem JPG ou PNG."};im.src=URL.createObjectURL(f)});
-if(tira)tira.addEventListener("click",function(){if(!confirm("Tirar a logo do site e dos documentos?"))return;msg.textContent="Tirando…";manda("/api/timbrado",{apagar:1}).then(function(){return manda("/api/foto",{apagar:true})}).then(function(){location.reload()}).catch(function(e){msg.textContent=e.message})});
-})();</script>"""
-
-
-def pagina_minha_conta(u, aviso="", volta=""):
+def pagina_minha_conta(u, aviso=""):
     from html import escape as e
     st = _situacao(u)
     linhas = [("Nome", u.get("nome")), ("Empresa", u.get("empresa") or "—"), ("CPF/CNPJ", _cnpj_fmt(u.get("cnpj")) or "—"), ("E-mail", u.get("email")),
@@ -6206,7 +6134,7 @@ def pagina_minha_conta(u, aviso="", volta=""):
         linhas.append(("Plano", ("Silver" if pl.startswith("std") else "Black" if pl.startswith("blk") else "Premium") + (" anual" if pl.endswith("anual") else " mensal")))
     if st.get("fim") and st["cod"] in ("ativo", "atrasado", "cancelado"):
         linhas.append(("Pago até", _data_br(st["fim"])))
-    foto = _bloco_logo(u, volta) if pode_ferramentas_black(u) else _bloco_foto(u)
+    foto = _bloco_foto(u)
     corpo = f"""<h2>Minha conta</h2><p class="sub">Olá, {e((u.get('nome') or '').split(' ')[0])}! Aqui ficam os dados da sua assinatura.</p>
 {foto}
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
@@ -7878,9 +7806,8 @@ def _tratar_contas(handler):
             return True
         _html(handler, pagina_certificado(u))
         return True
-    volta = (urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query).get("volta") or [""])[0]  # de onde veio (Proposta ou Manifestação)
     if c.get("dona"):
-        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>CEO do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_logo(c, volta) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
+        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>CEO do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>"))
         return True
     if caminho == "/assinar":
         if not _asaas_ligado():
@@ -7920,7 +7847,7 @@ def _tratar_contas(handler):
                 pass
         _html(handler, pagina_assinar(u))
         return True
-    _html(handler, pagina_minha_conta(c, volta=volta))
+    _html(handler, pagina_minha_conta(c))
     return True
 
 
@@ -8135,14 +8062,14 @@ class Handler(BaseHTTPRequestHandler):
                 tam = min(int(self.headers.get("Content-Length") or 0), 1600000)
                 d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
                 if not email or not _sb_ligado():
-                    raise ValueError("Entre na sua conta para salvar a logo.")
+                    raise ValueError("Entre na sua conta para salvar o timbrado.")
                 foto_apagar("timbrado:" + email.lower()) if d.get("apagar") else timbrado_salvar(email, d.get("img"))
                 return self._send(200, '{"ok": true}', "application/json; charset=utf-8")
             except ValueError as ex:
                 return self._send(400, json.dumps({"erro": str(ex)}, ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as ex:
                 sys.stderr.write("timbrado: " + erro_txt(ex) + "\n"); sys.stderr.flush()
-                return self._send(500, json.dumps({"erro": "Não consegui salvar a logo agora. Tente de novo em instantes."}, ensure_ascii=False), "application/json; charset=utf-8")
+                return self._send(500, json.dumps({"erro": "Não consegui salvar o timbrado agora."}, ensure_ascii=False), "application/json; charset=utf-8")
         if caminho == "/api/foto":
             if _barrar_sem_senha(self, caminho):
                 return
@@ -8246,7 +8173,7 @@ class Handler(BaseHTTPRequestHandler):
                 doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
             quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") else str(c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
             with open(os.path.join(FERRAMENTAS_DIR, u.path.rsplit("/", 1)[1] + ".html"), "rb") as f:
-                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + "</script>" + FERR_CEDO + LOGO_JS).encode("utf-8"), 1)
+                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + "</script>" + FERR_CEDO).encode("utf-8"), 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(dados)))
