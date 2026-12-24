@@ -984,6 +984,9 @@ FERR_CEDO = ('<script>try{var t=parent.document.documentElement.getAttribute("da
 # Logo dos documentos: uma só por conta, colocada em Minha conta (cartão ao lado), que sai na Proposta e na Manifestação.
 # Fica guardada em "timbrado:" + e-mail. Quem salvou um papel timbrado de folha inteira continua com ele na Manifestação.
 LOGO_JS = """<script>
+/* ?exemplo=1: só mostra um documento de exemplo com a logo. Nada do que acontece aqui é gravado no navegador. */
+var NMEX=/[?&]exemplo=1/.test(location.search);
+if(NMEX){document.documentElement.classList.add("nm-ex");(function(){var P=Storage.prototype,g=P.getItem,M={};P.getItem=function(k){return k in M?M[k]:g.call(this,k)};P.setItem=function(k,v){M[k]=String(v)};P.removeItem=function(k){M[k]=null}})()}
 function nmTim(){try{return JSON.parse(localStorage.getItem("nm_timbrado")||"null")}catch(e){return null}}
 function ehFolha(w,h){var q=h/w;return w>=500&&q>1.27&&q<1.55}
 var NMLogo={
@@ -1000,8 +1003,13 @@ var NMLogo={
  mostra:function(pg){var b=document.getElementById("nmlogo");if(!b)return;var v=nmTim(),f=v&&ehFolha(v.w,v.h),ok=v&&!(f&&pg==="proposta"),ir='href="/minha-conta?volta='+pg+'#logo" target="_top"';b.className="nmlogo"+(ok?" ok":"");
   b.innerHTML=ok?'<img alt="Sua logo" src="'+NMLogo.url(v)+'"><span><b>✔ '+(f?"Seu papel timbrado já está":"Sua logo já está")+' no documento</b><a '+ir+'>Trocar a logo</a></span>'
    :'<span><b>'+(f?"Seu papel timbrado só sai na Manifestação":"Seu documento está sem logo")+'</b><small>'+(f?"Coloque a logo da empresa para ela sair aqui também.":"Coloque uma vez só: ela sai na Proposta e na Manifestação.")+'</small><a class="nmlogo-bt" '+ir+'>Colocar a logo da minha empresa</a></span>'},
- liga:function(pg,cb){var f=function(){NMLogo.mostra(pg);if(cb)cb()};f();NMLogo.busca().then(f)}};
-</script><style>.nmlogo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+ roda:function(pg){var d=document.createElement("div");d.id="nmex";d.textContent="Preparando o documento…";document.body.appendChild(d);
+  NMLogo.busca().then(function(){return new Promise(function(ok){NMLogo.png(function(a,q){if(NMLogo.poe)NMLogo.poe(a,q);ok()})})}).then(function(){return NMLogo.ex()}).then(function(by){return(NMLogo.pdfjs||loadPdf)().then(function(){return pdfjsLib.getDocument({data:by}).promise})}).then(async function(doc){
+   var v=nmTim(),t=v&&ehFolha(v.w,v.h)&&pg==="proposta";d.innerHTML="<p>"+(t?"O papel timbrado de folha inteira sai só na Manifestação. Para a Proposta, use só a logo.":"Exemplo com dados inventados, só para ver a logo no papel.")+"</p>";
+   for(var i=1;i<=Math.min(2,doc.numPages);i++){var p=await doc.getPage(i),vp=p.getViewport({scale:2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;d.appendChild(c);await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}d.className="pronto"}).catch(function(e){console.warn("exemplo:",e&&e.stack||e);d.textContent="Não consegui montar o exemplo agora. Feche e tente de novo."})},
+ liga:function(pg,cb){if(NMEX)return NMLogo.roda(pg);var f=function(){NMLogo.mostra(pg);if(cb)cb()};f();NMLogo.busca().then(f)}};
+</script><style>.nm-ex body>*:not(#nmex){display:none!important}.nm-ex,.nm-ex body{background:#3a4048!important;margin:0!important;padding:0!important}.nm-ex body::before,.nm-ex body::after{display:none!important}#nmex{padding:16px;color:#fff;font:15px/1.5 Inter,system-ui,sans-serif;text-align:center}#nmex p{margin:0 0 12px}#nmex canvas{display:block;width:100%;max-width:720px;height:auto;margin:0 auto 16px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.nmlogo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
 .nmlogo img{max-width:150px;max-height:60px;background:#fff;border-radius:8px;padding:5px;box-sizing:content-box}.nmlogo b{display:block;font-size:15px}.nmlogo small{display:block;font-size:14px;color:var(--mut);margin-top:2px}
 .nmlogo a{display:inline-block;margin-top:5px;font-size:14px;color:var(--acc)}.nmlogo a.nmlogo-bt{margin-top:10px;padding:12px 18px;border-radius:10px;background:var(--btn);color:var(--accfg);font-weight:700;font-size:15px;text-decoration:none}</style>"""
 
@@ -6160,13 +6168,19 @@ def _cartao_logo(u, volta=""):
 <div class="lg-img">{img}</div>
 <p class="lg-ok" id="lg-ok" role="status" hidden>✔ Pronto! A logo já está nos documentos.</p>
 <input type="file" id="lg-arq" accept="image/*"><label class="bt2 lg-bt{' sec' if logo else ''}" id="lg-bt" for="lg-arq">{'Trocar a logo' if logo else 'Colocar a logo da empresa'}</label>
+{'<button type="button" class="bt2 lg-ver" id="lg-ver">👁 Visualizar documento</button>' if logo else ''}
 {voltar}{'<button type="button" id="lg-tira">Tirar a logo</button>' if logo else ''}
-<p class="lg-msg" id="lg-msg" role="status"></p></div>""" + """<style>
+<p class="lg-msg" id="lg-msg" role="status"></p></div>
+<dialog id="lg-jan" aria-label="Como fica no documento"><div class="lg-top"><button type="button" data-d="proposta">Proposta</button><button type="button" data-d="manifestacao">Manifestação</button><button type="button" id="lg-x">Fechar ✕</button></div><div class="lg-docs"></div></dialog>""" + """<style>
 .dupla{display:flex;gap:14px;align-items:stretch;justify-content:center;width:100%;max-width:900px}.dupla .box{margin:0;min-width:0}.dupla .lg{max-width:385px;display:flex;flex-direction:column}
 .lg .sub{font-size:15px;line-height:1.5}.lg-img{flex:1 1 auto;min-height:170px;max-height:245px;display:grid;place-items:center;border:1.5px dashed rgba(148,163,184,.4);border-radius:12px;padding:16px;font-size:14.5px;color:#B0B8C4}
 .lg-img:has(img){border-style:solid;border-color:rgba(148,163,184,.22)}.lg-img img{max-width:100%;max-height:170px;box-sizing:border-box;background:#fff;border-radius:10px;padding:10px;display:block}
 .lg-ok{color:#3ecf8e;font-weight:700;font-size:15.5px;text-align:center;margin:12px 0 0}.lg .bt2{margin-top:14px;padding:14px 12px;font-size:15.5px;cursor:pointer}
 #lg-arq{position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0;margin:0}#lg-arq:focus-visible+label{outline:2px solid #D4AF37;outline-offset:3px}
+.lg button.lg-ver{width:100%;background:transparent;border:1px solid #D4AF37;color:#D4AF37;box-shadow:none;font-family:inherit}
+#lg-jan{width:min(860px,96vw);height:min(92vh,1000px);max-width:none;max-height:none;padding:0;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:#12161B;color:#F3F4F6;overflow:hidden}#lg-jan::backdrop{background:rgba(0,0,0,.72)}
+#lg-jan[open]{display:flex;flex-direction:column}.lg-top{display:flex;gap:8px;padding:12px}.lg-top button{width:auto;margin:0;padding:11px 16px;border-radius:10px;border:1px solid rgba(148,163,184,.45)!important;background:transparent!important;box-shadow:none!important;color:#F3F4F6!important;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}.lg-top button.on{background:#D4AF37!important;border-color:#D4AF37!important;color:#0B0E11!important}#lg-x{margin-left:auto!important}
+.lg-docs{flex:1;min-height:0}.lg-docs iframe{width:100%;height:100%;border:0;display:block;background:#3a4048}@media(max-width:480px){#lg-jan{width:100vw;height:100dvh;border-radius:0;border:0}.lg-top{gap:6px;padding:10px 8px}.lg-top button{padding:11px 10px;font-size:14px}}
 #lg-tira{align-self:center;width:auto;margin:12px 0 0;padding:6px 12px;background:none;border:0;box-shadow:none;color:#B0B8C4;font:500 14px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .lg-msg{margin:8px 0 0;font-size:14px;text-align:center}.lg-msg:empty{display:none}[hidden]{display:none!important}
 @media(max-width:820px){.dupla{flex-direction:column;align-items:center}.dupla .lg{max-width:490px}}</style>"""+"""<script>(function(){
@@ -6182,11 +6196,16 @@ function apara(c){var W=c.width,H=c.height,p=c.getContext("2d").getImageData(0,0
 function branco(c){var o=tela(c.width,c.height),x=o.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);return o}
 function leve(c,max){var u=c.toDataURL("image/png");if(u.length<=max)return u;var b=branco(c),q=.9;do{u=b.toDataURL("image/jpeg",q);q-=.15}while(u.length>max&&q>.3);return u}
 arq.addEventListener("change",function(){var f=arq.files[0];arq.value="";if(!f)return;if(f.size>15e6){msg.textContent="Imagem grande demais (máximo 15 MB).";return}
- var im=new Image();im.onload=function(){var k=Math.min(1,1000/Math.max(im.width,im.height)),c=tela(im.width*k,im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
-  var g=apara(c);if(!g){msg.textContent="Essa logo é toda branca: ela não aparece no papel. Use a versão colorida ou preta.";return}
+ var im=new Image();im.onload=function(){var q=im.height/im.width,folha=im.width>=500&&q>1.27&&q<1.55,k=Math.min(1,(folha?1754:1000)/Math.max(im.width,im.height)),c=tela(im.width*k,im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
+  var g=apara(c);if(g&&folha&&g.width*g.height<c.width*c.height*.95)g=c;if(!g){msg.textContent="Essa logo é toda branca: ela não aparece no papel. Use a versão colorida ou preta.";return}
   bt.style.pointerEvents="none";msg.textContent="Salvando a sua logo…";
   manda("/api/timbrado",{img:leve(g,1300000)}).then(function(){try{sessionStorage.setItem("lg_ok","1")}catch(e){}location.reload()}).catch(function(e){bt.style.pointerEvents="";msg.textContent=e.message})};
  im.onerror=function(){msg.textContent="Não consegui abrir essa imagem. Use uma imagem JPG ou PNG."};im.src=URL.createObjectURL(f)});
+// "Ver como fica": abre a Proposta e a Manifestação de exemplo, geradas pela própria ferramenta
+var jan=$("lg-jan"),ver=$("lg-ver"),docs=jan.querySelector(".lg-docs");
+function doc(n){jan.querySelectorAll("[data-d]").forEach(function(b){b.className=b.dataset.d===n?"on":"";b.setAttribute("aria-pressed",b.dataset.d===n)});var f=docs.querySelector('[data-f="'+n+'"]');if(!f){f=document.createElement("iframe");f.dataset.f=n;f.title="Exemplo: "+n;f.src="/ferramentas/"+n+"?exemplo=1";docs.appendChild(f)}docs.querySelectorAll("iframe").forEach(function(x){x.hidden=x!==f})}
+if(ver)ver.addEventListener("click",function(){jan.showModal();doc("proposta")});
+jan.addEventListener("click",function(e){var b=e.target.closest("[data-d]");if(b)doc(b.dataset.d);else if(e.target===jan||e.target.id==="lg-x")jan.close()});
 if(tira)tira.addEventListener("click",function(){if(!confirm("Tirar a logo da Proposta e da Manifestação?"))return;msg.textContent="Tirando…";manda("/api/timbrado",{apagar:1}).then(function(){location.reload()}).catch(function(e){msg.textContent=e.message})});
 })();</script>"""
 

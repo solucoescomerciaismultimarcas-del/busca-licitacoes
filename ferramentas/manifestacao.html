@@ -577,6 +577,10 @@ window.addEventListener("scroll",up,{passive:true});window.addEventListener("res
 
 <script>
 /* logo da empresa: uma só, colocada em Minha conta (funções em LOGO_JS, no servidor) */
+// exemplo para "Ver como fica" (Minha conta): empresa do assinante de verdade, o resto inventado
+NMLogo.ex=async function(){await loadPdfLib();var v=function(i,p){return $(i).value.trim()||p},me=v("me","SUA EMPRESA LTDA"),mc=v("mc","00.000.000/0000-00"),cd=v("mcd",""),a=function(sh,sa,b,cl,o){return{sh:sh,sa:sa,t:sh,b:b,s:cl==="Diligência"?"warn":"bad",cl:cl,o:o}};
+return buildMPdf({org:"Prefeitura Municipal de Cidade Exemplo",me:me,mc:mc,sub:"",ref:"Manifestação · Pregão Eletrônico 00/0000 (exemplo)",data:(cd?cd+", ":"")+new Date().toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})+".",sigN:v("mn","Nome do representante"),
+proc:[["Edital / processo","Pregão Eletrônico 00/0000 (exemplo)"],["Objeto","Aquisição de material de limpeza"]],lics:[{id:[["Razão social","CONCORRENTE FICTÍCIO LTDA"],["CNPJ","00.000.000/0000-00"]],cc:SEMI,irr:[a("CNAE incompatível com o objeto","Art. 66","Art. 66","Inabilitação","Texto de exemplo: o objeto social não inclui o comércio do produto licitado."),a("Qualificação técnica","Art. 67","Art. 67","Diligência","Texto de exemplo: o atestado apresentado não comprova o fornecimento do produto.")]}]},await getTim())};
 NMLogo.liga("manifestacao");
 </script>
 <style id="nm-site">
