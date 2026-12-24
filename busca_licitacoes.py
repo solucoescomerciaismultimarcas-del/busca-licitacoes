@@ -1945,6 +1945,10 @@ aside summary::-webkit-details-marker{display:none}
 .acoes a.pri{background:transparent;border-color:var(--accent);color:var(--accent)}
 :root:not([data-theme="light"]) .acoes a.pri{border-color:#60A5FA;color:#60A5FA}:root[data-theme="light"] .acoes a.pri{border-color:#2563EB;color:#2563EB}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
+.score-jan{width:min(1000px,94vw);height:min(88vh,860px);max-width:none;max-height:none;margin:auto;padding:0;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--surf);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.score-jan[open]{display:flex;flex-direction:column}.score-jan::backdrop{background:rgba(0,0,0,.62)}
+.score-cab{display:flex;align-items:center;gap:14px;padding:11px 12px 11px 18px;border-bottom:1px solid var(--line2);font:600 14px var(--font)}.score-cab b{flex:1;font-size:16px}.score-cab a{color:var(--gold);text-decoration:none}.score-cab a:hover{text-decoration:underline}
+.score-cab button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:inherit;font-size:16px;cursor:pointer}.score-jan iframe{flex:1;width:100%;border:0}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
 .conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
 .av.foto{background:transparent!important;overflow:hidden;padding:0}.av.foto img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
@@ -3157,6 +3161,22 @@ function htmlNota(cnpj) {
   return `<a class="pag" href="${CONSULTA}${cnpj}" target="_blank" rel="noopener" title="Ver a nota do órgão no MiraScore"><svg class="ic-score" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>Score</a>`;
 }
 function pedirNotas() {}
+// no computador, o Score abre numa janelinha por cima da lista (Ctrl+clique e celular continuam em outra aba)
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("a.pag"); if (!a) return;
+  const m = /cnpj=(\d{14})/.exec(a.getAttribute("href") || "");
+  if (!m || document.documentElement.classList.contains("std") || e.button || e.ctrlKey || e.metaKey || e.shiftKey || !window.HTMLDialogElement || innerWidth < 760) return;
+  e.preventDefault();
+  const d = document.createElement("dialog"); d.className = "score-jan"; d.setAttribute("aria-label", "MiraScore do órgão");
+  d.innerHTML = `<div class="score-cab"><b>MiraScore</b><a href="${esc(a.href)}" target="_blank" rel="noopener">Abrir em outra aba ↗</a><button type="button" aria-label="Fechar">✕</button></div><iframe src="${esc(a.href)}" title="Nota do órgão no MiraScore"></iframe>`;
+  document.body.append(d);
+  d.querySelector("button").onclick = () => d.close();
+  d.querySelector("a").onclick = () => setTimeout(() => d.close(), 0);
+  d.addEventListener("click", (x) => { if (x.target === d) d.close(); });  // clicou fora
+  d.addEventListener("close", () => { d.remove(); document.documentElement.style.overflow = ""; a.focus({preventScroll: true}); });
+  document.documentElement.style.overflow = "hidden";
+  d.showModal();
+});
 const ICDOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7l-4-4z"/><path d="M14 3v4h4M12 11v6M9 14l3 3 3-3"/></svg>';
 function qtd(v) { return v == null ? "" : Number(v).toLocaleString("pt-BR", {maximumFractionDigits: 4}); }
 function dataSo(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; }
@@ -8537,6 +8557,8 @@ def _pagina_mirascore(plano):
         p = _mirascore().PAGINA
         p = p.replace("fetch(`/api/consulta?", "fetch(`/mirascore/api/consulta?").replace("fetch(`/api/pncp?", "fetch(`/mirascore/api/pncp?")
         p = p.replace('href="https://namirapregao.com.br"', 'href="/"')
+        # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
+        p = p.replace("</head>", '<style>.emb .top,.emb .busca{display:none!important}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 
