@@ -1947,7 +1947,7 @@ aside summary::-webkit-details-marker{display:none}
 .acoes a.pag{color:var(--gold);border-color:#7a5a12}
 .score-jan{width:min(1000px,94vw);height:min(88vh,860px);max-width:none;max-height:none;margin:auto;padding:0;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--surf);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .score-jan[open]{display:flex;flex-direction:column}.score-jan::backdrop{background:rgba(0,0,0,.62)}
-.score-cab{display:flex;align-items:center;gap:14px;padding:11px 12px 11px 18px;border-bottom:1px solid var(--line2);font:600 14px var(--font)}.score-cab b{flex:1;font-size:16px}.score-cab a{color:var(--gold);text-decoration:none}.score-cab a:hover{text-decoration:underline}
+.score-cab{display:flex;align-items:center;gap:14px;padding:11px 12px 11px 18px;border-bottom:1px solid var(--line2);font:600 14px var(--font)}.score-cab b{flex:1;display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:-.01em}.score-cab em{font-style:normal;color:#EFB32A}:root[data-theme="light"] .score-cab em{color:#C98A08}.score-cab a{color:var(--gold);text-decoration:none}.score-cab a:hover{text-decoration:underline}
 .score-cab button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:inherit;font-size:16px;cursor:pointer}.score-jan iframe{flex:1;width:100%;border:0}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
 .conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
@@ -3168,7 +3168,7 @@ document.addEventListener("click", (e) => {
   if (!m || document.documentElement.classList.contains("std") || e.button || e.ctrlKey || e.metaKey || e.shiftKey || !window.HTMLDialogElement || innerWidth < 760) return;
   e.preventDefault();
   const d = document.createElement("dialog"); d.className = "score-jan"; d.setAttribute("aria-label", "MiraScore do órgão");
-  d.innerHTML = `<div class="score-cab"><b>MiraScore</b><a href="${esc(a.href)}" target="_blank" rel="noopener">Abrir em outra aba ↗</a><button type="button" aria-label="Fechar">✕</button></div><iframe src="${esc(a.href)}" title="Nota do órgão no MiraScore"></iframe>`;
+  d.innerHTML = `<div class="score-cab"><b><svg viewBox="8 4 154 92" width="44" height="26" fill="none" aria-hidden="true"><path d="M23.0 80.0A62 62 0 0 1 47.7 30.5" stroke="#E5484D" stroke-width="24"/><path d="M51.2 28.0A62 62 0 0 1 118.8 28.0" stroke="#F5B82E" stroke-width="24"/><path d="M122.3 30.5A62 62 0 0 1 147.0 80.0" stroke="#2EBD6B" stroke-width="24"/><path d="M85 80l41-37" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="80" r="12.5" fill="currentColor"/></svg><span>Mira<em>Score</em></span></b><a href="${esc(a.href)}" target="_blank" rel="noopener">Abrir em outra aba ↗</a><button type="button" aria-label="Fechar">✕</button></div><iframe src="${esc(a.href)}" title="Nota do órgão no MiraScore"></iframe>`;
   document.body.append(d);
   d.querySelector("button").onclick = () => d.close();
   d.querySelector("a").onclick = () => setTimeout(() => d.close(), 0);
