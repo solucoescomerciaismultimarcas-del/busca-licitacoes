@@ -2886,13 +2886,20 @@ async function paginaP(uf, mod, pg) {
   return {};
 }
 const CACHE_P = {};
+// páginas que já vieram de uma modalidade que ainda não completou: na nova tentativa só pede as que faltaram
+const PAG_P = {}; let PAGS_OK = 0;
+async function paginaG(uf, mod, pg) {
+  const k = uf + "|" + mod, g = PAG_P[k] && Date.now() - PAG_P[k].quando < 15 * 60 * 1000 ? PAG_P[k] : (PAG_P[k] = {quando: Date.now(), p: {}});
+  if (!g.p[pg]) { g.p[pg] = await paginaP(uf, mod, pg); PAGS_OK++; }
+  return g.p[pg];
+}
 async function modalidadeP(uf, mod) {
   const k = uf + "|" + mod;
   if (CACHE_P[k] && Date.now() - CACHE_P[k].quando < 2 * 3600 * 1000) return CACHE_P[k].res;
-  const p1 = await paginaP(uf, mod, 1);
+  const p1 = await paginaG(uf, mod, 1);
   let itens = (p1.data || []).slice();
   const tot = p1.totalPaginas || 1, pags = Math.min(100, tot), outras = [];  // até 5.000 por modalidade em cada estado
-  for (let pg = 2; pg <= pags; pg++) outras.push(paginaP(uf, mod, pg));
+  for (let pg = 2; pg <= pags; pg++) outras.push(paginaG(uf, mod, pg));
   const rs = await Promise.allSettled(outras);
   // páginas que o PNCP recusou: espera um pouco e tenta de novo, uma de cada vez
   let faltaram = 0;
@@ -2903,7 +2910,7 @@ async function modalidadeP(uf, mod) {
   const d = new Date(), agora = `${d.getFullYear()}-${doisd(d.getMonth() + 1)}-${doisd(d.getDate())}T${doisd(d.getHours())}:${doisd(d.getMinutes())}`;
   const lista = itens.map(resumirP).filter((x) => !(x.encerramento && x.encerramento < agora));
   const res = {itens: lista, cortado: tot > 100, faltaram};
-  if (!faltaram) CACHE_P[k] = {quando: Date.now(), res};
+  if (!faltaram) { CACHE_P[k] = {quando: Date.now(), res}; delete PAG_P[k]; }
   return res;
 }
 async function buscarEstadoDireto(uf, mods) {
@@ -3325,7 +3332,8 @@ function desenhar() {
   let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} em <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="salva-cab">${botaoSalvarTodas(lista)}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
   if (DADOS.guardada) h += `<div class="lista-de"><span class="mini-spin"></span>Lista de ${esc(DADOS.atualizado)} · atualizando com o PNCP…</div>`;
   if (DADOS.progresso) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Carregando os estados: ${DADOS.progresso.feitos} de ${DADOS.progresso.total}. As licitações vão aparecendo enquanto isso.</div>`;
-  if (DADOS.erros.length && !DADOS.progresso) h += `<div class="aviso aviso-pncp" title="${esc("Não vieram: " + DADOS.erros.join("; "))}"><span>⚠️ O PNCP está lento agora. Algumas licitações podem não ter aparecido.</span><button type="button" id="tentar">↻ Tentar de novo</button></div>`;
+  if (DADOS.completando) h += `<div class="lista-de"><span class="mini-spin"></span>O PNCP está lento. Buscando as licitações que faltam…</div>`;
+  if (DADOS.erros.length && !DADOS.progresso && !DADOS.completando) h += `<div class="aviso aviso-pncp" title="${esc("Não vieram: " + DADOS.erros.join("; "))}"><span>⚠️ O PNCP está lento agora. Algumas licitações podem não ter aparecido.</span><button type="button" id="tentar">↻ Tentar de novo</button></div>`;
   if (ITENS_BUSCANDO && ITENS_BUSCANDO === chaveItens()) h += `<p class="loc" style="margin:0 0 10px">🔎 Procurando "${esc($("#q").value.trim())}" também dentro dos itens das licitações…</p>`;
   if (DADOS.cortadas.length) h += `<div class="aviso">Muitas licitações em ${esc(DADOS.cortadas.join(", "))}: mostrando as 5.000 primeiras de cada uma. Use a palavra-chave para achar o que procura.</div>`;
   if (!lista.length) h += `<div class="vazio"><b>Nenhuma licitação com esses filtros</b>Tente marcar mais portais ou modalidades, ou mudar a palavra-chave.</div>`;
@@ -3391,11 +3399,16 @@ async function buscarVarios(meu, lista, novo, modo) {
     return falhas;
   }
   let falhas = await rodada(lista.slice(), 3, false);  // 3 estados por vez (no máximo 4 pedidos ao PNCP ao mesmo tempo)
-  for (let t = 0; t < 2 && falhas.length && meu === pedido && DADOS === meuDados; t++) {
-    await new Promise((ok) => setTimeout(ok, 4000));  // respira e tenta de novo, um por vez
-    falhas = await rodada(falhas, 1, t === 1);
+  // respira e tenta de novo, um por vez; enquanto estiver vindo página nova, insiste (até 6 vezes)
+  for (let t = 0, parado = 0; t < 6 && parado < 2 && falhas.length && meu === pedido && DADOS === meuDados; t++) {
+    await dormir(4000 + 2000 * t);
+    if (meu !== pedido || DADOS !== meuDados) return;
+    const antes = PAGS_OK;
+    falhas = await rodada(falhas, 1, false);
+    parado = PAGS_OK > antes ? 0 : parado + 1;
   }
   if (meu !== pedido || DADOS !== meuDados) return;
+  falhas.forEach((u) => { DADOS.status[u] = "erro"; DADOS.progresso.feitos++; DADOS.erros.push(u); });
   if (DADOS.progresso && DADOS.progresso.feitos >= DADOS.progresso.total) DADOS.progresso = null;
   desenhar();
   if (!DADOS.progresso && !DADOS.erros.length) {  // tudo veio certo: guarda para não buscar de novo ao recarregar
@@ -3434,7 +3447,17 @@ async function buscar(forcar) {
     $("#res").innerHTML = `<div class="carregando"><div class="spin"></div>Buscando licitações abertas de ${esc(uf)} no PNCP. Leva alguns segundos.</div>`;
   }
   try {
-    const d = await buscarEstado(uf, PREF.mods);
+    let d = await buscarEstado(uf, PREF.mods);
+    // faltou uma parte: mostra o que veio e completa sozinho, pedindo só o que falta
+    for (let t = 0, parado = 0; t < 6 && parado < 2 && d.erros.length && meu === pedido; t++) {
+      if (d.itens.length) { d.completando = true; DADOS = d; desenhar(); }
+      await dormir(4000 + 2000 * t);
+      if (meu !== pedido) return;
+      const antes = PAGS_OK, n = await buscarEstado(uf, PREF.mods);
+      if (n.itens.length >= d.itens.length) d = n;
+      parado = PAGS_OK > antes ? 0 : parado + 1;
+    }
+    d.completando = false;
     if (meu !== pedido) return;
     if (DADOS && DADOS.guardada && !d.itens.length && d.erros.length) { DADOS.guardada = false; DADOS.erros = d.erros; desenhar(); return; }
     DADOS = d; desenhar();
