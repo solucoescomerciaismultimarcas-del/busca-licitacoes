@@ -2115,7 +2115,7 @@ html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cat:not([aria-pressed
 .aba{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:700 14px var(--font);text-decoration:none;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .aba svg{width:18px;height:18px;flex:none}
 .aba:hover{color:var(--ink)}
-.aba svg{color:var(--accent)}#aba-op svg{color:var(--gold)}
+.aba svg{color:var(--accent)}
 .aba .so-pc{margin-left:-4px}
 .aba[aria-current="page"],.aba[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 #aba-op[aria-pressed="true"]{border-bottom-color:var(--gold)}#aba-op[aria-pressed="true"] svg{fill:currentColor}
