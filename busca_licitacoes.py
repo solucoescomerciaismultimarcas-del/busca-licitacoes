@@ -2975,6 +2975,7 @@ try { Object.assign(PREF, JSON.parse(localStorage.getItem("busca_pref") || "{}")
 if (!Array.isArray(PREF.cats)) PREF.cats = [];
 if (typeof PREF.tipo !== "string") PREF.tipo = "Produto";
 PREF.cats = PREF.cats.filter((k) => k !== "Serviços" && k !== "Construção e manutenção");
+if (PREF.v !== 2) { PREF.cats = []; PREF.v = 2; }  // o "Todas" antigo guardava uma lista parada de categorias e escondia licitações: limpa uma vez
 function salvar() { try { localStorage.setItem("busca_pref", JSON.stringify(PREF)); } catch (e) {} }
 
 $("#uf").innerHTML = `<option value="BR">Todo o Brasil</option>` + UFS.map(([s, n]) => `<option value="${s}">${s} — ${n}</option>`).join("");
@@ -3055,7 +3056,7 @@ function desenharCats() {
     .forEach((x) => (x.categorias || []).forEach((k) => { c[k] = (c[k] || 0) + 1; }));
   const nomes = Object.keys(c).sort((a, b) => (a === "Outros") - (b === "Outros") || c[b] - c[a]);
   PREF.cats.forEach((k) => { if (!nomes.includes(k)) nomes.push(k); });
-  const todas = nomes.length && nomes.every((k) => PREF.cats.includes(k));
+  const todas = !PREF.cats.length;  // "Todas" = sem filtro de categoria (vale também para as que ainda vão chegar)
   $("#f-cat").innerHTML = (nomes.length ? `<label class="opc" style="border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:3px"><input type="checkbox" data-todascat="1"${todas ? " checked" : ""}><span><b>Todas</b></span></label>` : "") + (nomes.length ? nomes.map((k) => `<label class="opc"><input type="checkbox" data-cat="${esc(k)}"${PREF.cats.includes(k) ? " checked" : ""}><span>${k === "Eletrodomésticos" ? "🔧 " : ""}${esc(k)}</span><span class="n">${c[k] || 0}</span></label>`).join("") : `<p class="loc">As categorias aparecem depois da busca.</p>`) +
     (PREF.cats.length ? `<button type="button" class="mini-bt" data-limpacat="1">Mostrar todas as categorias</button>` : "");
 }
@@ -3070,10 +3071,10 @@ function desenharUfs() {
     UFS.map(([u, n]) => {
       const sel = atual === u, s = DADOS && DADOS.uf === "BR" ? st[u] : null;
       const cls = s === "erro" ? " uf-erro" : c[u] ? " uf-ok" : "";
-      const dica = n + (s === "erro" ? ": o PNCP não respondeu" : c[u] ? `: ${c[u]} licitaç${c[u] === 1 ? "ão" : "ões"} com a sua busca` : s === "ok" ? ": nenhuma licitação com a sua busca" : DADOS && DADOS.uf === "BR" ? ": ainda buscando..." : "");
+      const dica = n + (s === "erro" ? ": o PNCP não mandou tudo" : c[u] ? `: ${c[u]} licitaç${c[u] === 1 ? "ão" : "ões"} com a sua busca` : s === "ok" ? ": nenhuma licitação com a sua busca" : DADOS && DADOS.uf === "BR" ? ": ainda buscando..." : "");
       return `<button type="button" class="ufc${cls}" data-uf="${u}" aria-pressed="${sel}" title="${esc(dica)}">${u}</button>`;
     }).join("") + `</div>` +
-    `<div class="uf-info">${falhos.length ? `<b style="color:var(--bad)">${falhos.join(", ")}: o PNCP não respondeu.</b> Clique em Buscar para tentar de novo.` : "Clique num estado, ou em Brasil para todos."}</div>`;
+    `<div class="uf-info">${falhos.length ? `<b style="color:var(--bad)">${falhos.join(", ")}: o PNCP não mandou tudo.</b> Clique em Buscar para tentar de novo.` : "Clique num estado, ou em Brasil para todos."}</div>`;
 }
 function desenharMods() {
   const c = DADOS ? contar(DADOS.itens, "modalidade") : {};
@@ -3358,8 +3359,7 @@ async function buscarVarios(meu, lista, novo, modo) {
       d.itens.forEach((x) => { if (!vistos.has(x.id)) { vistos.add(x.id); DADOS.itens.push(x); } });
       d.cortadas.forEach((c) => { if (!DADOS.cortadas.includes(uf + " " + c)) DADOS.cortadas.push(uf + " " + c); });
       DADOS.atualizado = d.atualizado;
-      if (d.erros.length && !d.itens.length) return false;  // PNCP não respondeu nada: tenta de novo depois
-      return true;
+      return !d.erros.length;  // faltou tudo ou uma parte: mostra o que veio e tenta de novo depois (só busca o que faltou)
     } catch (e) { return false; }
   }
   async function processa(uf, ultima, falhas, fila) {
@@ -3530,7 +3530,7 @@ $("#f-tipo").addEventListener("click", (e) => {
 });
 $("#f-cat").addEventListener("change", (e) => {
   if (e.target.dataset.todascat) {
-    PREF.cats = e.target.checked ? [...document.querySelectorAll("#f-cat [data-cat]")].map((x) => x.dataset.cat) : [];
+    PREF.cats = [];
     salvar(); MOSTRAR = 40; desenhar(); return;
   }
   const k = e.target.dataset.cat; if (k == null) return;
