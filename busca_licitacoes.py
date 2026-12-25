@@ -2557,7 +2557,30 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-grade{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}.dc{min-width:0}
 .dc-top{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:start}
 .dc-top .dc-ico{grid-row:1 / span 2}.dc-top .dc-st{grid-column:2;grid-row:1;justify-self:start;white-space:normal}.dc-top .dc-tit{grid-column:2;grid-row:2}
-.dc-arq{white-space:normal;overflow-wrap:anywhere;line-height:1.4}.dc-link{white-space:nowrap}
+/* Meus Documentos: painel do que resolver + cartões iguais, com os botões alinhados embaixo */
+.dc-pn{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px}
+.dc-pr{font:500 15px var(--font);color:var(--muted)}.dc-pr b{font-weight:800;font-size:19px;color:var(--ink);margin-right:3px}
+.dc-barra{height:5px;border-radius:99px;background:var(--surf2);overflow:hidden}.dc-barra i{display:block;height:100%;border-radius:99px;background:#D4AF37}
+.dc-urg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:11px;border:1px solid var(--line2)}.dc-urg.aviso{background:none;color:var(--ink)}.dc.falta .dc-ico{font-size:22px;font-weight:600}
+.dc-ut b{display:block;font-size:15px;color:var(--ink)}.dc-ut small{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-top:2px}
+.dc-ub{display:flex;flex-wrap:wrap;gap:8px}.dc-urg.ocupado{opacity:.75;pointer-events:none}.dc-urg .lendo::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite}
+.dc-fal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 14px var(--font);color:var(--muted)}.dc-fal .ir{font:600 13.5px var(--font);padding:7px 12px;border-radius:99px;border:1px dashed var(--line2);background:transparent;color:var(--ink);cursor:pointer}.dc-fal .ir:hover{border-color:var(--gold)}
+.dc{display:flex;flex-direction:column;gap:12px;padding:16px}.dc.falta{border-style:dashed}
+.dc-top{grid-template-columns:42px minmax(0,1fr);align-items:center}.dc-top .dc-ico{grid-row:auto;width:42px;height:42px}.dc-top .dc-tit{grid-column:2;grid-row:auto}
+.dc-tit b{font-size:15.5px;line-height:1.3}
+/* pouca cor: só a sigla PDF muda (verde em dia, dourado vencendo, vermelho vencida) */
+.dc .dc-ico,.dc.aviso .dc-ico,.dc.venc .dc-ico{background:var(--surf2)}.dc.ok .dc-ico{color:#34D399}.dc.aviso .dc-ico{color:#E2C25A}.dc.venc .dc-ico{color:#F87171}
+:root[data-theme="light"] .dc.ok .dc-ico{color:#047857}:root[data-theme="light"] .dc.aviso .dc-ico{color:#8A6508}:root[data-theme="light"] .dc.venc .dc-ico{color:#B91C1C}
+.dc-top .dc-st,html.nm-black .dc-top .dc-st{display:flex;align-items:center;gap:7px;margin-top:4px;padding:0;background:none!important;font:600 13.5px var(--font);color:var(--muted)}
+.dc-arq{white-space:nowrap;font-size:13.5px}.dc-arq b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.dc-arq span{display:block;margin-top:2px;font-size:13px}.dc-dica{margin:0;font-size:13.5px;color:var(--dim)}
+.dc-val label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dc-val{font-size:13.5px}
+.dc-pe{margin-top:auto;display:grid;gap:10px}.dc-pe .dc-bts{flex-wrap:nowrap}.dc-pe .dc-bt{flex:1}
+.dc-bt,.dc-zip{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;box-sizing:border-box;font-size:14.5px}
+.dc-pe .dc-bts .dc-bt,html.nm-black:not([data-theme="light"]) .dc-pe .dc-bts .dc-bt{color:var(--ink)}
+.dc-urg .dc-bt,html.nm-black:not([data-theme="light"]) .dc-urg .dc-bt{background:transparent;color:var(--ink);border:1px solid var(--line2);box-shadow:none}.dc-urg .dc-bt:hover,html.nm-black:not([data-theme="light"]) .dc-urg .dc-bt:hover{background:transparent;border-color:var(--muted)}
+.dc-lks{display:flex;flex-wrap:wrap;gap:2px 16px;min-height:28px;align-items:center}.dc-lks button,.dc-lks a{font:600 13.5px var(--font);padding:4px 0;border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}.dc-lks a{margin-left:auto}.dc-lks button:hover,.dc-lks a:hover{color:var(--ink);text-decoration-color:currentColor}.dc-lks .tira:hover{color:var(--rm)}
+@keyframes dcp{50%{border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.35)}}.dc.pisca{animation:dcp .8s 2}
+@media (max-width:560px){.dc-ub,.dc-ub .dc-bt,.dc-zip{width:100%}}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
 /* MiraRobô */
 .rb-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -5002,31 +5025,39 @@ async function paginaDocumentos() {
     if (n <= 15) return {c: "aviso", txt: `Vence em ${n} dia${n === 1 ? "" : "s"}`};
     return {c: "ok", txt: `Em dia · vence ${dbr(d.validade)}`};
   }
+  const SV = (d) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I_VER = SV('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+    I_BAIXA = SV('<path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/>'), I_ENVIA = SV('<path d="M12 16V5m-5 4.5 5-5 5 5M5 20h14"/>');
   function cartao(t, d, extra) {
     const st = situ(t, d);
+    const val = d && t.validade ? `<div class="dc-val"><label>${d.validade ? "Vence em" : "Tem validade? Informe"} <input type="date" class="val" value="${esc((d.validade || "").slice(0, 10))}"></label></div>` : "";
     return `<div class="dc ${st.c}" data-tipo="${esc(t.id)}" ${d ? `data-id="${d.id}"` : ""}>
       <div class="dc-top"><span class="dc-ico">${d ? (/\.pdf$/i.test(d.arquivo) ? "PDF" : "IMG") : "+"}</span>
-        <div class="dc-tit"><b>${esc(d && extra ? d.titulo : t.titulo)}</b><small>${esc(t.dica || "")}</small></div>
-        <span class="dc-st">${esc(st.txt)}</span></div>
-      ${d ? `<div class="dc-arq">📎 ${esc(d.arquivo)} <span>· ${tam(d.tamanho || 0)} · enviado em ${new Date(d.criado).toLocaleDateString("pt-BR")}</span></div>` : ""}
-      ${d && t.validade && d.validade ? `<label class="dc-val">Validade <input type="date" class="val" value="${esc(d.validade.slice(0, 10))}"></label>` : ""}
-      <div class="dc-bts">
-        ${d ? `<a class="dc-bt" href="/api/docs/baixar?id=${d.id}">⬇ Baixar</a><button type="button" class="dc-bt sec troca">Trocar</button><button type="button" class="dc-bt sec tira">Remover</button>`
-            : `<button type="button" class="dc-bt envia">⬆ Enviar arquivo</button>`}
-        ${t.link ? `<a class="dc-link" href="${esc(t.link)}" target="_blank" rel="noopener">Emitir no site oficial ↗</a>` : ""}
-      </div></div>`;
+        <div class="dc-tit"><b>${esc(d && extra ? d.titulo : t.titulo)}</b><span class="dc-st">${esc(st.txt)}</span></div></div>
+      ${d ? `<div class="dc-arq" title="${esc(d.arquivo)}"><b>${esc(d.arquivo)}</b><span>${tam(d.tamanho || 0)} · enviado em ${new Date(d.criado).toLocaleDateString("pt-BR")}</span></div>` : `<p class="dc-dica">${esc(t.dica || "")}</p>`}
+      ${val}
+      <div class="dc-pe"><div class="dc-bts">
+        ${d ? `<a class="dc-bt" href="/api/docs/baixar?id=${d.id}&ver=1" target="_blank" rel="noopener">${I_VER}Ver</a><a class="dc-bt" href="/api/docs/baixar?id=${d.id}">${I_BAIXA}Baixar</a>`
+            : `<button type="button" class="dc-bt envia">${I_ENVIA}Enviar arquivo</button>`}</div>
+      <div class="dc-lks">${d ? `<button type="button" class="troca">Trocar</button><button type="button" class="tira">Remover</button>` : ""}
+        ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">${d ? "Emitir de novo" : "Emitir no site oficial"} ↗</a>` : ""}</div></div></div>`;
   }
   function desenhar() {
     const porTipo = {}; D.docs.forEach((d) => (porTipo[d.tipo] = porTipo[d.tipo] || []).push(d));
-    const conta = {ok: 0, aviso: 0, venc: 0, falta: 0};
-    D.tipos.forEach((t) => { (porTipo[t.id] || [null]).forEach((d) => conta[situ(t, d).c]++); });
-    (porTipo.outro || []).forEach(() => conta.ok++);
+    const itens = D.tipos.map((t) => { const d = (porTipo[t.id] || [null])[0]; return {t, d, st: situ(t, d)}; });
+    const urg = itens.filter((x) => x.st.c === "venc" || x.st.c === "aviso").sort((a, b) => a.d.validade < b.d.validade ? -1 : 1), falta = itens.filter((x) => x.st.c === "falta");
+    const prontos = itens.filter((x) => x.st.c === "ok" || x.st.c === "aviso").length, total = itens.length;
     const grupos = [...new Set(D.tipos.map((t) => t.grupo))];
     alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
       <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Documentos</h2>
       <p class="g-nota" style="margin:6px 0 0">Tudo o que o pregoeiro pode pedir, num lugar só. Avisamos por e-mail 7 dias antes de uma certidão vencer.</p></div>
-      ${D.docs.length ? `<a class="dc-zip" href="/api/docs/zip">⬇ Baixar todos (.zip)</a>` : ""}</div>
-      <div class="dc-res"><span><b>${conta.ok}</b> em dia</span><span${conta.aviso ? ' class="r-av"' : ""}><b>${conta.aviso}</b> atenção</span><span${conta.venc ? ' class="r-vc"' : ""}><b>${conta.venc}</b> vencida${conta.venc === 1 ? "" : "s"}</span><span><b>${conta.falta}</b> faltando</span></div>
+      ${D.docs.length ? `<a class="dc-zip" href="/api/docs/zip">${I_BAIXA}Baixar todos (.zip)</a>` : ""}</div>
+      <section class="dc-pn"><div class="dc-pr"><b>${prontos} de ${total}</b> documentos prontos para usar</div>
+        <div class="dc-barra" role="img" aria-label="${prontos} de ${total} documentos prontos"><i style="width:${Math.round(prontos / total * 100)}%"></i></div>
+        ${urg.map((x) => `<div class="dc-urg ${x.st.c}" data-tipo="${esc(x.t.id)}"><span class="dc-ut"><b>${esc(x.t.titulo)}</b><small>${esc(x.st.txt)}</small></span>
+          <span class="dc-ub">${x.t.link ? `<a class="dc-bt" href="${esc(x.t.link)}" target="_blank" rel="noopener">1. Emitir nova ↗</a>` : ""}<button type="button" class="dc-bt renova">${x.t.link ? "2. " : ""}Enviar a nova</button></span></div>`).join("")}
+        ${falta.length ? `<div class="dc-fal"><span>Falta enviar:</span>${falta.map((x) => `<button type="button" class="ir" data-ir="${esc(x.t.id)}">${esc(x.t.titulo)}</button>`).join("")}</div>` : ""}
+        ${!urg.length && !falta.length ? `<div class="dc-fal"><span>Tudo certo: nenhum documento vencido ou faltando.</span></div>` : ""}</section>
       ${grupos.map((g) => `<section class="dc-grupo"><h3>${esc(g)}</h3><div class="dc-grade">
         ${D.tipos.filter((t) => t.grupo === g).map((t) => (porTipo[t.id] || [null]).map((d) => cartao(t, d)).join("")
           + (t.id === "atestado" && porTipo.atestado ? `<button type="button" class="dc-mais" data-tipo="atestado">+ Adicionar outro atestado</button>` : "")).join("")}
@@ -5106,6 +5137,8 @@ async function paginaDocumentos() {
   alvo.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
     const cx = b.closest(".dc"), tipo = b.dataset.tipo || (cx && cx.dataset.tipo);
+    if (b.classList.contains("ir")) { const c = alvo.querySelector(`.dc[data-tipo="${b.dataset.ir}"]`); if (c) { c.scrollIntoView({behavior: "smooth", block: "center"}); c.classList.remove("pisca"); void c.offsetWidth; c.classList.add("pisca"); } return; }
+    if (b.classList.contains("renova")) { const c = b.closest(".dc-urg"); envio = {tipo: c.dataset.tipo, titulo: "", cx: c}; const a = $("#dc-arq"); a.value = ""; a.click(); return; }
     if (b.classList.contains("tira")) { if (confirm("Remover este documento?")) mandar("/api/docs/apagar", {id: cx.dataset.id}, cx); return; }
     if (b.classList.contains("envia") || b.classList.contains("troca") || b.classList.contains("dc-mais")) {
       let titulo = "";
@@ -5124,7 +5157,7 @@ async function paginaDocumentos() {
     fr.onload = async () => {
       let validade = null;
       if (t && t.validade) {
-        const bt = ida.cx && ida.cx.querySelector(".envia, .troca");
+        const bt = ida.cx && ida.cx.querySelector(".envia, .troca, .renova");
         if (bt) { bt.classList.add("lendo"); bt.textContent = "Lendo…"; }
         if (ida.cx) ida.cx.classList.add("ocupado");
         try { validade = await Promise.race([lerValidade(f), new Promise((_, n) => setTimeout(n, 60000))]); } catch (e) {}
@@ -8341,7 +8374,9 @@ class Handler(BaseHTTPRequestHandler):
                 ext = nome.rsplit(".", 1)[-1].lower()
                 self.send_response(200)
                 self.send_header("Content-Type", {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "zip": "application/zip"}.get(ext, "application/octet-stream"))
-                self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(nome))
+                ver = u.path == "/api/docs/baixar" and "ver=1" in u.query.split("&") and ext in ("pdf", "jpg", "jpeg", "png")  # "Ver": abre no navegador em vez de baixar
+                self.send_header("Content-Disposition", ("inline" if ver else "attachment") + "; filename*=UTF-8''" + urllib.parse.quote(nome))
+                self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Content-Length", str(len(dados)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
