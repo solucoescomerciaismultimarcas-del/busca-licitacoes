@@ -2118,7 +2118,7 @@ html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cat:not([aria-pressed
 .aba svg{color:var(--accent)}
 .aba .so-pc{margin-left:-4px}
 .aba[aria-current="page"],.aba[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent)}
-#aba-op[aria-pressed="true"]{border-bottom-color:var(--gold)}#aba-op[aria-pressed="true"] svg{fill:currentColor}
+#aba-op[aria-pressed="true"]{border-bottom-color:var(--gold)}
 #aba-op b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;border:1px solid #7a5a12;color:var(--gold);font-size:11px}
 .salvar-todas.ic svg{width:18px!important;height:18px!important}
 #salva-slot{display:flex;align-items:center;padding:0 4px}#salva-slot:empty{display:none}
