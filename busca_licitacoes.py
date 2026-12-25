@@ -6773,7 +6773,7 @@ def _so_gold(caminho):
 
 
 def pagina_gold():
-    itens = "".join(f"<li>{x}</li>" for x in ("Mensagens do pregoeiro na hora", "MiraRobô de lances automáticos", "MiraScore: a nota de pagamento de cada órgão",
+    itens = "".join(f"<li>{x}</li>" for x in ("Mensagens do pregoeiro na hora (Compras.gov.br)", "MiraRobô de lances automáticos (Compras.gov.br)", "MiraScore: a nota de pagamento de cada órgão",
                                               "Gastos do governo por produto", "Meus Documentos com aviso de vencimento"))
     return _pagina_simples("Plano Premium", f"""<style>.gl li{{margin:6px 0}}.gl{{padding-left:20px;line-height:1.5}}</style>
 <h2>Esta função é do plano Premium</h2><p class="sub">Seu plano é o Silver (busca e alertas). Mude para o Premium e libere tudo:</p>
@@ -7321,7 +7321,7 @@ def pagina_assinar(u, erro=""):
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<p class="grp-pl"><b>Premium</b> · tudo o que não usa IA: busca, alertas, Mensagens do pregoeiro, MiraRobô, MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
+<p class="grp-pl"><b>Premium</b> · tudo o que não usa IA: busca, alertas, Mensagens do pregoeiro e MiraRobô (só no Compras.gov.br), MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês</p>
