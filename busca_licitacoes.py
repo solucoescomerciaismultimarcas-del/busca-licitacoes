@@ -5040,7 +5040,7 @@ async function paginaDocumentos() {
         ${d ? `<a class="dc-bt" href="/api/docs/baixar?id=${d.id}&ver=1" target="_blank" rel="noopener">${I_VER}Ver</a><a class="dc-bt" href="/api/docs/baixar?id=${d.id}">${I_BAIXA}Baixar</a>`
             : `<button type="button" class="dc-bt envia">${I_ENVIA}Enviar arquivo</button>`}</div>
       <div class="dc-lks">${d ? `<button type="button" class="troca">Trocar</button><button type="button" class="tira">Remover</button>` : ""}
-        ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">${d ? "Emitir de novo" : "Emitir no site oficial"} ↗</a>` : ""}</div></div></div>`;
+        ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">${d ? "Emitir de novo" : "Emitir no site oficial"}${t.so ? ` (${t.so})` : ""} ↗</a>` : ""}</div></div></div>`;
   }
   function desenhar() {
     const porTipo = {}; D.docs.forEach((d) => (porTipo[d.tipo] = porTipo[d.tipo] || []).push(d));
@@ -5055,7 +5055,7 @@ async function paginaDocumentos() {
       <section class="dc-pn"><div class="dc-pr"><b>${prontos} de ${total}</b> documentos prontos para usar</div>
         <div class="dc-barra" role="img" aria-label="${prontos} de ${total} documentos prontos"><i style="width:${Math.round(prontos / total * 100)}%"></i></div>
         ${urg.map((x) => `<div class="dc-urg ${x.st.c}" data-tipo="${esc(x.t.id)}"><span class="dc-ut"><b>${esc(x.t.titulo)}</b><small>${esc(x.st.txt)}</small></span>
-          <span class="dc-ub">${x.t.link ? `<a class="dc-bt" href="${esc(x.t.link)}" target="_blank" rel="noopener">1. Emitir nova ↗</a>` : ""}<button type="button" class="dc-bt renova">${x.t.link ? "2. " : ""}Enviar a nova</button></span></div>`).join("")}
+          <span class="dc-ub">${x.t.link ? `<a class="dc-bt" href="${esc(x.t.link)}" target="_blank" rel="noopener">1. Emitir nova${x.t.so ? ` (${x.t.so})` : ""} ↗</a>` : ""}<button type="button" class="dc-bt renova">${x.t.link ? "2. " : ""}Enviar a nova</button></span></div>`).join("")}
         ${falta.length ? `<div class="dc-fal"><span>Falta enviar:</span>${falta.map((x) => `<button type="button" class="ir" data-ir="${esc(x.t.id)}">${esc(x.t.titulo)}</button>`).join("")}</div>` : ""}
         ${!urg.length && !falta.length ? `<div class="dc-fal"><span>Tudo certo: nenhum documento vencido ou faltando.</span></div>` : ""}</section>
       ${grupos.map((g) => `<section class="dc-grupo"><h3>${esc(g)}</h3><div class="dc-grade">
@@ -5122,9 +5122,25 @@ async function paginaDocumentos() {
     }
     return null;
   }
+  // Links que mudam conforme o estado da empresa (UF pelo CNPJ da conta, guardada no aparelho). Sem saber a UF, o link diz de qual estado é.
+  const LINK_UF = {falencia: {DF: "https://cnc.tjdft.jus.br/solicitacao-externa"}};
+  let ufPedida = false;
+  function linkEstado() {
+    const c = D.cnpj || "", k = "nm_uf_" + c;
+    let uf = ""; try { uf = (c && localStorage.getItem(k)) || ""; } catch (e) {}
+    D.tipos.forEach((t) => { const m = LINK_UF[t.id]; if (!m) return;
+      const u = uf || Object.keys(m)[0]; t.link = m[u] || ""; t.so = uf ? "" : u; });
+    if (uf || !c || ufPedida) return;
+    ufPedida = true;
+    fetch("https://brasilapi.com.br/api/cnpj/v1/" + c).then((r) => r.ok ? r.json() : null).then((j) => {
+      if (!j || !/^[A-Z]{2}$/.test(j.uf || "")) return;
+      try { localStorage.setItem(k, j.uf); } catch (e) { return; }
+      linkEstado(); if (!alvo.querySelector(".ocupado")) desenhar();
+    }).catch(() => {});
+  }
   const D_HOJE = () => D.hoje || new Date().toISOString().slice(0, 10);
   async function carregar() {
-    try { const r = await fetch("/api/docs"); const j = await r.json(); if (!r.ok) throw new Error(j.erro); D = j; desenhar(); }
+    try { const r = await fetch("/api/docs"); const j = await r.json(); if (!r.ok) throw new Error(j.erro); D = j; linkEstado(); desenhar(); }
     catch (e) { alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a><div class="aviso">${esc(e.message || "Não consegui abrir seus documentos.")}</div>`; }
   }
   async function mandar(url, corpo, cx) {
@@ -8353,7 +8369,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, '{"erro": "Entre na sua conta."}', "application/json; charset=utf-8")
             try:
                 if u.path == "/api/docs":
-                    return self._send(200, json.dumps({"docs": docs_listar(email), "tipos": [dict(zip(("id", "titulo", "grupo", "validade", "link", "dica"), t)) for t in DOC_TIPOS],
+                    return self._send(200, json.dumps({"docs": docs_listar(email), "tipos": [dict(zip(("id", "titulo", "grupo", "validade", "link", "dica"), t)) for t in DOC_TIPOS], "cnpj": _cnpj_conta(_conta(self)),
                                                        "hoje": _hoje_br()}, ensure_ascii=False), "application/json; charset=utf-8")
                 if u.path == "/api/docs/baixar":
                     d = _doc_um(email, (urllib.parse.parse_qs(u.query).get("id") or ["0"])[0])
