@@ -2564,7 +2564,6 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-urg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:11px;border:1px solid var(--line2)}.dc-urg.aviso{background:none;color:var(--ink)}.dc.falta .dc-ico{font-size:22px;font-weight:600}
 .dc-ut b{display:block;font-size:15px;color:var(--ink)}.dc-ut small{display:block;font-size:13.5px;font-weight:600;color:var(--muted);margin-top:2px}
 .dc-ub{display:flex;flex-wrap:wrap;gap:8px}.dc-urg.ocupado{opacity:.75;pointer-events:none}.dc-urg .lendo::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite}
-.dc-fal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 14px var(--font);color:var(--muted)}.dc-fal .ir{font:600 13.5px var(--font);padding:7px 12px;border-radius:99px;border:1px dashed var(--line2);background:transparent;color:var(--ink);cursor:pointer}.dc-fal .ir:hover{border-color:var(--gold)}
 .dc{display:flex;flex-direction:column;gap:12px;padding:16px}.dc.falta{border-style:dashed}
 .dc-top{grid-template-columns:42px minmax(0,1fr);align-items:center}.dc-top .dc-ico{grid-row:auto;width:42px;height:42px}.dc-top .dc-tit{grid-column:2;grid-row:auto}
 .dc-tit b{font-size:15.5px;line-height:1.3}
@@ -2579,7 +2578,6 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-pe .dc-bts .dc-bt,html.nm-black:not([data-theme="light"]) .dc-pe .dc-bts .dc-bt{color:var(--ink)}
 .dc-urg .dc-bt,html.nm-black:not([data-theme="light"]) .dc-urg .dc-bt{background:transparent;color:var(--ink);border:1px solid var(--line2);box-shadow:none}.dc-urg .dc-bt:hover,html.nm-black:not([data-theme="light"]) .dc-urg .dc-bt:hover{background:transparent;border-color:var(--muted)}
 .dc-lks{display:flex;flex-wrap:wrap;gap:2px 16px;min-height:28px;align-items:center}.dc-lks button,.dc-lks a{font:600 13.5px var(--font);padding:4px 0;border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}.dc-lks a{margin-left:auto}.dc-lks button:hover,.dc-lks a:hover{color:var(--ink);text-decoration-color:currentColor}.dc-lks .tira:hover{color:var(--rm)}
-@keyframes dcp{50%{border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.35)}}.dc.pisca{animation:dcp .8s 2}
 @media (max-width:560px){.dc-ub,.dc-ub .dc-bt,.dc-zip{width:100%}}
 .dc-jan{width:min(960px,94vw);max-width:none;height:92vh;height:92dvh;max-height:none;margin:auto;padding:0;border:1px solid var(--line2);border-radius:16px;background:var(--surf);color:var(--ink);overflow:hidden}.dc-jan[open]{display:flex;flex-direction:column}.dc-jan::backdrop{background:rgba(0,0,0,.7)}
 .dc-jt,.dc-jp{display:flex;gap:10px;align-items:center;padding:12px 16px;flex:none}.dc-jt{justify-content:space-between;border-bottom:1px solid var(--line)}.dc-jt b{font:700 16px var(--font);min-width:0}.dc-jp{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
@@ -5050,7 +5048,7 @@ async function paginaDocumentos() {
   function desenhar() {
     const porTipo = {}; D.docs.forEach((d) => (porTipo[d.tipo] = porTipo[d.tipo] || []).push(d));
     const itens = D.tipos.map((t) => { const d = (porTipo[t.id] || [null])[0]; return {t, d, st: situ(t, d)}; });
-    const urg = itens.filter((x) => x.st.c === "venc" || x.st.c === "aviso").sort((a, b) => a.d.validade < b.d.validade ? -1 : 1), falta = itens.filter((x) => x.st.c === "falta");
+    const urg = itens.filter((x) => x.st.c === "venc" || x.st.c === "aviso").sort((a, b) => a.d.validade < b.d.validade ? -1 : 1);
     const prontos = itens.filter((x) => x.st.c === "ok" || x.st.c === "aviso").length, total = itens.length;
     const grupos = [...new Set(D.tipos.map((t) => t.grupo))];
     alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
@@ -5060,9 +5058,7 @@ async function paginaDocumentos() {
       <section class="dc-pn"><div class="dc-pr"><b>${prontos} de ${total}</b> documentos prontos para usar</div>
         <div class="dc-barra" role="img" aria-label="${prontos} de ${total} documentos prontos"><i style="width:${Math.round(prontos / total * 100)}%"></i></div>
         ${urg.map((x) => `<div class="dc-urg ${x.st.c}" data-tipo="${esc(x.t.id)}"><span class="dc-ut"><b>${esc(x.t.titulo)}</b><small>${esc(x.st.txt)}</small></span>
-          <span class="dc-ub">${x.t.link ? `<a class="dc-bt" href="${esc(x.t.link)}" target="_blank" rel="noopener">1. Emitir nova${x.t.so ? ` (${x.t.so})` : ""} ↗</a>` : ""}<button type="button" class="dc-bt renova">${x.t.link ? "2. " : ""}Enviar a nova</button></span></div>`).join("")}
-        ${falta.length ? `<div class="dc-fal"><span>Falta enviar:</span>${falta.map((x) => `<button type="button" class="ir" data-ir="${esc(x.t.id)}">${esc(x.t.titulo)}</button>`).join("")}</div>` : ""}
-        ${!urg.length && !falta.length ? `<div class="dc-fal"><span>Tudo certo: nenhum documento vencido ou faltando.</span></div>` : ""}</section>
+          <span class="dc-ub">${x.t.link ? `<a class="dc-bt" href="${esc(x.t.link)}" target="_blank" rel="noopener">1. Emitir nova${x.t.so ? ` (${x.t.so})` : ""} ↗</a>` : ""}<button type="button" class="dc-bt renova">${x.t.link ? "2. " : ""}Enviar a nova</button></span></div>`).join("")}</section>
       ${grupos.map((g) => `<section class="dc-grupo"><h3>${esc(g)}</h3><div class="dc-grade">
         ${D.tipos.filter((t) => t.grupo === g).map((t) => (porTipo[t.id] || [null]).map((d) => cartao(t, d)).join("")
           + (t.id === "atestado" && porTipo.atestado ? `<button type="button" class="dc-mais" data-tipo="atestado">+ Adicionar outro atestado</button>` : "")).join("")}
@@ -5194,7 +5190,6 @@ async function paginaDocumentos() {
     const b = ev.target.closest("button"); if (!b) return;
     const cx = b.closest(".dc"), tipo = b.dataset.tipo || (cx && cx.dataset.tipo);
     if (b.classList.contains("ver")) { const d = D.docs.find((x) => String(x.id) === cx.dataset.id); if (d) verDoc(d); return; }
-    if (b.classList.contains("ir")) { const c = alvo.querySelector(`.dc[data-tipo="${b.dataset.ir}"]`); if (c) { c.scrollIntoView({behavior: "smooth", block: "center"}); c.classList.remove("pisca"); void c.offsetWidth; c.classList.add("pisca"); } return; }
     if (b.classList.contains("renova")) { const c = b.closest(".dc-urg"); envio = {tipo: c.dataset.tipo, titulo: "", cx: c}; const a = $("#dc-arq"); a.value = ""; a.click(); return; }
     if (b.classList.contains("tira")) { if (confirm("Remover este documento?")) mandar("/api/docs/apagar", {id: cx.dataset.id}, cx); return; }
     if (b.classList.contains("envia") || b.classList.contains("troca") || b.classList.contains("dc-mais")) {
