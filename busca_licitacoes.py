@@ -2581,6 +2581,11 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-lks{display:flex;flex-wrap:wrap;gap:2px 16px;min-height:28px;align-items:center}.dc-lks button,.dc-lks a{font:600 13.5px var(--font);padding:4px 0;border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}.dc-lks a{margin-left:auto}.dc-lks button:hover,.dc-lks a:hover{color:var(--ink);text-decoration-color:currentColor}.dc-lks .tira:hover{color:var(--rm)}
 @keyframes dcp{50%{border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.35)}}.dc.pisca{animation:dcp .8s 2}
 @media (max-width:560px){.dc-ub,.dc-ub .dc-bt,.dc-zip{width:100%}}
+.dc-jan{width:min(960px,94vw);max-width:none;height:92vh;height:92dvh;max-height:none;margin:auto;padding:0;border:1px solid var(--line2);border-radius:16px;background:var(--surf);color:var(--ink);overflow:hidden}.dc-jan[open]{display:flex;flex-direction:column}.dc-jan::backdrop{background:rgba(0,0,0,.7)}
+.dc-jt,.dc-jp{display:flex;gap:10px;align-items:center;padding:12px 16px;flex:none}.dc-jt{justify-content:space-between;border-bottom:1px solid var(--line)}.dc-jt b{font:700 16px var(--font);min-width:0}.dc-jp{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+.dc-jan .dc-bt,html.nm-black:not([data-theme="light"]) .dc-jan .dc-bt{flex:none;background:transparent;color:var(--ink);border:1px solid var(--line2);box-shadow:none}.dc-jan .dc-bt:hover,html.nm-black:not([data-theme="light"]) .dc-jan .dc-bt:hover{border-color:var(--muted)}
+.dc-jc{flex:1;min-height:0;overflow:auto;padding:12px;background:var(--surf2);overscroll-behavior:contain}.dc-jc canvas,.dc-jc img{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 12px;background:#fff;border-radius:4px}.dc-jc img{width:auto;max-width:100%}.dc-jm{margin:40px 12px;text-align:center;font:500 15px var(--font);color:var(--muted)}
+@media (max-width:560px){.dc-jan{width:100vw;height:100dvh;border:0;border-radius:0}.dc-jp .dc-bt{flex:1}}
 .secao{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
 /* MiraRobô */
 .rb-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -5037,7 +5042,7 @@ async function paginaDocumentos() {
       ${d ? `<div class="dc-arq" title="${esc(d.arquivo)}"><b>${esc(d.arquivo)}</b><span>${tam(d.tamanho || 0)} · enviado em ${new Date(d.criado).toLocaleDateString("pt-BR")}</span></div>` : `<p class="dc-dica">${esc(t.dica || "")}</p>`}
       ${val}
       <div class="dc-pe"><div class="dc-bts">
-        ${d ? `<a class="dc-bt" href="/api/docs/baixar?id=${d.id}&ver=1" target="_blank" rel="noopener">${I_VER}Ver</a><a class="dc-bt" href="/api/docs/baixar?id=${d.id}">${I_BAIXA}Baixar</a>`
+        ${d ? `<button type="button" class="dc-bt ver">${I_VER}Ver</button><a class="dc-bt" href="/api/docs/baixar?id=${d.id}">${I_BAIXA}Baixar</a>`
             : `<button type="button" class="dc-bt envia">${I_ENVIA}Enviar arquivo</button>`}</div>
       <div class="dc-lks">${d ? `<button type="button" class="troca">Trocar</button><button type="button" class="tira">Remover</button>` : ""}
         ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">${d ? "Emitir de novo" : "Emitir no site oficial"}${t.so ? ` (${t.so})` : ""} ↗</a>` : ""}</div></div></div>`;
@@ -5122,6 +5127,41 @@ async function paginaDocumentos() {
     }
     return null;
   }
+  // "Ver": mostra o documento numa janelinha, sem sair da página
+  async function verDoc(d) {
+    const url = "/api/docs/baixar?id=" + d.id, jan = document.createElement("dialog");
+    jan.className = "dc-jan"; jan.setAttribute("aria-label", d.titulo);
+    jan.innerHTML = `<div class="dc-jt"><b>${esc(d.titulo)}</b><button type="button" class="dc-bt fecha" autofocus>✕ Fechar</button></div>
+      <div class="dc-jc"><p class="dc-jm">Abrindo o documento…</p></div>
+      <div class="dc-jp"><a class="dc-bt" href="${url}">${I_BAIXA}Baixar</a><a class="dc-bt" href="${url}&ver=1" target="_blank" rel="noopener">Abrir em outra aba ↗</a></div>`;
+    document.body.appendChild(jan);
+    const rola = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
+    let doc = null;
+    jan.addEventListener("close", () => { document.documentElement.style.overflow = rola; jan.remove(); if (doc) doc.destroy(); });
+    jan.addEventListener("click", (e) => { if (e.target === jan || e.target.closest(".fecha")) jan.close(); });
+    jan.showModal();
+    const cx = jan.querySelector(".dc-jc"), msg = jan.querySelector(".dc-jm");
+    try {
+      const r = await fetch(url + "&ver=1"); if (!r.ok) throw new Error();
+      const arq = await r.blob();
+      if (!/\.pdf$/i.test(d.arquivo)) {
+        const im = new Image(), u = URL.createObjectURL(arq); im.alt = d.titulo; im.src = u;
+        try { await im.decode(); } finally { URL.revokeObjectURL(u); }
+        msg.remove(); cx.appendChild(im); return;
+      }
+      const lib = await carregaPdfjs();
+      doc = await lib.getDocument({data: new Uint8Array(await arq.arrayBuffer())}).promise;
+      for (let i = 1; i <= doc.numPages && jan.open; i++) {
+        const pg = await doc.getPage(i), larg = Math.min(cx.clientWidth - 24, 900), v1 = pg.getViewport({scale: 1});
+        const vp = pg.getViewport({scale: larg / v1.width * Math.min(2, Math.max(1.5, window.devicePixelRatio || 1))}), c = document.createElement("canvas");
+        c.width = vp.width; c.height = vp.height; c.setAttribute("role", "img"); c.setAttribute("aria-label", `Página ${i} de ${doc.numPages}`);
+        await pg.render({canvasContext: c.getContext("2d"), viewport: vp}).promise;
+        msg.remove(); cx.appendChild(c);
+      }
+    } catch (e) {
+      if (jan.open) { if (!msg.isConnected) cx.appendChild(msg); msg.textContent = "Não consegui mostrar este documento aqui. Use os botões abaixo para abrir em outra aba ou baixar."; }
+    }
+  }
   // Links que mudam conforme o estado da empresa (UF pelo CNPJ da conta, guardada no aparelho). Sem saber a UF, o link diz de qual estado é.
   const LINK_UF = {falencia: {DF: "https://cnc.tjdft.jus.br/solicitacao-externa"}};
   let ufPedida = false;
@@ -5153,6 +5193,7 @@ async function paginaDocumentos() {
   alvo.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
     const cx = b.closest(".dc"), tipo = b.dataset.tipo || (cx && cx.dataset.tipo);
+    if (b.classList.contains("ver")) { const d = D.docs.find((x) => String(x.id) === cx.dataset.id); if (d) verDoc(d); return; }
     if (b.classList.contains("ir")) { const c = alvo.querySelector(`.dc[data-tipo="${b.dataset.ir}"]`); if (c) { c.scrollIntoView({behavior: "smooth", block: "center"}); c.classList.remove("pisca"); void c.offsetWidth; c.classList.add("pisca"); } return; }
     if (b.classList.contains("renova")) { const c = b.closest(".dc-urg"); envio = {tipo: c.dataset.tipo, titulo: "", cx: c}; const a = $("#dc-arq"); a.value = ""; a.click(); return; }
     if (b.classList.contains("tira")) { if (confirm("Remover este documento?")) mandar("/api/docs/apagar", {id: cx.dataset.id}, cx); return; }
