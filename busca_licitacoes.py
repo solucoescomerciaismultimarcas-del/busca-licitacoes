@@ -804,7 +804,7 @@ def saldo_ant_registrar(us, corrigir=False, total=None):
 
 def uso_ia_ler(c):
     """Uso da IA do mês atual: {"mes", "leitura", "pergunta", "manifestacao", "total", "lotes"}."""
-    if (c or {}).get("dona"):
+    if (c or {}).get("dona") or (c or {}).get("da_ceo"):
         return _uso_dona_ler()
     u = (c or {}).get("uso_ia") or {}
     if isinstance(u, str):
@@ -880,7 +880,7 @@ def _uso_msg_fim(acao, u=None):
 
 def uso_ia_conferir(c, acao, lote):
     """Antes de chamar a IA: devolve a mensagem de limite atingido, ou "" se pode seguir."""
-    if not c or c.get("dona"):
+    if not c or c.get("dona") or c.get("da_ceo"):
         return ""
     u = uso_ia_ler(c)
     if acao == "manifestacao" and lote and lote in (u.get("lotes") or []):
@@ -911,6 +911,14 @@ def _somar_real(u, antes_n, custo):
     u["real"] = r
 
 
+def _somar_pessoa(u, c, antes):
+    """Quanto cada pessoa da conta usou no mês (o titular vê em Usuários da conta)."""
+    por = u.get("por") or {}
+    k = c.get("login") or c["email"]
+    por[k] = round(float(por.get(k) or 0) + _gasto_us(u) - antes, 6)
+    u["por"] = por
+
+
 def _contadores(u):
     return {k: int(u.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao", "total", "manif_partes")}
 
@@ -919,7 +927,7 @@ def uso_ia_somar(c, acao, lote, custo=None):
     """Depois que a IA respondeu: soma 1 no mês. Devolve {"acao", "usado", "limite"} para a ferramenta avisar."""
     if not c:
         return None
-    if c.get("dona"):  # sem limite e sem aviso: só conta, para ela acompanhar no Admin e no Painel
+    if c.get("dona") or c.get("da_ceo"):  # sem limite e sem aviso: só conta, para ela acompanhar no Admin e no Painel
         with _uso_trava:
             try:
                 u = _uso_dona_ler()
@@ -932,6 +940,7 @@ def uso_ia_somar(c, acao, lote, custo=None):
                     if acao == "manifestacao" and lote:
                         u["lotes"] = ((u.get("lotes") or []) + [lote])[-20:]
                 _somar_real(u, antes_n, custo)
+                _somar_pessoa(u, c, antes)
                 _sb("POST", "fotos?on_conflict=email", {"email": _USO_DONA, "img": json.dumps(u)}, "resolution=merge-duplicates,return=minimal")
                 saldo_ant_descontar(_gasto_us(u) - antes)
             except Exception as ex:
@@ -956,6 +965,7 @@ def uso_ia_somar(c, acao, lote, custo=None):
                 if acao:
                     u[acao] = int(u.get(acao) or 0) + 1
             _somar_real(u, antes_n, custo)
+            _somar_pessoa(u, c, antes)
             avisar = []  # e-mail quando os créditos chegam a 80% e quando acabam (uma vez por mês cada)
             usado, ja, lim = creditos_usados(u), u.get("avisos") or [], limite_creditos(u)
             tipo = "fim" if usado >= lim else ("quase" if usado >= lim - 20 else "")
@@ -965,7 +975,7 @@ def uso_ia_somar(c, acao, lote, custo=None):
             conta_mudar(c["email"], {"uso_ia": u})
             saldo_ant_descontar(_gasto_us(u) - antes)
             for k, usado, lim, tipo in avisar[:1]:
-                _em_fundo(email_uso_ia, {"email": c["email"], "nome": c.get("nome") or ""}, k, usado, lim, tipo)
+                _em_fundo(email_uso_ia, {"email": c["email"], "nome": c.get("titular") or c.get("nome") or ""}, k, usado, lim, tipo)
         except Exception as ex:
             sys.stderr.write("uso_ia: não consegui somar (" + erro_txt(ex)[:200] + ")\n"); sys.stderr.flush()
             return None
@@ -5022,6 +5032,7 @@ function paginaCarteira() {  // Meus Créditos (só Black): créditos de IA do m
       <div class="ct-box"><b>${R.pendente ? "Recarga paga ✓" : resta <= 0 ? "Seus créditos acabaram" : resta <= 20 ? "Seus créditos estão acabando" : "Precisa de mais créditos?"}</b>
         ${R.msg === "erro" ? `<p style="color:var(--bad)">Não consegui abrir o pagamento agora. Tente de novo em alguns minutos.</p>` : ""}
         ${R.pendente && !U.dona ? `<p>Recebemos o pagamento da sua recarga. Estamos liberando os créditos e você recebe um e-mail assim que entrarem.</p>`
+          : R.titular ? `<p>Os créditos são os mesmos para todos da conta e renovam todo dia 1º. Para comprar mais, fale com o titular da conta.</p>`
           : `<p>${U.dona ? "Você é a CEO: sem limite de créditos. O cliente Black vê aqui a compra de créditos extras." : resta <= 0 ? "Compre créditos extras e continue usando as ferramentas com IA." : "Os créditos renovam todo dia 1º. Se precisar de mais antes disso, compre uma recarga de 100 créditos."}</p>
             <form method="post" action="/recarga-ia" class="ct-rec" style="display:grid;gap:10px;justify-items:start;margin:4px 0 8px" onsubmit="${U.dona ? "alert('Teste da CEO: aqui o cliente vai para o pagamento no Asaas. Nenhuma cobrança foi criada.');return false" : ""}">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><label${(R.valores || []).length < 2 ? " hidden" : ""}>Valor <select name="us" id="ct-us" style="margin:0 6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-weight:700">${(R.valores || []).map((v) => `<option value="${v}"${v === (R.valores || [])[0] ? " selected" : ""}>US$ ${v}</option>`).join("")}</select></label>
@@ -5578,7 +5589,7 @@ def _entrar_google(handler):
                 conta_criar(str(info.get("name") or "").strip() or email.split("@")[0], "", "", email, "", google=True)
                 return _redirecionar(handler, "/", [_cookie_conta(handler, email), limpa])
             if u:
-                return _redirecionar(handler, volta, [_cookie_conta(handler, email), limpa])
+                return _redirecionar(handler, volta, [_cookie_acesso(handler, "", 0), _cookie_conta(handler, email), limpa])
         except Exception:
             pass
         time.sleep(1)
@@ -6125,7 +6136,362 @@ def _conta(handler):
         u = conta_buscar(email)
     except Exception:
         return None
-    return dict(u, dona=False) if u and u.get("ativo", True) is not False else None
+    if not u or u.get("ativo", True) is False:
+        return None
+    return _conta_do_usuario(u) or dict(u, dona=False)
+
+
+# ===== Usuários da conta (Premium e Black): o titular e mais 2 pessoas usam a MESMA conta (plano, alertas, documentos, logo e
+# créditos de IA), cada uma com o próprio e-mail e a própria senha. Só o titular mexe em pagamento, plano e usuários.
+# Guardado na tabela "fotos": "equipe:" + e-mail do titular (lista em JSON) e "usuariode:" + e-mail do usuário (e-mail do titular).
+USUARIOS_EXTRAS = 2
+_eq_trava = threading.RLock()
+_eq_cache = {}
+
+
+def _eq_ler(chave, fresco=False):
+    c = _eq_cache.get(chave)
+    if c and not fresco and time.time() - c[0] < 60:
+        return c[1]
+    try:
+        r = _sb("GET", "fotos?email=eq." + urllib.parse.quote(chave) + "&select=img")
+    except Exception:
+        if fresco:
+            raise
+        return c[1] if c else ""  # banco fora do ar: segue com o que já se sabia
+    v = str(r[0].get("img") or "") if r else ""
+    _eq_cache[chave] = (time.time(), v)
+    return v
+
+
+def _eq_gravar(chave, valor):
+    _eq_cache.pop(chave, None)
+    if valor:
+        _sb("POST", "fotos?on_conflict=email", {"email": chave, "img": valor}, "resolution=merge-duplicates,return=minimal")
+    else:
+        _sb("DELETE", "fotos?email=eq." + urllib.parse.quote(chave), None, "return=minimal")
+
+
+def titular_de(email, fresco=False):
+    """E-mail do titular da conta que este usuário usa; "" se a pessoa tem conta própria."""
+    return _eq_ler("usuariode:" + str(email or "").strip().lower(), fresco)
+
+
+def usuarios_da_conta(titular, fresco=False):
+    """[{"email", "nome", "id", "ok": já criou a senha, "robo": pode usar o MiraRobô}]"""
+    v = _eq_ler("equipe:" + str(titular or "").strip().lower(), fresco)
+    return json.loads(v) if v else []
+
+
+def _usuarios_gravar(titular, lista):
+    _eq_gravar("equipe:" + titular.lower(), json.dumps(lista, ensure_ascii=False) if lista else "")
+
+
+def _titular_conta(email):
+    """A conta do titular. A CEO entra pelo login antigo: vale como Black sem vencimento, mas sem a Administração."""
+    if email == _email_dono():
+        return {"email": email, "nome": os.environ.get("SITE_NOME", "") or "Rute Silva", "plano": "blk-mensal", "status": "ativo", "pago_ate": _data_iso(3650),
+                "empresa": "", "cnpj": _cnpj_conta({"email": email, "dona": True}), "da_ceo": True}
+    return conta_buscar(email)
+
+
+def pode_ter_usuarios(c):
+    """Premium ou Black pago e em dia (o teste grátis e o Silver têm um acesso só)."""
+    c = c or {}
+    if c.get("dona"):
+        return True
+    return bool(c.get("plano")) and c.get("status") != "teste" and _nivel(c) == "gold" and not _situacao(c)["bloqueado"]
+
+
+def _conta_do_usuario(u):
+    """Se quem entrou é usuário de outra conta, devolve a conta do titular com o nome de quem entrou. Senão, None."""
+    tit = titular_de(u.get("email"))
+    if not tit:
+        return None
+    try:
+        t = _titular_conta(tit)
+        eu = next((x for x in usuarios_da_conta(tit) if x["email"] == u["email"] and x.get("ok")), None)
+    except Exception:
+        t = eu = None
+    base = dict(t or {}, email=tit, dona=False, nome=u.get("nome") or "", titular=(t or {}).get("nome") or "", login=u["email"], robo=bool(eu and eu.get("robo")))
+    if not t or not eu or t.get("ativo", True) is False or not pode_ter_usuarios(t):
+        base["status"] = "bloqueado"
+    return base
+
+
+def _link_usuario(titular, x, validade=7 * 86400):
+    corpo = base64.urlsafe_b64encode(json.dumps([titular, x["email"], x["id"], int(time.time()) + validade]).encode()).decode().rstrip("=")
+    return corpo + "." + hmac.new(_segredo_sessao(), ("usuario|" + corpo).encode(), hashlib.sha256).hexdigest()[:40]
+
+
+def _usuario_do_link(t):
+    """(titular, item da lista) de um link válido e ainda não usado; senão None."""
+    try:
+        corpo, ass = str(t or "").split(".")
+        if not hmac.compare_digest(hmac.new(_segredo_sessao(), ("usuario|" + corpo).encode(), hashlib.sha256).hexdigest()[:40], ass):
+            return None
+        tit, email, uid, exp = json.loads(base64.urlsafe_b64decode(corpo + "=" * (-len(corpo) % 4)))
+        if exp < time.time():
+            return None
+        x = next((x for x in usuarios_da_conta(tit, fresco=True) if x["email"] == email and x["id"] == uid and not x.get("ok")), None)
+        return (tit, x) if x and pode_ter_usuarios({"dona": True} if tit == _email_dono() else conta_buscar(tit, fresco=True)) else None
+    except Exception:
+        return None
+
+
+def _paga_propria(u):
+    return bool(u) and u.get("status") != "teste" and not _situacao(u)["bloqueado"]
+
+
+def usuario_criar(c, nome, email):
+    nome, email = str(nome or "").strip()[:80], str(email or "").strip().lower()[:160]
+    if not nome:
+        raise ValueError("Escreva o nome da pessoa.")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise ValueError("E-mail inválido.")
+    tit = c["email"].lower()
+    if email in (tit, _email_dono()):
+        raise ValueError("Esse e-mail já é o do titular. Use o e-mail da outra pessoa.")
+    with _eq_trava:
+        lista = usuarios_da_conta(tit, fresco=True)
+        if any(x["email"] == email for x in lista):
+            raise ValueError("Essa pessoa já está na lista.")
+        if len(lista) >= USUARIOS_EXTRAS:
+            raise ValueError(f"Sua conta já tem os {USUARIOS_EXTRAS} usuários extras. Remova um para colocar outro.")
+        if titular_de(email, fresco=True):
+            raise ValueError("Esse e-mail já é usuário de outra conta.")
+        if _paga_propria(conta_buscar(email, fresco=True)):
+            raise ValueError("Esse e-mail já tem uma assinatura própria. Use outro e-mail dessa pessoa.")
+        x = {"email": email, "nome": nome, "id": secrets.token_urlsafe(9), "ok": False, "robo": False}
+        _usuarios_gravar(tit, lista + [x])
+    return x
+
+
+def usuario_remover(tit, email):
+    tit, email = tit.lower(), str(email or "").strip().lower()
+    with _eq_trava:
+        lista = usuarios_da_conta(tit, fresco=True)
+        if not any(x["email"] == email for x in lista):
+            return
+        if titular_de(email, fresco=True) == tit:
+            _eq_gravar("usuariode:" + email, "")
+        _usuarios_gravar(tit, [x for x in lista if x["email"] != email])
+
+
+def usuario_robo(tit, email, pode):
+    with _eq_trava:
+        lista = usuarios_da_conta(tit, fresco=True)
+        for x in lista:
+            if x["email"] == email:
+                x["robo"] = bool(pode)
+        _usuarios_gravar(tit.lower(), lista)
+
+
+def usuario_ativar(tit, x, senha=""):
+    """A pessoa abriu o link: cria o acesso dela (ou liga a conta que ela já tinha) à conta do titular."""
+    with _eq_trava:
+        if titular_de(x["email"], fresco=True):
+            raise ValueError("Esse e-mail já é usuário de uma conta.")
+        u = conta_buscar(x["email"], fresco=True)
+        if _paga_propria(u):
+            raise ValueError("Esse e-mail já tem uma assinatura própria.")
+        lista = usuarios_da_conta(tit, fresco=True)
+        eu = next((y for y in lista if y["email"] == x["email"] and y["id"] == x["id"]), None)
+        if not eu:
+            raise ValueError("Esse acesso foi removido pelo titular.")
+        if not u:
+            _sb("POST", "usuarios", {"email": x["email"], "nome": x["nome"], "empresa": "", "cnpj": "", "senha": _cifrar(senha), "google": False, "plano": "sigalicita",
+                                     "status": "teste", "teste_ate": _data_iso(0), "ativo": True}, "return=minimal")
+            _contas_cache.pop(x["email"], None)
+        _eq_gravar("usuariode:" + x["email"], tit)
+        eu["ok"] = True
+        _usuarios_gravar(tit, lista)
+
+
+def email_usuario_novo(x, titular, link):
+    from html import escape as e
+    enviar_email("NaMiraPregão: crie a sua senha de acesso", _em_casca("Crie a sua senha de acesso", [
+        _em_p(f"Olá, {e(_primeiro_nome(x))}! <b>{e(titular)}</b> criou um acesso para você no NaMiraPregão. Clique no botão e escolha a sua senha:").replace("margin:0 0 14px", "margin:0"),
+        _em_botao("Criar minha senha", link),
+        _em_nota("⏱️ O link vale por <b>7 dias</b>. Você não paga nada: usa a mesma conta, com a sua própria senha.", tracejada=False),
+    ], "Você recebeu este e-mail porque o titular de uma conta do NaMiraPregão criou um acesso para você."), x["email"])
+
+
+def _site_de(handler):
+    h = handler.headers.get("Host") or DOMINIO
+    return ("http://" if h.startswith(("127.0.0.1", "localhost")) else "https://") + h
+
+
+CSS_USU = """<style>.us{border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:13px 14px;margin:0 0 10px}.us>b{display:block;font-size:15.5px;overflow-wrap:anywhere}.us small{display:block;font-size:13px;opacity:.8;margin-top:2px;overflow-wrap:anywhere}
+.us .us-st{display:table;font:700 12px system-ui;border:1px solid rgba(148,163,184,.4);border-radius:999px;padding:3px 10px;margin-top:8px}.us .us-st.on{color:#3ecf8e;border-color:rgba(62,207,142,.45)}
+.us-ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}.us-ac form{margin:0}.box .us-ac button{width:auto;margin:0;padding:9px 13px;font-size:13.5px;font-weight:600;border-radius:9px;background:transparent!important;color:#E5E7EB!important;border:1px solid rgba(148,163,184,.45)!important}.box .us-ac button.tira{color:#f6766f!important;border-color:rgba(246,118,111,.45)!important}
+.us-lk{margin:0 0 14px;padding:13px 14px;border:1px solid rgba(212,175,55,.5);border-radius:12px;font-size:14px;line-height:1.5}.us-lk input{font-size:13px;margin-top:8px}.box .us-lk button{margin-top:8px}
+.us-h{font-size:16px;margin:20px 0 4px}a.us{display:block;text-decoration:none;color:inherit}a.us:hover{border-color:#D4AF37}</style>"""
+
+
+def pagina_usuarios(c, aviso="", erro="", link="", quem="", dados=None):
+    """Usuários da conta (só o titular)."""
+    from html import escape as e
+    d = dados or {}
+    if not pode_ter_usuarios(c):
+        return _pagina_simples("Usuários da conta", """<h2>Usuários da conta</h2><p class="sub">Nos planos Premium e Black, você e mais 2 pessoas usam a mesma conta, cada uma com a própria senha. É só assinar um desses planos para liberar.</p>
+<a class="bt2" href="/assinar?trocar=1">Ver os planos</a><a class="bt2 sec" href="/minha-conta">Voltar</a>""")
+    lista = usuarios_da_conta(c["email"], fresco=True)
+    por = (uso_ia_ler(c).get("por") or {}) if pode_ferramentas_black(c) else None
+    cred = lambda em: f" · usou {_cred_de(por, em)} de IA este mês" if por is not None else ""
+    def cartao(x):
+        em = f'<input type="hidden" name="email" value="{e(x["email"])}">'
+        bt = lambda acao, txt, cls="", conf="": f'<form method="post" action="/usuarios"{conf}>{em}<button name="acao" value="{acao}" class="{cls}">{txt}</button></form>'
+        conf = ' onsubmit="return confirm(&quot;Remover este acesso? A pessoa deixa de entrar na conta na hora.&quot;)"'
+        return (f'<div class="us"><b>{e(x["nome"])}</b><small>{e(x["email"])}{cred(x["email"]) if x.get("ok") else ""}</small>'
+                f'<span class="us-st{" on" if x.get("ok") else ""}">{"✔ Já tem acesso" if x.get("ok") else "Falta criar a senha"}</span>'
+                f'{"<small>MiraRobô: <b>" + ("liberado" if x.get("robo") else "só o titular usa") + "</b></small>" if x.get("ok") else ""}<div class="us-ac">'
+                + (bt("robo_nao" if x.get("robo") else "robo_sim", "Tirar o MiraRobô" if x.get("robo") else "Liberar o MiraRobô") if x.get("ok") else bt("link", "Mandar o link de novo"))
+                + bt("remover", "Remover", "tira", conf) + "</div></div>")
+    vagas = USUARIOS_EXTRAS - len(lista)
+    novo = f"""<h3 class="us-h">Colocar uma pessoa</h3><p class="sub">Ela recebe um link para criar a própria senha. {'Ainda cabem 2 pessoas.' if vagas == 2 else 'Ainda cabe 1 pessoa.'}</p>
+<form method="post" action="/usuarios"><input type="hidden" name="acao" value="criar">
+<label for="un">Nome</label><input id="un" name="nome" maxlength="80" value="{e(d.get('nome', ''))}" placeholder="Ex.: Maria" required>
+<label for="ue" style="margin-top:12px">E-mail</label><input id="ue" name="email" type="email" maxlength="160" value="{e(d.get('email', ''))}" placeholder="email@exemplo.com" required>
+<button type="submit">Criar o acesso</button></form>""" if vagas > 0 else '<p class="sub">Sua conta já tem os 2 usuários extras. Para colocar outra pessoa, remova uma.</p>'
+    corpo = CSS_USU + f"""<h2>Usuários da conta</h2><p class="sub">Você e mais 2 pessoas usam a <b>mesma conta</b> e os <b>mesmos {'créditos' if por is not None else 'alertas e documentos'}</b>. Cada uma entra com a própria senha, sem saber a sua.</p>
+{f'<div class="ok">{e(aviso)}</div>' if aviso else ''}{f'<div class="erro">{e(erro)}</div>' if erro else ''}
+{f'<div class="us-lk"><b>Link de {e(quem)}</b><br>Se preferir, copie e mande pelo WhatsApp. Vale por 7 dias.<input id="us-l" readonly value="{e(link)}" aria-label="Link de acesso"><button type="button" id="us-c">Copiar o link</button></div>' if link else ''}
+<div class="us"><b>{e(c.get("nome") or "Titular")}</b><small>{'' if c.get('dona') else e(c.get("email"))}{cred(c["email"])}</small><span class="us-st on">Titular · paga e administra</span></div>
+{''.join(cartao(x) for x in lista)}
+{novo}
+<p class="sub" style="margin-top:16px">Só o titular vê pagamento, muda o plano, compra créditos e coloca ou remove pessoas.</p>
+<a class="bt2 sec" href="/minha-conta">Voltar para Minha conta</a>
+<script>var b=document.getElementById("us-c"),l=document.getElementById("us-l");if(b)b.onclick=function(){{l.select();var f=function(){{b.textContent="✔ Copiado"}};if(navigator.clipboard)navigator.clipboard.writeText(l.value).then(f,function(){{document.execCommand("copy");f()}});else{{document.execCommand("copy");f()}}}}</script>"""
+    return _pagina_simples("Usuários da conta", corpo)
+
+
+def _cred_de(por, email):
+    n = -(-int(round(float(por.get(email) or 0) * 10000)) // int(round(CARTEIRA_IA_US * 100)))
+    return f"{n} crédito" + ("" if n == 1 else "s")
+
+
+def pagina_trocar_usuario(c, email=""):
+    """Quem vai usar agora? Mostra as pessoas da conta; cada uma entra com a própria senha."""
+    from html import escape as e
+    tit = c["email"].lower()
+    eu = (c.get("login") or tit).lower()
+    nome_t = c.get("titular") if c.get("login") else c.get("nome")
+    pes = [{"email": tit, "nome": nome_t or "Titular", "t": 1}] + [x for x in usuarios_da_conta(tit) if x.get("ok")]
+    x = next((x for x in pes if x["email"] == email), None)
+    if x:
+        ceo = tit == _email_dono() and x.get("t")
+        campo = ('<label for="u">Usuário</label><input id="u" name="usuario" autocomplete="username" required style="margin-bottom:12px">' if ceo
+                 else f'<input type="hidden" name="usuario" value="{e(x["email"])}">')
+        return _pagina_simples("Trocar de usuário", f"""<h2>Entrar como {e(x['nome'])}</h2><p class="sub">Escreva a senha de {e(_primeiro_nome(x))}.</p>
+<form method="post" action="/entrar">{campo}<label for="s">Senha</label><input id="s" name="senha" type="password" autocomplete="current-password" required autofocus><input type="hidden" name="volta" value="/"><button type="submit">Entrar</button></form>
+{_botao_google("/") if _google_ligado() else ''}
+<p class="pe"><a href="/trocar-usuario">Escolher outra pessoa</a></p>""")
+    itens = "".join(f'<div class="us"><b>{e(x["nome"])}</b><span class="us-st on">Usando agora</span></div>' if x["email"] == eu
+                    else f'<a class="us" href="/trocar-usuario?{urllib.parse.urlencode({"u": x["email"]})}"><b>{e(x["nome"])}</b><small>{"Titular · " if x.get("t") else ""}Entrar com a senha</small></a>' for x in pes)
+    mais = '<a class="bt2 sec" href="/usuarios">Colocar uma pessoa na conta</a>' if not c.get("login") and len(pes) == 1 else ""
+    return _pagina_simples("Trocar de usuário", CSS_USU + f"""<h2>Trocar de usuário</h2><p class="sub">Quem vai usar o NaMiraPregão agora?</p>{itens}{mais}<a class="bt2 sec" href="/">Voltar</a>""")
+
+
+def pagina_usuario_novo(t, x, titular, erro="", existe=None):
+    from html import escape as e
+    ola = f"""<h2>Olá, {e(_primeiro_nome(x))}!</h2><p class="sub"><b>{e(titular)}</b> criou um acesso para você no NaMiraPregão. Você não paga nada.</p>{f'<div class="erro">{e(erro)}</div>' if erro else ''}
+<form method="post" action="/usuario-novo"><input type="hidden" name="t" value="{e(t)}"><label>Seu e-mail</label><input value="{e(x['email'])}" readonly autocomplete="username">"""
+    aceite = """<label class="ck2"><input type="checkbox" name="aceite" required> <span>Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a></span></label>"""
+    if existe == "google":
+        return _pagina_publica("Seu acesso", ola + aceite + '<button type="submit">Entrar nesta conta</button></form>')
+    if existe:
+        return _pagina_publica("Seu acesso", ola + f"""<label for="s1" style="margin-top:12px">Sua senha do NaMiraPregão</label><input id="s1" name="s1" type="password" autocomplete="current-password" required>{aceite}
+<button type="submit">Entrar nesta conta</button></form><p class="pe">Você já tinha uma conta com este e-mail. <a href="/esqueci">Esqueci minha senha</a></p>{_botao_google("/usuario-novo?t=" + t) if _google_ligado() else ''}""")
+    return _pagina_publica("Crie a sua senha", ola + f"""<label for="s1" style="margin-top:12px">Crie a sua senha</label><input id="s1" name="s1" type="password" minlength="8" placeholder="mínimo 8 caracteres" autocomplete="new-password" required>
+<label for="s2" style="margin-top:12px">Repita a senha</label><input id="s2" name="s2" type="password" minlength="8" autocomplete="new-password" required>{aceite}<button type="submit">Criar minha senha e entrar</button></form>""")
+
+
+def _tratar_usuarios(handler, caminho):
+    """/usuario-novo (link da pessoa), /usuarios (só o titular) e /trocar-usuario."""
+    q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query).items()}
+    d = _ler_form(handler) if handler.command == "POST" else {}
+    if caminho == "/usuario-novo":
+        t = d.get("t") or q.get("t") or ""
+        par = _usuario_do_link(t)
+        if not par:
+            _html(handler, _pagina_publica("Seu acesso", '<h2>Este link não vale mais</h2><p class="sub">Ele já foi usado, venceu (vale 7 dias) ou o acesso foi removido. Se você já criou a senha, é só entrar. Senão, peça um link novo ao titular da conta.</p><a class="bt2" href="/entrar">Entrar</a>'))
+            return True
+        tit, x = par
+        nome_t = (_titular_conta(tit) or {}).get("nome") or "O titular da conta"
+        u = conta_buscar(x["email"], fresco=True)
+        existe = None if not u else "google" if _email_do_cookie(handler) == x["email"] else "senha"
+        if handler.command == "GET":
+            _html(handler, pagina_usuario_novo(t, x, nome_t, existe=existe))
+            return True
+        try:
+            if not d.get("aceite"):
+                raise ValueError("É preciso aceitar os Termos de uso e a Política de privacidade.")
+            if existe == "senha" and not (u.get("senha") and _senha_confere(d.get("s1", ""), u["senha"])):
+                time.sleep(1.5)
+                raise ValueError("Senha incorreta.")
+            if not u and len(d.get("s1", "")) < 8:
+                raise ValueError("A senha precisa ter pelo menos 8 caracteres.")
+            if not u and d.get("s1") != d.get("s2"):
+                raise ValueError("As duas senhas não estão iguais.")
+            usuario_ativar(tit, x, d.get("s1", ""))
+        except ValueError as ex:
+            _html(handler, pagina_usuario_novo(t, x, nome_t, str(ex), existe))
+            return True
+        except Exception as ex:
+            sys.stderr.write("usuario-novo: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
+            _html(handler, pagina_usuario_novo(t, x, nome_t, "Não consegui criar o acesso agora. Tente de novo em instantes.", existe))
+            return True
+        _redirecionar(handler, "/", [_cookie_acesso(handler, "", 0), _cookie_conta(handler, x["email"])])
+        return True
+    c = _conta(handler)
+    if not c:
+        _redirecionar(handler, "/entrar?volta=" + urllib.parse.quote(caminho))
+        return True
+    if caminho == "/trocar-usuario":
+        _html(handler, pagina_trocar_usuario(c, q.get("u", "").lower()))
+        return True
+    if c.get("login"):  # usuário extra não administra a conta
+        _html(handler, _pagina_so_titular(c), 403)
+        return True
+    if handler.command != "POST" or not pode_ter_usuarios(c):
+        _html(handler, pagina_usuarios(c))
+        return True
+    acao, tit, em = d.get("acao", ""), c["email"].lower(), d.get("email", "").strip().lower()
+    aviso = erro = link = quem = ""
+    try:
+        if acao in ("criar", "link"):
+            x = usuario_criar(c, d.get("nome"), em) if acao == "criar" else next((x for x in usuarios_da_conta(tit, fresco=True) if x["email"] == em and not x.get("ok")), None)
+            if x:
+                link, quem = _site_de(handler) + "/usuario-novo?t=" + _link_usuario(tit, x), _primeiro_nome(x)
+                pedidos = [h for h in _esqueci_pedidos.get("usu:" + em, []) if time.time() - h < 3600]
+                try:
+                    if len(pedidos) >= 3:  # no máximo 3 e-mails por hora para o mesmo endereço
+                        raise RuntimeError("limite")
+                    _esqueci_pedidos["usu:" + em] = pedidos + [time.time()]
+                    email_usuario_novo(x, c.get("nome") or "O titular da conta", link)
+                    aviso = f"Pronto! Mandamos o link para {em}."
+                except Exception as ex:
+                    sys.stderr.write("usuario e-mail: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
+                    aviso = "Acesso criado, mas o e-mail não saiu agora. Copie o link abaixo e mande para a pessoa."
+        elif acao == "remover":
+            usuario_remover(tit, em)
+            aviso = "Acesso removido. A pessoa não entra mais na sua conta."
+        elif acao in ("robo_sim", "robo_nao"):
+            usuario_robo(tit, em, acao == "robo_sim")
+            aviso = "MiraRobô liberado para essa pessoa." if acao == "robo_sim" else "Essa pessoa não usa mais o MiraRobô."
+    except ValueError as ex:
+        erro = str(ex)
+    except Exception as ex:
+        sys.stderr.write("usuarios: " + erro_txt(ex)[:200] + "\n"); sys.stderr.flush()
+        erro = "Não consegui salvar agora. Tente de novo em instantes."
+    _html(handler, pagina_usuarios(c, aviso, erro, link, quem, d if erro else None))
+    return True
+
+
+def _pagina_so_titular(c, oque="Esta parte"):
+    from html import escape as e
+    return _pagina_simples("Só o titular", f"""<h2>{e(oque)} é do titular da conta</h2><p class="sub">Fale com {e(c.get('titular') or 'o titular da conta')}, que administra a assinatura.</p><a class="bt2" href="/">Voltar para o NaMiraPregão</a>""")
 
 
 def _cnpj_conta(c):
@@ -6339,6 +6705,19 @@ if(tira)tira.addEventListener("click",function(){if(!confirm("Tirar a logo da Pr
 })();</script>"""
 
 
+def pagina_minha_conta_usuario(c, volta=""):
+    """Minha conta de quem usa a conta do titular: sem pagamento e sem plano para mudar."""
+    from html import escape as e
+    st = _situacao(c)
+    if st["bloqueado"]:
+        return _pagina_simples("Minha conta", f"""<h2>Acesso parado</h2><div class="erro">A assinatura da conta não está em dia ou o seu acesso foi removido.</div>
+<p class="sub">Fale com {e(c.get('titular') or 'o titular da conta')}. Assim que a conta voltar, seu acesso volta junto.</p><p class="pe"><a href="/sair">Sair</a></p>""")
+    linhas = [("Nome", c.get("nome") or "—"), ("Seu e-mail", c["login"]), ("Titular da conta", c.get("titular") or "—"), ("Empresa", c.get("empresa") or "—"), ("Plano", _plano_txt(c).split(" ")[0])]
+    return _pagina_simples("Minha conta", f"""<h2>Minha conta</h2><p class="sub">Você usa a conta de {e(c.get('titular') or 'outra pessoa')}, com a sua própria senha.</p>
+{''.join(f'<div class="lin"><span>{a}</span><b>{e(str(b))}</b></div>' for a, b in linhas)}
+<a class="bt2" href="/">Voltar para o NaMiraPregão</a><a class="bt2 sec" href="/trocar-usuario">Trocar de usuário</a><p class="pe"><a href="/esqueci">Mudar a minha senha</a> · <a href="/sair">Sair</a></p>""", lado=_cartao_logo(c, volta) if pode_ferramentas_black(c) else "")
+
+
 def pagina_minha_conta(u, aviso="", volta=""):
     from html import escape as e
     st = _situacao(u)
@@ -6358,6 +6737,7 @@ def pagina_minha_conta(u, aviso="", volta=""):
 <a class="bt2" href="/assinar">{'Assinar agora' if st["cod"] in ("teste", "bloqueado") or (st["cod"] == "cancelado") else 'Pagar / 2ª via'}</a>
 {'<a class="bt2 sec" href="/assinar?trocar=1">Mudar de plano</a>' if st["cod"] in ("ativo", "atrasado") and _asaas_ligado() else ''}
 {'<form method="post" action="/assinar" onsubmit="return confirm(&quot;Cancelar a assinatura? Você continua usando até o fim do período já pago.&quot;)"><input type="hidden" name="acao" value="cancelar"><button type="submit" class="cancelar">Cancelar assinatura</button></form>' if st["cod"] in ("ativo", "atrasado") and _asaas_ligado() else ''}
+{'<a class="bt2 sec" href="/usuarios">👥 Usuários da conta</a><a class="bt2 sec" href="/trocar-usuario">Trocar de usuário</a>' if pode_ter_usuarios(u) else ''}
 {'<a class="bt2 sec" href="/certificado">🔐 Quero meu certificado digital</a>' if st["cod"] in ("ativo", "atrasado") else ''}
 {'' if st["bloqueado"] else '<a class="bt2 sec" href="/">Voltar para o NaMiraPregão</a>'}
 <p class="pe"><a href="/sair">Sair</a></p>"""
@@ -6605,6 +6985,12 @@ def pagina_admin(aviso=""):
     except Exception as ex:
         return _pagina_simples("Administração", f'<div class="erro">Não consegui ler o banco: {e(erro_txt(ex))}</div>', 980)
     us = [u for u in us if u.get("email") != _email_dono()]  # a dona não é assinante
+    try:
+        tits = {r["email"][10:]: r["img"] for r in _sb("GET", "fotos?email=like.usuariode:*&select=email,img") or []}
+    except Exception:
+        tits = {}
+    extras = [u for u in us if u.get("email") in tits]  # usuários de outra conta não são assinantes
+    us = [u for u in us if u.get("email") not in tits]
     sits = [(u, _situacao(u)) for u in us]
     conta = lambda c: sum(1 for _, s in sits if s["cod"] == c)
     lin = "".join(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
@@ -6617,6 +7003,7 @@ def pagina_admin(aviso=""):
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}
 <div class="kp"><div><small>Assinantes</small><b>{len(us)}</b></div><div><small>Ativos</small><b>{conta('ativo')}</b></div><div><small>Em teste</small><b>{conta('teste')}</b></div><div><small>Atrasados</small><b>{conta('atrasado')}</b></div><div><small>Bloqueados</small><b>{conta('bloqueado')}</b></div></div>
 <div style="overflow-x:auto"><table><tr><th>Assinante</th><th>Plano</th><th>Empresa</th><th>Situação</th><th>Desde</th><th>Ações</th></tr>{lin or '<tr><td colspan="6">Nenhum assinante ainda.</td></tr>'}</table></div>
+{'<h3 style="margin:20px 0 6px;font-size:15px">Usuários extras (usam a conta do titular)</h3><div style="overflow-x:auto"><table><tr><th>Usuário</th><th>Conta do titular</th></tr>' + ''.join(f"<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u['email'])}</small></td><td><small>{'sua conta' if tits[u['email']] == _email_dono() else e(tits[u['email']])}</small></td></tr>" for u in extras) + '</table></div>' if extras else ''}
 {_admin_uso_ia(us)}
 {('<h3 style="margin:20px 0 6px;font-size:15px">Avisos do Asaas</h3><div style="font-size:12.5px;color:#94a3bb">' + '<br>'.join(e(x) for x in _asaas_log) + '</div>') if _asaas_log else ''}
 <p class="pe"><a href="/">Voltar para o NaMiraPregão</a></p>"""
@@ -7356,7 +7743,7 @@ def pagina_assinar(u, erro=""):
 <p class="sub">Escolha o plano. O pagamento é feito no Asaas, nosso sistema de cobrança.</p>
 {f'<div class="erro">{e(erro)}</div>' if erro else ''}
 <form method="post" action="/assinar">
-<p class="grp-pl"><b>Premium</b> · tudo o que não usa IA: busca, alertas, Mensagens do pregoeiro e MiraRobô (só no Compras.gov.br), MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
+<p class="grp-pl"><b>Premium</b> · tudo o que não usa IA: busca, alertas, Mensagens do pregoeiro e MiraRobô (só no Compras.gov.br), MiraScore, Gastos do governo, Meus Documentos, MiraChat e <b>3 usuários na mesma conta</b> (você e mais 2, cada um com a própria senha)</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Manifestação de desclassificação e inabilitação, Calculadora de Lances, Buscador de Fornecedor, Leitor de Edital, Pergunte ao edital e Gerador de Proposta, com 100 créditos de IA por mês</p>
@@ -7807,7 +8194,8 @@ def pagina_termos():
                                         "As informações vêm de fontes públicas, principalmente o PNCP (Portal Nacional de Contratações Públicas) e o Compras.gov.br. Não somos um órgão público e não temos ligação com essas plataformas."]),
         ("3. Confira sempre o edital", ["Fazemos o possível para mostrar dados corretos e atualizados, mas eles dependem dos portais públicos, que podem atrasar, ficar fora do ar ou conter erros. Por isso, <b>confira sempre o edital e as informações no portal oficial</b> antes de participar de uma licitação.",
                                         "O NaMiraPregão não garante que todas as licitações serão encontradas, nem que os alertas e mensagens chegarão a tempo. Prazos, propostas, documentos e lances são de responsabilidade de cada participante."]),
-        ("4. Conta e acesso", ["Para usar o NaMiraPregão você cria uma conta com e-mail e senha (ou com o Google). Mantenha sua senha em segredo: o acesso é pessoal e não pode ser compartilhado com outras pessoas ou empresas.",
+        ("4. Conta e acesso", ["Para usar o NaMiraPregão você cria uma conta com e-mail e senha (ou com o Google). Mantenha sua senha em segredo: cada senha é de uma pessoa só.",
+                               f"Nos planos <b>Premium</b> e <b>Black</b>, o titular pode criar até <b>{USUARIOS_EXTRAS} usuários extras</b> que trabalham com ele. Todos usam a mesma conta e os mesmos créditos, cada um com o próprio e-mail e a própria senha. O titular escolhe quem entra, pode remover o acesso a qualquer momento e responde pelo uso da conta. Se a assinatura terminar, o acesso de todos para.",
                                "Você é responsável pelas informações que cadastrar e pelo que for feito com a sua conta."]),
         ("5. Teste grátis, planos e pagamento", [f"Toda conta nova tem <b>{DIAS_TESTE} dias de teste grátis</b> do plano Premium, sem precisar de cartão. O Painel do Licitante (plano Black) não faz parte do teste grátis. Depois do teste, para continuar usando, é preciso assinar um plano.",
                                                  "Os preços ficam na página Assinar. A assinatura <b>renova automaticamente</b> a cada mês (plano mensal) ou ano (plano anual), até você cancelar. Preço de fundador: nos planos <b>Silver</b>, <b>Premium</b> e <b>Black</b>, ele vale para os primeiros assinantes, conforme as vagas, <b>enquanto a assinatura continuar ativa</b>; se a assinatura for cancelada ou encerrada, uma nova assinatura terá o preço normal.",
@@ -7815,7 +8203,7 @@ def pagina_termos():
                                                  "Se o pagamento atrasar, o acesso continua por até 3 dias. Depois disso, fica bloqueado até o pagamento ser feito. Seus alertas e dados ficam guardados."]),
         ("6. Cancelamento e reembolso", ["Você pode cancelar quando quiser, em <b>Minha conta</b>. Após cancelar, o acesso continua até o fim do período já pago e não haverá novas cobranças.",
                                          "Se você se arrepender da primeira contratação, pode pedir o reembolso integral em até 7 dias depois do pagamento (direito de arrependimento, art. 49 do Código de Defesa do Consumidor), pelo contato informado no item 1. Fora desse caso, não há devolução proporcional de períodos já pagos."]),
-        ("7. Uso correto", ["Não é permitido: revender ou repassar o acesso; compartilhar a conta; copiar o conteúdo do site em massa por meios automáticos; tentar burlar a segurança ou atrapalhar o funcionamento do site.",
+        ("7. Uso correto", ["Não é permitido: revender ou repassar o acesso; compartilhar a senha ou dar acesso além dos usuários permitidos no plano; copiar o conteúdo do site em massa por meios automáticos; tentar burlar a segurança ou atrapalhar o funcionamento do site.",
                             "Se isso acontecer, a conta pode ser suspensa ou encerrada."]),
         ("8. Extensão do Chrome", ["A extensão “NaMiraPregão – Mensagens e MiraRobô” lê, no seu próprio navegador, as páginas do Compras.gov.br que você abre, para organizar as mensagens, os itens e a sua posição nas disputas. Ela não guarda sua senha do Compras.gov.br.",
                                    "O <b>MiraRobô</b> só funciona quando você o liga em um item. Ele dá lances automaticamente na disputa aberta no seu Chrome, respeitando o valor mínimo e as regras que você definir. Você é responsável por configurar o robô, acompanhar a disputa e pelos lances enviados. Se o computador desligar, a internet cair ou o portal mudar, o robô pode parar de funcionar."]),
@@ -7887,6 +8275,8 @@ def _tratar_contas(handler):
     caminho = urllib.parse.urlparse(handler.path).path
     if caminho in ("/esqueci", "/nova-senha") and _sb_ligado():
         return _tratar_senha(handler)
+    if caminho in ("/usuario-novo", "/usuarios", "/trocar-usuario") and _sb_ligado():
+        return _tratar_usuarios(handler, caminho)
     if caminho not in ("/criar-conta", "/minha-conta", "/assinar", "/admin", "/termos", "/privacidade", "/certificado", "/recarga-ia"):
         return False
     if caminho in ("/termos", "/privacidade"):
@@ -7957,6 +8347,9 @@ def _tratar_contas(handler):
                     aviso = recarga_liberar(email, d.get("rid", "")) or "Essa recarga já tinha sido liberada."
         _html(handler, pagina_admin(aviso))
         return True
+    if c.get("login") and caminho in ("/assinar", "/certificado", "/recarga-ia"):  # pagamento é só com o titular
+        _html(handler, _pagina_so_titular(c, {"/assinar": "A assinatura", "/certificado": "O pedido de certificado digital"}.get(caminho, "A compra de créditos")), 403)
+        return True
     if caminho == "/recarga-ia":
         if handler.command != "POST" or c.get("dona") or not pode_ferramentas_black(c):
             _redirecionar(handler, "/carteira")
@@ -8023,7 +8416,10 @@ def _tratar_contas(handler):
         return True
     volta = (urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query).get("volta") or [""])[0]  # de onde veio (Proposta ou Manifestação)
     if c.get("dona"):
-        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>CEO do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>", lado=_cartao_logo(c, volta) if _sb_ligado() else ""))
+        _html(handler, _pagina_simples("Minha conta", "<h2>Minha conta</h2><p class='sub'>CEO do NaMiraPregão: acesso completo, sem cobrança.</p>" + (_bloco_foto(c) if _sb_ligado() else "") + "<a class='bt2' href='/admin'>Ir para a Administração</a><a class='bt2 sec' href='/usuarios'>👥 Usuários da conta</a><a class='bt2 sec' href='/trocar-usuario'>Trocar de usuário</a><a class='bt2 sec' href='/certificado'>🔐 Ver a página do certificado</a><a class='bt2 sec' href='/'>Voltar para o NaMiraPregão</a><p class='pe'><a href='/sair'>Sair</a></p>", lado=_cartao_logo(c, volta) if _sb_ligado() else ""))
+        return True
+    if c.get("login"):
+        _html(handler, pagina_minha_conta_usuario(c, volta))
         return True
     if caminho == "/assinar":
         if not _asaas_ligado():
@@ -8076,6 +8472,9 @@ def _barrar_sem_senha(handler, caminho):
         if c.get("dona"):
             return False
         if not _situacao(c)["bloqueado"]:
+            if caminho == "/robo" and c.get("login") and not c.get("robo"):
+                _html(handler, _pagina_so_titular(c, "O MiraRobô"))
+                return True
             if _so_gold(caminho) and _nivel(c) == "standard":
                 if caminho.startswith("/api/"):
                     corpo = '{"erro": "Esta função é do plano Premium."}'.encode()
@@ -8178,9 +8577,9 @@ def _tratar_entrar_sair(handler):
             except Exception:
                 u = None
         if _senha_site() and hmac.compare_digest(senha.strip(), _senha_site()) and (not _usuario_site() or hmac.compare_digest(usuario, _usuario_site())):
-            _redirecionar(handler, volta, _cookie_acesso(handler, _token_site(), 30 * 86400))
+            _redirecionar(handler, volta, [_cookie_acesso(handler, _token_site(), 30 * 86400), _cookie_conta(handler, "")])
         elif u and u.get("senha") and _senha_confere(senha, u["senha"]):
-            _redirecionar(handler, volta, _cookie_conta(handler, u["email"]))
+            _redirecionar(handler, volta, [_cookie_acesso(handler, "", 0), _cookie_conta(handler, u["email"])])
         else:
             time.sleep(1.5)  # deixa tentativa por tentativa mais lenta
             corpo = _pagina_entrar(volta, erro=True).encode("utf-8")
@@ -8225,7 +8624,7 @@ class Handler(BaseHTTPRequestHandler):
         caminho = urllib.parse.urlparse(self.path).path
         if caminho == "/asaas/webhook":
             return tratar_asaas_webhook(self)
-        if caminho in ("/criar-conta", "/admin", "/assinar", "/esqueci", "/nova-senha", "/certificado", "/recarga-ia"):
+        if caminho in ("/criar-conta", "/admin", "/assinar", "/esqueci", "/nova-senha", "/certificado", "/recarga-ia", "/usuario-novo", "/usuarios"):
             if _tratar_contas(self):
                 return
         if caminho in ("/api/docs", "/api/docs/validade", "/api/docs/apagar"):
@@ -8387,7 +8786,7 @@ class Handler(BaseHTTPRequestHandler):
                 doc = f"{doc[:2]}.{doc[2:5]}.{doc[5:8]}/{doc[8:12]}-{doc[12:]}"
             elif len(doc) == 11:
                 doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
-            quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") else str(c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
+            quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") or c.get("da_ceo") else str(c.get("titular") or c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
             with open(os.path.join(FERRAMENTAS_DIR, u.path.rsplit("/", 1)[1] + ".html"), "rb") as f:
                 dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + "</script>" + FERR_CEDO + LOGO_JS).encode("utf-8"), 1)
             self.send_response(200)
@@ -8705,11 +9104,11 @@ class Handler(BaseHTTPRequestHandler):
                 if u.path in ("/painel", "/carteira") and pode_ferramentas_black(c):  # créditos de IA do mês (Painel do Licitante e Meus Créditos)
                     uso = uso_ia_ler(c)
                     mes = int(_mes_br().split("-")[1])
-                    dados = {"dona": bool(c.get("dona")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
+                    dados = {"dona": bool(c.get("dona") or c.get("da_ceo")), "mes": MESES_BR[mes - 1], "prox": MESES_BR[mes % 12],
                              "itens": [["creditos", "créditos de IA", creditos_usados(uso), limite_creditos(uso)]],
                              "recarga": {"porUs": RECARGA_IA_PRECO / CARTEIRA_IA_US, "valores": RECARGA_IA_VALORES_US, "credPorUs": 100 / CARTEIRA_IA_US,
-                                         "pode": pode_comprar_recarga(uso) and _asaas_ligado(),
-                                         "pendente": bool(recarga_pendente(uso)), "feitas": recargas_liberadas(uso), "msg": (urllib.parse.parse_qs(u.query).get("recarga") or [""])[0][:20]},
+                                         "pode": pode_comprar_recarga(uso) and _asaas_ligado() and not c.get("login"),
+                                         "titular": bool(c.get("login")), "pendente": bool(recarga_pendente(uso)), "feitas": recargas_liberadas(uso), "msg": (urllib.parse.parse_qs(u.query).get("recarga") or [""])[0][:20]},
                              "det": [int(uso.get(k) or 0) for k in ("leitura", "pergunta", "manifestacao")]}
                     pagina = pagina.replace("</head>", "<script>window.NM_USO=" + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if u.path == "/participacoes":  # Minhas participações: o CNPJ da conta, para reconhecer as vitórias no resultado oficial
@@ -8744,6 +9143,7 @@ class Handler(BaseHTTPRequestHandler):
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
                                         + ('<a class="aba" href="/admin" title="Administração"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + ((f'<a class="aba" href="/ver-como" title="Só você vê este botão: troca o visual para testar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{ {"": "Ver como Premium", "gold": "Ver como Silver", "std": "Ver como Black"}[ver] }</a>') if c.get("dona") else '')
+                                        + ('<a class="aba" href="/trocar-usuario" title="Outra pessoa da conta entra com a própria senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6A6.5 6.5 0 0 1 21.5 20"/></svg>Trocar de usuário</a>' if _sb_ligado() and (c.get("login") or pode_ter_usuarios(c)) else '')
                                         + '<a class="aba sair" href="/sair" title="Sair do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>Sair</a></div>', 1)
             return self._send(200, pagina, "text/html; charset=utf-8")
         self._send(404, "não encontrado", "text/plain; charset=utf-8")
