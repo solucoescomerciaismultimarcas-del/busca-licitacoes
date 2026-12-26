@@ -224,6 +224,7 @@ html body .anx label[for]{display:block;margin:0;padding:13px 12px;border-radius
 <section id="rep" style="margin-top:16px">
 <h2>Relatório</h2>
 <div class="row" style="margin-top:0"><button class="pri" id="gen">Gerar relatório</button><button class="sec" id="cp">Copiar texto</button><button class="sec" id="pvw">Visualizar</button><button class="sec" id="dwp">Baixar em PDF</button><button class="sec" id="otx" type="button">Ocultar texto</button></div><div id="nmlogo"></div>
+<p class="note" id="rodfalta" style="margin:10px 0 0" hidden></p>
 <p class="note" id="comoass" style="margin:10px 0 0"><strong>Para assinar:</strong> baixe o PDF e assine com o seu certificado digital ou, de graça, pelo assinador do Gov.br (conta prata ou ouro). O site não assina nem guarda o seu certificado.</p>
 <div id="mpv" hidden style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong>Visualização do PDF</strong><button class="sec" id="mpx" type="button">Fechar visualização</button></div><div id="mpb"></div></div>
 <pre id="out" style="margin-top:12px">O relatório aparece aqui depois de marcar as irregularidades.</pre>
@@ -462,7 +463,12 @@ async function buildMPdf(m,tim){
    para((j+1)+".  "+x.sh+(x.cl!=="—"?"  –  "+x.cl:""),{b:1,al:"l",bf:j?3:0,af:1});if(x.o)para(x.o,{ind:18,af:2});if(fd)para(fd,{ind:18,sz:9.5,al:"l",c:gry,af:6})});
   var pd=pedidos(l.irr);var ph=50+pd.reduce(function(a,x){return a+alt(x,11)+4},0);ens(ph+(i===m.lics.length-1?165:0));head("PEDIDO");para("Diante do exposto, requer-se:",{al:"l",af:4});pd.forEach(function(x){para(x,{ind:18,af:4})})});
  ens(150);para(m.data,{al:"c",bf:20,af:38});para("________________________________________",{al:"c",af:2});para(m.sigN||"Nome",{b:1,al:"c",af:0});para("Representante legal",{al:"c",af:0});if(m.me)para(m.me,{al:"c",af:0});if(m.mc)para("CNPJ: "+m.mc,{al:"c",af:0});
- var n=pages.length;pages.forEach(function(p,i){pg=p;var s="Página "+(i+1)+" de "+n,fy=full?66:36,rf=wrapW(H,8.5,m.ref,CW-80)[0].join(" ");if(!full)pg.drawLine({start:{x:ML,y:fy+13},end:{x:ML+CW,y:fy+13},thickness:.5,color:bd});if(rf)tx(rf,ML,fy,H,8.5,gry);tx(s,W-71-wd(H,8.5,s),fy,H,8.5,gry)});
+ // rodapé do timbrado: dados da empresa, os mesmos da Proposta (nm_empresa). No papel timbrado inteiro, o rodapé já vem nele
+ var ee=full?{}:empLer(),r1=[m.me?"Razão Social: "+m.me:"",m.mc?"CNPJ: "+m.mc:"",ee.fan].filter(Boolean).join("  |  "),r2=[ee.end?"Endereço: "+ee.end:"",ee.tel?"Tel.: "+ee.tel:"",ee.em?"E-mail: "+ee.em:""].filter(Boolean).join("  |  "),gold=rgb(.788,.592,.188);
+ function ctr(t,yb,f,sz,c){while(wd(f,sz,t)>CW&&sz>5)sz-=.2;tx(t,ML+(CW-wd(f,sz,t))/2,yb,f,sz,c)}
+ var n=pages.length;pages.forEach(function(p,i){pg=p;var s="Página "+(i+1)+" de "+n;
+  if(!full&&(r1||r2)){pg.drawLine({start:{x:ML,y:60},end:{x:ML+CW,y:60},thickness:.8,color:gold});if(r1)ctr(r1,r2?49:44,B,7.6,navy);if(r2)ctr(r2,r1?39:44,H,7.6,navy);var rr=wrapW(H,7.5,m.ref,CW-80)[0].join(" ");ctr((rr?rr+"  ·  ":"")+s,26,H,7.5,gry);return}
+  var fy=full?66:36,rf=wrapW(H,8.5,m.ref,CW-80)[0].join(" ");if(!full)pg.drawLine({start:{x:ML,y:fy+13},end:{x:ML+CW,y:fy+13},thickness:.5,color:bd});if(rf)tx(rf,ML,fy,H,8.5,gry);tx(s,W-71-wd(H,8.5,s),fy,H,8.5,gry)});
  doc.setTitle("Manifestação");doc.setAuthor(m.me||"");
  return await doc.save()}
 async function mpPrev(bytes){var box=$("mpb");box.innerHTML="";await loadPdf();var d=await pdfjsLib.getDocument({data:bytes.slice()}).promise;for(var i=1;i<=d.numPages;i++){var p=await d.getPage(i),vp=p.getViewport({scale:1.5}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;cv.style.cssText="display:block;width:100%;max-width:794px;height:auto;margin:0 auto 12px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.15)";await p.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;box.appendChild(cv)}}
@@ -534,6 +540,9 @@ $("mc").addEventListener("change",cidMe);
 var EMPM={me:"rz",mn:"rep",mc:"cnpj",mcd:"cid"};
 function empLer(){try{return JSON.parse(localStorage.getItem("nm_empresa")||"null")||{}}catch(e){return{}}}
 function empPuxa(){var o=empLer(),m=0;ME.forEach(function(i){var v=String(o[EMPM[i]]||"").trim();if(v&&v!==$(i).value){$(i).value=v;m=1}});if(m)save();cidMe()}
+// o rodapé do documento usa endereço, telefone e e-mail salvos na Proposta: avisa o que falta
+function rodAvisa(){var o=empLer(),f=[["end","endereço"],["tel","telefone"],["em","e-mail"]].filter(function(x){return!String(o[x[0]]||"").trim()}).map(function(x){return x[1]}),e=$("rodfalta");e.hidden=!f.length;if(f.length)e.innerHTML="<strong>Rodapé do documento:</strong> falta "+(f.length>1?f.slice(0,-1).join(", ")+" e "+f[f.length-1]:f[0])+". Preencha uma vez só, em Dados da sua empresa, na <a href=\"/proposta\" target=\"_top\">Proposta</a>."}
+rodAvisa();window.addEventListener("storage",rodAvisa);
 function empGuarda(){var o=empLer();ME.forEach(function(i){o[EMPM[i]]=$(i).value.trim()});try{localStorage.setItem("nm_empresa",JSON.stringify(o))}catch(e){}}
 ME.forEach(function(i){$(i).addEventListener("input",empGuarda)});
 $("clf").onclick=function(){$("ln").value=$("lc").value=$("lv").value=$("lp").value="";$("ln").focus()};
