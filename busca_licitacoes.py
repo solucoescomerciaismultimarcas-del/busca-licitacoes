@@ -6649,9 +6649,9 @@ PRECO_FUNDADOR = float(os.environ.get("PRECO_GOLD_FUNDADOR", "99.90") or 99.90) 
 PRECO_ANUAL = float(os.environ.get("PRECO_GOLD_ANUAL", "1399.00") or 1399.0)                     # Premium anual (normal)
 PRECO_ANUAL_FUNDADOR = float(os.environ.get("PRECO_GOLD_ANUAL_FUNDADOR", "999.00") or 999.0)     # Premium anual (fundador)
 PRECO_STD = float(os.environ.get("PRECO_STD", "109.90") or 109.90)                               # Silver mensal (normal)
-PRECO_STD_FUNDADOR = float(os.environ.get("PRECO_STD_FUNDADOR", "79.90") or 79.90)               # Silver mensal (fundador)
+PRECO_STD_FUNDADOR = float(os.environ.get("PRECO_STD_FUNDADOR", "59.90") or 59.90)               # Silver mensal (fundador)
 PRECO_STD_ANUAL = float(os.environ.get("PRECO_STD_ANUAL", "1099.00") or 1099.0)                  # Silver anual (normal)
-PRECO_STD_ANUAL_FUNDADOR = float(os.environ.get("PRECO_STD_ANUAL_FUNDADOR", "799.00") or 799.0)  # Silver anual (fundador)
+PRECO_STD_ANUAL_FUNDADOR = float(os.environ.get("PRECO_STD_ANUAL_FUNDADOR", "599.00") or 599.0)  # Silver anual (fundador)
 # ===== Vencedor de cada item (resultado publicado no PNCP), mostrado nas Mensagens do Pregoeiro
 _venc_cache, _venc_lock = {}, threading.Lock()
 _vit_cache = {}
