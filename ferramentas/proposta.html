@@ -115,6 +115,7 @@ main{grid-template-columns:minmax(0,1fr) minmax(0,400px)!important}
 .paper{background:#fff;color:#222;font:13px/1.5 Arial,Helvetica,sans-serif;max-width:794px;margin:12px auto 0;padding:24px 34px;border:1px solid #cdd6e2;box-shadow:0 2px 10px rgba(8,42,73,.12);overflow-x:auto}
 .paper .phd{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #C99730;padding-bottom:6px;margin-bottom:12px}
 .paper .phd img{height:78px;width:auto;max-width:55%;object-fit:contain;object-position:left}.paper .phd span{color:#C99730;font-weight:700;font-size:10px;letter-spacing:.3em}
+.paper .pfo{margin:-24px -34px 8px;background-size:100% auto;background-repeat:no-repeat}.paper .pfo:last-child{margin:8px -34px -24px}
 .paper .pt{font-size:20px;font-weight:700;color:#082A49;margin:6px 0 2px}.paper .ps{font-size:15px;font-weight:700;color:#C99730;margin-bottom:6px}.paper .pse{font-size:12px;color:#5B6770}
 .paper h4{font-size:12px;letter-spacing:.04em;color:#fff;background:#082A49;margin:16px 0 8px;padding:5px 10px;border-left:4px solid #C99730}.paper .pband{background:#082A49;padding:10px 14px;margin:6px 0 4px;border-left:5px solid #C99730}.paper .pband .pt{color:#fff;margin:0}.paper .pband .ps{color:#E3B53F;margin:2px 0 0}.paper .pband .pse{color:#c9d3df;margin-top:2px}
 .paper p{margin:4px 0}.paper table{width:100%;border-collapse:collapse;font-size:12px}
@@ -416,7 +417,8 @@ NMLogo.poe=lgPoe;NMLogo.pdfjs=loadPdf;
 // exemplo para "Ver como fica" (Minha conta): dados da empresa de verdade, produto inventado
 NMLogo.ex=async function(){$("nw").onclick();var o={pdest:"À PREFEITURA MUNICIPAL DE CIDADE EXEMPLO.",nro:"Pregão Eletrônico 00/0000 (exemplo)",pit:"1",pds:"Produto de exemplo",pmc:"Marca Exemplo",q:"100",pvu:"2,50"};Object.keys(o).forEach(function(k){if($(k))$(k).value=o[k]});
 if(!EMP.rz)EMP.rz="SUA EMPRESA LTDA";await loadPdfLib();return buildPdf(collectF())};
-function lgPoe(d,q){LOGOP=d;LOGOR=q||0.376;try{if(!$("pv").hidden)pvRender()}catch(e){}}
+var FOLHA=null; // papel timbrado de folha inteira: vira o fundo das páginas, no lugar da logo e do rodapé
+function lgPoe(d,q){LOGOP=d;LOGOR=q||0.376;NMLogo.folha().then(function(f){FOLHA=f;try{if(!$("pv").hidden)pvRender()}catch(e){}})}
 function lgDim(){var w=226,h=w*LOGOR;if(h>85){h=85;w=h/LOGOR}return{width:Math.round(w),height:Math.round(h)}}
 // ---------- proposta comercial ----------
 var EMP={rz:"",fan:"",cnpj:"",end:"",endR:"",cid:"",tel:"",rep:"",cpf:"",em:"",bco:"",ag:"",cc:"",sn:"SIM"};
@@ -490,7 +492,11 @@ function buildProp(D,m,img){var F="Arial",NV="082A49",GD="C99730",LB="EAF0F6",BC
  var ftr=new D.Footer({children:[fp([new D.TextRun({text:"Razão Social: "+EMP.rz+"  |  CNPJ: "+EMP.cnpj+(EMP.fan?"  |  "+EMP.fan:""),font:F,size:15,bold:true,color:NV})],{top:1}),fp([new D.TextRun({text:"Endereço: "+EMP.endR+"  |  Tel.: "+EMP.tel+" / E-mail: "+EMP.em,font:F,size:15,color:NV})]),
   fp([new D.TextRun({text:"Página ",font:F,size:14,color:"5B6770"}),new D.TextRun({children:[D.PageNumber.CURRENT],font:F,size:14,color:"5B6770"}),new D.TextRun({text:" de ",font:F,size:14,color:"5B6770"}),new D.TextRun({children:[D.PageNumber.TOTAL_PAGES],font:F,size:14,color:"5B6770"})])]});
 
- var FT=m.ft,secs=[{properties:{page:{size:{width:11906,height:16838},margin:{top:1650,right:1000,bottom:1300,left:1000,header:360,footer:360}}},headers:{default:hdr},footers:{default:ftr},children:ch}];
+ var MG={top:1650,right:1000,bottom:1300,left:1000,header:360,footer:360};
+ if(FOLHA){MG.top=Math.round((FOLHA.top+16)*20);MG.bottom=Math.round((FOLHA.bot+30)*20);MG.footer=Math.round((FOLHA.bot+8)*20);
+  hdr=new D.Header({children:[new D.Paragraph({children:[new D.ImageRun({type:FOLHA.t,data:b64u8(FOLHA.d),transformation:{width:794,height:1123},floating:{horizontalPosition:{relative:D.HorizontalPositionRelativeFrom.PAGE,offset:0},verticalPosition:{relative:D.VerticalPositionRelativeFrom.PAGE,offset:0},behindDocument:true}})]})]});
+  ftr=new D.Footer({children:[fp([new D.TextRun({text:"Página ",font:F,size:14,color:"5B6770"}),new D.TextRun({children:[D.PageNumber.CURRENT],font:F,size:14,color:"5B6770"}),new D.TextRun({text:" de ",font:F,size:14,color:"5B6770"}),new D.TextRun({children:[D.PageNumber.TOTAL_PAGES],font:F,size:14,color:"5B6770"})])]})}
+ var FT=m.ft,secs=[{properties:{page:{size:{width:11906,height:16838},margin:MG}},headers:{default:hdr},footers:{default:ftr},children:ch}];
  if(FT&&FT.on&&FT.mode!=="f"){var c2=[],nb={style:D.BorderStyle.SINGLE,size:4,color:NV,space:0};
   c2.push(new D.Table({width:{size:W,type:D.WidthType.DXA},columnWidths:[W],rows:[new D.TableRow({children:[new D.TableCell({width:{size:W,type:D.WidthType.DXA},borders:{top:nb,bottom:nb,left:nb,right:nb},shading:{type:D.ShadingType.CLEAR,fill:NV,color:"auto"},margins:{top:300,bottom:260,left:140,right:140},children:[P([R(FT.t,{b:true,c:"FFFFFF",z:56,cs:90})],{al:A.CENTER,af:60}),P([R("DOCUMENTO TÉCNICO DO PRODUTO",{b:true,c:"E6B032",z:16,cs:70})],{al:A.CENTER,af:0})]})]})]}));
   c2.push(P([R("")],{af:160,bd:{bottom:{style:D.BorderStyle.SINGLE,size:24,space:1,color:GD}}}));
@@ -592,7 +598,8 @@ function collectM(){var q=num($("q").value),vu=num($("pvu").value),t=Math.round(
 function collectF(){var m=collectM();m.ft=fichaM(m);return m}
 function pst(mw,mh){if(!PHOTO||!PHOTO.w||!PHOTO.h)return"";var sc=Math.min(mw/PHOTO.w,mh/PHOTO.h,1);return' style="width:'+Math.round(PHOTO.w*sc)+'px;height:'+Math.round(PHOTO.h*sc)+'px;object-fit:contain"'}
 function pvHtml(m,img){function kv(rows){return'<table class="pk">'+rows.map(function(r){return"<tr><th>"+esc(r[0])+"</th><td>"+esc(r[1])+"</td></tr>"}).join("")+"</table>"}
- var h='<div class="phd">'+(LOGOP?'<img src="data:image/png;base64,'+LOGOP+'" alt="">':'<i></i>')+'<span>PROPOSTA COMERCIAL</span></div>';
+ function tira(pt,b){return'<div class="pfo" style="aspect-ratio:595.28/'+pt.toFixed(1)+';background-image:url('+FOLHA.u+');background-position:'+(b?"bottom":"top")+'"></div>'}
+ var h=FOLHA?tira(FOLHA.top+10):'<div class="phd">'+(LOGOP?'<img src="data:image/png;base64,'+LOGOP+'" alt="">':'<i></i>')+'<span>PROPOSTA COMERCIAL</span></div>';
  h+='<div class="pband"><div class="pt">PROPOSTA COMERCIAL</div><div class="ps">'+esc(m.sub)+'</div>'+(m.sessao?'<div class="pse">'+esc(m.sessao)+'</div>':"")+'</div>';
  h+='<h4>DADOS DO PROPONENTE</h4>'+kv([["Razão Social",EMP.rz],["CNPJ",EMP.cnpj],["Endereço",EMP.end],["Telefone",EMP.tel],["Representante Legal",EMP.rep],["Optante pelo Simples Nacional",EMP.sn||"SIM"]]);
  h+='<h4>DADOS BANCÁRIOS</h4>'+kv([["Banco",EMP.bco],["Agência",EMP.ag],["Conta-Corrente",EMP.cc],["Titular",EMP.rz]]);
@@ -602,7 +609,7 @@ function pvHtml(m,img){function kv(rows){return'<table class="pk">'+rows.map(fun
  h+='<div class="pbrk">Página 2</div><h4>CONDIÇÕES COMERCIAIS</h4>'+kv([["Prazo de entrega",m.prazo||"—"],["Local de entrega",m.local||"—"],["Garantia",m.gar||"—"],["Validade da proposta",m.val||"—"]]);
  h+='<h4>DECLARAÇÕES</h4><ul class="pd"><li>Serão atendidas todas as condições comerciais estabelecidas no Termo de Referência da contratação.</li><li>Nos preços propostos estarão incluídos todos os tributos, encargos sociais, trabalhistas e financeiros, taxas, seguros, frete, descarga e quaisquer outros ônus incidentes sobre o objeto.</li><li>A presente proposta é elaborada de forma independente, sem troca de informações ou interferências de terceiros.</li></ul>';
  h+='<p style="margin-top:18px">'+esc(EMP.cid?EMP.cid+", ":"")+esc(m.data)+'.</p><div class="psg">______________________________________<br><strong>'+esc((EMP.rep||EMP.rz.replace(/^\d{2}\.\d{3}\.\d{3}\s+/,"")))+'</strong><br>CPF: '+EMP.cpf+'<br><em>Representante Legal</em></div>';
- h+='<div class="pft"><strong>Razão Social: '+esc(EMP.rz)+' | CNPJ: '+esc(EMP.cnpj)+(EMP.fan?' | '+esc(EMP.fan):'')+'</strong><br>Endereço: '+esc(EMP.endR)+' | Tel.: '+EMP.tel+' / E-mail: '+EMP.em+'</div>';
+ h+=FOLHA?'<p class="pex" style="text-align:center;margin-top:16px">O PDF sai com o seu papel timbrado completo em todas as páginas.</p>'+tira(FOLHA.bot+6,1):'<div class="pft"><strong>Razão Social: '+esc(EMP.rz)+' | CNPJ: '+esc(EMP.cnpj)+(EMP.fan?' | '+esc(EMP.fan):'')+'</strong><br>Endereço: '+esc(EMP.endR)+' | Tel.: '+EMP.tel+' / E-mail: '+EMP.em+'</div>';
  return h}
 var PVURL=null;
 var FPDF=null,FSAVED=null,FDB=null;
@@ -675,7 +682,8 @@ async function buildPdf(m){
  var navy=L.rgb(.031,.165,.286),gold=L.rgb(.788,.592,.188),lab=L.rgb(.918,.941,.965),bd=L.rgb(.725,.769,.816),ink=L.rgb(.13,.13,.13),gry=L.rgb(.36,.4,.44),wh=L.rgb(1,1,1);
  function rgb2(r,gg,b){return L.rgb(r,gg,b)}
  var W=595.28,HH=841.89,ML=48,CW=W-96,TOP=40,BOT=66,pg,y,pages=[],logo=null,photo=null,okc={};
- try{logo=await doc.embedPng(LOGOP)}catch(e){}
+ var fo=FOLHA=await NMLogo.folha(),fundo=null;if(fo)try{fundo=await(fo.t==="png"?doc.embedPng(fo.d):doc.embedJpg(fo.d));BOT=fo.bot+26}catch(e){fo=null}
+ if(!fo)try{logo=await doc.embedPng(LOGOP)}catch(e){}
  if(PHOTO){try{photo=PHOTO.t==="png"?await doc.embedPng(PHOTO.u):await doc.embedJpg(PHOTO.u)}catch(e){}}
  function cl(f,t){var o="",k;t=String(t==null?"":t).replace(/\s+/g," ");for(var i=0;i<t.length;i++){var c=t[i];k=f.name+c;if(okc[k]===undefined){try{f.encodeText(c);okc[k]=1}catch(e){okc[k]=0}}o+=okc[k]?c:"?"}return o}
  function wd(f,sz,t){return f.widthOfTextAtSize(cl(f,t),sz)}
@@ -686,10 +694,10 @@ async function buildPdf(m){
  function hdr(){if(logo){var hh=56,ww=logo.width*hh/logo.height;if(ww>240){ww=240;hh=logo.height*ww/logo.width}pg.drawImage(logo,{x:ML,y:y-hh,width:ww,height:hh})}
   var s="PROPOSTA COMERCIAL",sp=2.4,sz=8,tw=0,i;for(i=0;i<s.length;i++)tw+=wd(B,sz,s[i])+sp;tw-=sp;var x=W-ML-tw;for(i=0;i<s.length;i++){tx(s[i],x,y-32,B,sz,gold);x+=wd(B,sz,s[i])+sp}
   pg.drawLine({start:{x:ML,y:y-62},end:{x:W-ML,y:y-62},thickness:1.4,color:gold});y-=70}
- function np(){pg=doc.addPage([W,HH]);pages.push(pg);y=HH-TOP;hdr()}
+ function np(){pg=doc.addPage([W,HH]);pages.push(pg);if(fo){pg.drawImage(fundo,{x:0,y:0,width:W,height:HH});y=HH-Math.max(TOP,fo.top+16)}else{y=HH-TOP;hdr()}}
  function ens(h){if(y-h<BOT)np()}
  function h4(t){ens(32);y-=8;pg.drawRectangle({x:ML,y:y-17,width:CW,height:17,color:navy});pg.drawRectangle({x:ML,y:y-17,width:3,height:17,color:gold});tx(t,ML+10,y-12,B,9.5,wh);y-=25}
- function box(x,yt,w,h,fill){pg.drawRectangle({x:x,y:yt-h,width:w,height:h,color:fill,borderColor:bd,borderWidth:.6})}
+ function box(x,yt,w,h,fill){pg.drawRectangle({x:x,y:yt-h,width:w,height:h,color:fo&&fill===wh?undefined:fill,borderColor:bd,borderWidth:.6})}
  function kv(rows){var lw=CW*.30,vw=CW-lw;rows.forEach(function(r){var a=wrap(B,8,r[0],lw-14),b=wrap(H,8.5,r[1],vw-14),n=Math.max(a.length,b.length),rh=Math.max(17,n*10.5+7);ens(rh);box(ML,y,lw,rh,lab);box(ML+lw,y,vw,rh,wh);
   var t0=y-(rh-a.length*10.5)/2-8;a.forEach(function(s,i){tx(s,ML+7,t0-i*10.5,B,8,navy)});t0=y-(rh-b.length*10.5)/2-8;b.forEach(function(s,i){tx(s,ML+lw+7,t0-i*10.5,H,8.5,ink)});y-=rh})}
  function rich(segs,sz,w){var toks=[],pe=true;segs.forEach(function(sg){var tt=cl(sg.b?B:H,sg.t);tt.split(" ").forEach(function(x,i){if(x)toks.push({t:x,f:sg.b?B:H,g:i===0&&toks.length>0&&!pe})});pe=/ $/.test(tt)});var lines=[],cur=[],cw=0,sp=wd(H,sz," ");toks.forEach(function(k){var kw=wd(k.f,sz,k.t);if(cur.length&&cw+(k.g?0:sp)+kw>w){lines.push(cur);cur=[];cw=0;k.g=false}cw+=(cur.length&&!k.g?sp:0)+kw;cur.push(k)});if(cur.length)lines.push(cur);
@@ -718,7 +726,7 @@ async function buildPdf(m){
  y-=10;ens(16);tx((EMP.cid?EMP.cid+", ":"")+m.data+".",ML,y-10,H,9.5,ink);y-=16;
  ens(120);y-=72;var cx=W/2;pg.drawLine({start:{x:cx-130,y:y},end:{x:cx+130,y:y},thickness:.7,color:ink});
  ctr((EMP.rep||EMP.rz.replace(/^\d{2}\.\d{3}\.\d{3}\s+/,"")),cx,y-12,B,9.5,ink);ctr("CPF: "+EMP.cpf,cx,y-25,H,9,ink);ctr("Representante Legal",cx,y-37,I,9,ink);
- var n=pages.length;pages.forEach(function(p,i){pg=p;p.drawLine({start:{x:ML,y:56},end:{x:W-ML,y:56},thickness:.8,color:gold});
+ var n=pages.length;pages.forEach(function(p,i){pg=p;if(fo){ctr("Página "+(i+1)+" de "+n,W/2,fo.bot+9,H,7.5,gry);return}p.drawLine({start:{x:ML,y:56},end:{x:W-ML,y:56},thickness:.8,color:gold});
   var s1="Razão Social: "+EMP.rz+" | CNPJ: "+EMP.cnpj+(EMP.fan?" | "+EMP.fan:""),sz=7.6;while(wd(B,sz,s1)>CW&&sz>5)sz-=.2;ctr(s1,W/2,44,B,sz,navy);
   var s2="Endereço: "+EMP.endR+" | Tel.: "+EMP.tel+" / E-mail: "+EMP.em;sz=7.6;while(wd(H,sz,s2)>CW&&sz>5)sz-=.2;ctr(s2,W/2,34,H,sz,navy);ctr("Página "+(i+1)+" de "+n,W/2,22,H,7.5,gry)});
  if(m.ft&&m.ft.on&&m.ft.mode==="f"){if(FPDF){var src=await L.PDFDocument.load(await FPDF.file.arrayBuffer(),{ignoreEncryption:true}),cp=await doc.copyPages(src,src.getPageIndices());cp.forEach(function(p){doc.addPage(p)})}}
@@ -761,7 +769,7 @@ $("pgw").onclick=async function(){var bt=$("pgw"),ms=$("pgm"),dl=null;try{dl=awa
  var q=num($("q").value),vu=num($("pvu").value);if(!(q>0)||!(vu>0)){ms.textContent="Preencha a quantidade e o valor unitário ofertado.";return}
  if(!$("nro").value.trim()){ms.textContent="Preencha a contratação (ex.: Dispensa 48/2026).";return}
  bt.disabled=true;ms.textContent="Preparando…";
- try{await loadDocx();var img=null;if(PHOTO){var sc=$("pfs").value==="g"?Math.min(380/PHOTO.w,300/PHOTO.h):Math.min(135/PHOTO.w,160/PHOTO.h),bin=atob(PHOTO.u.split(",")[1]),u8=new Uint8Array(bin.length);for(var z=0;z<bin.length;z++)u8[z]=bin.charCodeAt(z);var s2=Math.min(190/PHOTO.w,190/PHOTO.h);img={type:PHOTO.t,data:u8,w:Math.max(1,Math.round(PHOTO.w*sc)),h:Math.max(1,Math.round(PHOTO.h*sc)),fw:Math.max(1,Math.round(PHOTO.w*s2)),fh:Math.max(1,Math.round(PHOTO.h*s2))}}
+ try{await loadDocx();FOLHA=await NMLogo.folha();var img=null;if(PHOTO){var sc=$("pfs").value==="g"?Math.min(380/PHOTO.w,300/PHOTO.h):Math.min(135/PHOTO.w,160/PHOTO.h),bin=atob(PHOTO.u.split(",")[1]),u8=new Uint8Array(bin.length);for(var z=0;z<bin.length;z++)u8[z]=bin.charCodeAt(z);var s2=Math.min(190/PHOTO.w,190/PHOTO.h);img={type:PHOTO.t,data:u8,w:Math.max(1,Math.round(PHOTO.w*sc)),h:Math.max(1,Math.round(PHOTO.h*sc)),fw:Math.max(1,Math.round(PHOTO.w*s2)),fh:Math.max(1,Math.round(PHOTO.h*s2))}}
   var m=collectF();
   var blob=await docx.Packer.toBlob(buildProp(docx,m,img));
   var fn="Proposta_Item_"+m.item+"_"+(($("pmc").value.trim()||$("pob").value.trim()||"produto")).replace(/[^\wÀ-ÿ]+/g,"_").slice(0,30)+".docx";

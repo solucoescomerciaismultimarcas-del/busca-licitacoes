@@ -982,7 +982,7 @@ FERR_CEDO = ('<script>try{var t=parent.document.documentElement.getAttribute("da
 
 
 # Logo dos documentos: uma só por conta, colocada em Minha conta (cartão ao lado), que sai na Proposta e na Manifestação.
-# Fica guardada em "timbrado:" + e-mail. Quem salvou um papel timbrado de folha inteira continua com ele na Manifestação.
+# Fica guardada em "timbrado:" + e-mail. Também aceita o papel timbrado de folha inteira, que vira o fundo das páginas.
 LOGO_JS = """<script>
 /* ?exemplo=1: só mostra um documento de exemplo com a logo. Nada do que acontece aqui é gravado no navegador. */
 var NMEX=/[?&]exemplo=1/.test(location.search);
@@ -1000,12 +1000,18 @@ var NMLogo={
   var v=nmTim(),p=null;try{p=JSON.parse(localStorage.getItem("nm_logo_prop")||"null")}catch(e){}var url=p&&p.d?"data:image/png;base64,"+p.d:v&&v.d?NMLogo.url(v):"";if(!url)return;
   return fetch("/api/timbrado",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:url})}).then(function(r){if(r.ok)return NMLogo.guarda(url).then(function(){localStorage.removeItem("nm_logo_prop")})})},
  png:function(cb){var v=nmTim();if(!v||ehFolha(v.w,v.h))return cb("",0);var im=new Image();im.onload=function(){var k=Math.min(1,700/im.naturalWidth),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/png").split(",")[1],c.height/c.width)};im.onerror=function(){cb("",0)};im.src=NMLogo.url(v)},
- mostra:function(pg){var b=document.getElementById("nmlogo");if(!b)return;var v=nmTim(),f=v&&ehFolha(v.w,v.h),ok=v&&!(f&&pg==="proposta"),ir='href="/minha-conta?volta='+pg+'#logo" target="_top"';b.className="nmlogo"+(ok?" ok":"");
-  b.innerHTML=ok?'<img alt="Sua logo" src="'+NMLogo.url(v)+'"><span><b>✔ '+(f?"Seu papel timbrado já está":"Sua logo já está")+' no documento</b><a '+ir+'>Trocar a logo</a></span>'
-   :'<span><b>'+(f?"Seu papel timbrado só sai na Manifestação":"Seu documento está sem logo")+'</b><small>'+(f?"Coloque a logo da empresa para ela sair aqui também.":"Coloque uma vez só: ela sai na Proposta e na Manifestação.")+'</small><a class="nmlogo-bt" '+ir+'>Colocar a logo da minha empresa</a></span>'},
+ /* papel timbrado de folha inteira: devolve a imagem e, em pontos de A4, onde acaba o cabeçalho (top) e onde começa o rodapé (bot). A marca d'água, clara, não conta. */
+ folha:function(){var v=nmTim();if(!v||!ehFolha(v.w,v.h))return Promise.resolve(null);if(NMLogo._f&&NMLogo._f.d===v.d)return Promise.resolve(NMLogo._f);return new Promise(function(ok){var im=new Image();im.onload=function(){
+  var W=420,H=594,c=document.createElement("canvas"),x=c.getContext("2d"),t=0,b=H,y,i,p;c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);p=x.getImageData(0,0,W,H).data;
+  function tem(y){for(var n=0,i=y*W*4,f=i+W*4;i<f;i+=4)if(Math.min(p[i],p[i+1],p[i+2])<215&&++n>1)return 1}
+  for(y=Math.round(H*.2);y>=0;y--)if(tem(y)){t=y+1;break}for(y=Math.round(H*.84);y<H;y++)if(tem(y)){b=y;break}
+  var k=841.89/H;ok(NMLogo._f={t:v.t==="png"?"png":"jpg",d:v.d,u:NMLogo.url(v),top:t*k,bot:(H-b)*k})};im.onerror=function(){ok(null)};im.src=NMLogo.url(v)})},
+ mostra:function(pg){var b=document.getElementById("nmlogo");if(!b)return;var v=nmTim(),f=v&&ehFolha(v.w,v.h),ok=v,ir='href="/minha-conta?volta='+pg+'#logo" target="_top"';b.className="nmlogo"+(ok?" ok":"");
+  b.innerHTML=ok?'<img alt="Sua logo" src="'+NMLogo.url(v)+'"><span><b>✔ '+(f?"Seu papel timbrado já está":"Sua logo já está")+' no documento</b><a '+ir+'>Trocar '+(f?"o papel timbrado":"a logo")+'</a></span>'
+   :'<span><b>Seu documento está sem logo</b><small>Coloque uma vez só: ela sai na Proposta e na Manifestação.</small><a class="nmlogo-bt" '+ir+'>Colocar a logo da minha empresa</a></span>'},
  roda:function(pg){var d=document.createElement("div");d.id="nmex";d.textContent="Preparando o documento…";document.body.appendChild(d);
   NMLogo.busca().then(function(){return new Promise(function(ok){NMLogo.png(function(a,q){if(NMLogo.poe)NMLogo.poe(a,q);ok()})})}).then(function(){return NMLogo.ex()}).then(function(by){return(NMLogo.pdfjs||loadPdf)().then(function(){return pdfjsLib.getDocument({data:by}).promise})}).then(async function(doc){
-   var v=nmTim(),t=v&&ehFolha(v.w,v.h)&&pg==="proposta";d.innerHTML="<p>"+(t?"O papel timbrado de folha inteira sai só na Manifestação. Para a Proposta, use só a logo.":"Exemplo com dados inventados, só para ver a logo no papel.")+"</p>";
+   d.innerHTML="<p>Exemplo com dados inventados, só para ver a logo no papel.</p>";
    for(var i=1;i<=Math.min(2,doc.numPages);i++){var p=await doc.getPage(i),vp=p.getViewport({scale:2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;d.appendChild(c);await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}d.className="pronto"}).catch(function(e){console.warn("exemplo:",e&&e.stack||e);d.textContent="Não consegui montar o exemplo agora. Feche e tente de novo."})},
  liga:function(pg,cb){if(NMEX)return NMLogo.roda(pg);var f=function(){NMLogo.mostra(pg);if(cb)cb()};f();NMLogo.busca().then(f)}};
 </script><style>.nm-ex body>*:not(#nmex){display:none!important}.nm-ex,.nm-ex body{background:#3a4048!important;margin:0!important;padding:0!important}.nm-ex body::before,.nm-ex body::after{display:none!important}#nmex{padding:16px;color:#fff;font:15px/1.5 Inter,system-ui,sans-serif;text-align:center}#nmex p{margin:0 0 12px}#nmex canvas{display:block;width:100%;max-width:720px;height:auto;margin:0 auto 16px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4)}
@@ -6283,7 +6289,7 @@ def _cartao_logo(u, volta=""):
     img = f'<img src="/api/timbrado?v={hashlib.md5(logo).hexdigest()[:8]}" alt="Logo dos documentos">' if logo else "<span>Sua logo aparece aqui</span>"
     voltar = f'<a class="bt2 lg-volta{"" if logo else " sec"}" href="/{volta}">← Voltar para a {nomes[volta]}</a>' if volta in nomes else ""
     return f"""<div class="box lg" id="logo"><h2>Logo dos documentos</h2>
-<p class="sub">Coloque <b>uma vez só</b>. Ela sai sozinha na <b>Proposta</b> e na <b>Manifestação</b>.</p>
+<p class="sub">Coloque <b>uma vez só</b>. Ela sai sozinha na <b>Proposta</b> e na <b>Manifestação</b>. Tem papel timbrado? Pode colocar a imagem da <b>folha inteira</b>.</p>
 <div class="lg-img">{img}</div>
 <p class="lg-ok" id="lg-ok" role="status" hidden>✔ Pronto! A logo já está nos documentos.</p>
 <input type="file" id="lg-arq" accept="image/*"><label class="bt2 lg-bt{' sec' if logo else ''}" id="lg-bt" for="lg-arq">{'Trocar a logo' if logo else 'Colocar a logo da empresa'}</label>
