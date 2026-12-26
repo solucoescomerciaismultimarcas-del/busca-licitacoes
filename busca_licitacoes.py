@@ -6357,7 +6357,7 @@ def pagina_usuarios(c, aviso="", erro="", link="", quem="", dados=None):
     corpo = CSS_USU + f"""<h2>Usuários da conta</h2><p class="sub">Você e mais 2 pessoas usam a <b>mesma conta</b> e os <b>mesmos {'créditos' if por is not None else 'alertas e documentos'}</b>. Cada uma entra com a própria senha, sem saber a sua.</p>
 {f'<div class="ok">{e(aviso)}</div>' if aviso else ''}{f'<div class="erro">{e(erro)}</div>' if erro else ''}
 {f'<div class="us-lk"><b>Link de {e(quem)}</b><br>Se preferir, copie e mande pelo WhatsApp. Vale por 7 dias.<input id="us-l" readonly value="{e(link)}" aria-label="Link de acesso"><button type="button" id="us-c">Copiar o link</button></div>' if link else ''}
-<div class="us"><b>{e(c.get("nome") or "Titular")}</b><small>{'' if c.get('dona') else e(c.get("email"))}{cred(c["email"])}</small><span class="us-st on">Titular · paga e administra</span></div>
+<div class="us"><b>{e(c.get("nome") or "Titular")}</b><small>{cred(c["email"])[3:] if c.get('dona') else e(c.get("email")) + cred(c["email"])}</small><span class="us-st on">Titular · paga e administra</span></div>
 {''.join(cartao(x) for x in lista)}
 {novo}
 <p class="sub" style="margin-top:16px">Só o titular vê pagamento, muda o plano, compra créditos e coloca ou remove pessoas.</p>
@@ -6714,6 +6714,7 @@ def pagina_minha_conta_usuario(c, volta=""):
 <p class="sub">Fale com {e(c.get('titular') or 'o titular da conta')}. Assim que a conta voltar, seu acesso volta junto.</p><p class="pe"><a href="/sair">Sair</a></p>""")
     linhas = [("Nome", c.get("nome") or "—"), ("Seu e-mail", c["login"]), ("Titular da conta", c.get("titular") or "—"), ("Empresa", c.get("empresa") or "—"), ("Plano", _plano_txt(c).split(" ")[0])]
     return _pagina_simples("Minha conta", f"""<h2>Minha conta</h2><p class="sub">Você usa a conta de {e(c.get('titular') or 'outra pessoa')}, com a sua própria senha.</p>
+{_bloco_foto({"email": c["login"], "nome": c.get("nome")}).replace("Foto ou logo da empresa", "Sua foto")}
 {''.join(f'<div class="lin"><span>{a}</span><b>{e(str(b))}</b></div>' for a, b in linhas)}
 <a class="bt2" href="/">Voltar para o NaMiraPregão</a><a class="bt2 sec" href="/trocar-usuario">Trocar de usuário</a><p class="pe"><a href="/esqueci">Mudar a minha senha</a> · <a href="/sair">Sair</a></p>""", lado=_cartao_logo(c, volta) if pode_ferramentas_black(c) else "")
 
@@ -8688,7 +8689,8 @@ class Handler(BaseHTTPRequestHandler):
         if caminho == "/api/foto":
             if _barrar_sem_senha(self, caminho):
                 return
-            email = (_conta(self) or {}).get("email")
+            c = _conta(self) or {}
+            email = c.get("login") or c.get("email")  # a foto é de cada pessoa, não da conta
             try:
                 tam = min(int(self.headers.get("Content-Length") or 0), 250000)
                 d = json.loads(self.rfile.read(tam).decode("utf-8") or "{}")
@@ -8885,7 +8887,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(f)
             return
         if u.path == "/foto":  # foto ou logo de quem está logado
-            f = foto_de((_conta(self) or {}).get("email")) if _sb_ligado() else None
+            c = _conta(self) or {}
+            f = foto_de(c.get("login") or c.get("email")) if _sb_ligado() else None
             if not f:
                 return self._send(404, "sem foto", "text/plain; charset=utf-8")
             self.send_response(200)
@@ -9091,7 +9094,7 @@ class Handler(BaseHTTPRequestHandler):
                 c = _conta(self) or {}
                 nome = (c.get("nome") or "").strip() or "Minha conta"
                 ini = "".join(w[0] for w in nome.split()[:2]).upper()
-                av = _avatar(c.get("email"), ini)
+                av = _avatar(c.get("login") or c.get("email"), ini)  # cada usuário da conta tem a sua foto
                 pagina = pagina.replace("<!--CONTA-->", f'<div class="conta" title="Minha conta">{_selo_plano(c, _ver_como(self) if c.get("dona") else "")}<a class="quem" href="/minha-conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a href="/atendimento" title="MiraChat">MiraChat</a><a href="/admin" title="Administração">Admin</a>' if c.get("dona") and _sb_ligado() else '')
                                         + '<a href="/sair" title="Sair do NaMiraPregão">Sair</a></div>', 1)
