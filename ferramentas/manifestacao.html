@@ -464,10 +464,11 @@ async function buildMPdf(m,tim){
   var pd=pedidos(l.irr);var ph=50+pd.reduce(function(a,x){return a+alt(x,11)+4},0);ens(ph+(i===m.lics.length-1?165:0));head("PEDIDO");para("Diante do exposto, requer-se:",{al:"l",af:4});pd.forEach(function(x){para(x,{ind:18,af:4})})});
  ens(150);para(m.data,{al:"c",bf:20,af:38});para("________________________________________",{al:"c",af:2});para(m.sigN||"Nome",{b:1,al:"c",af:0});para("Representante legal",{al:"c",af:0});if(m.me)para(m.me,{al:"c",af:0});if(m.mc)para("CNPJ: "+m.mc,{al:"c",af:0});
  // rodapé do timbrado: dados da empresa, os mesmos da Proposta (nm_empresa). No papel timbrado inteiro, o rodapé já vem nele
- var ee=full?{}:empLer(),r1=[m.me?"Razão Social: "+m.me:"",m.mc?"CNPJ: "+m.mc:"",ee.fan].filter(Boolean).join("  |  "),r2=[ee.end?"Endereço: "+ee.end:"",ee.tel?"Tel.: "+ee.tel:"",ee.em?"E-mail: "+ee.em:""].filter(Boolean).join("  |  "),gold=rgb(.788,.592,.188);
+ var ee=full?{}:empLer(),r1=[m.me?"Razão Social: "+m.me:"",m.mc?"CNPJ: "+m.mc:"",ee.fan].filter(Boolean).join("  |  "),rc=[ee.tel?"Tel.: "+ee.tel:"",ee.em?"E-mail: "+ee.em:""].filter(Boolean).join("  |  "),rd=ee.end?"Endereço: "+ee.end:"",gold=rgb(.788,.592,.188),ro=[];
+ if(r1)ro.push([r1,B]);if(rd&&rc&&wd(H,7.6,rd+"  |  "+rc)>CW)ro.push([rd,H],[rc,H]);else if(rd||rc)ro.push([[rd,rc].filter(Boolean).join("  |  "),H]); // endereço comprido: telefone e e-mail vão para a linha de baixo
  function ctr(t,yb,f,sz,c){while(wd(f,sz,t)>CW&&sz>5)sz-=.2;tx(t,ML+(CW-wd(f,sz,t))/2,yb,f,sz,c)}
  var n=pages.length;pages.forEach(function(p,i){pg=p;var s="Página "+(i+1)+" de "+n;
-  if(!full&&(r1||r2)){pg.drawLine({start:{x:ML,y:60},end:{x:ML+CW,y:60},thickness:.8,color:gold});if(r1)ctr(r1,r2?49:44,B,7.6,navy);if(r2)ctr(r2,r1?39:44,H,7.6,navy);var rr=wrapW(H,7.5,m.ref,CW-80)[0].join(" ");ctr((rr?rr+"  ·  ":"")+s,26,H,7.5,gry);return}
+  if(ro.length&&!full){pg.drawLine({start:{x:ML,y:60},end:{x:ML+CW,y:60},thickness:.8,color:gold});ro.forEach(function(r,k){ctr(r[0],50-k*9.5,r[1],7.6,navy)});var rr=wrapW(H,7.5,m.ref,CW-80)[0].join(" ");ctr((rr?rr+"  ·  ":"")+s,50-ro.length*9.5-1.5,H,7.5,gry);return}
   var fy=full?66:36,rf=wrapW(H,8.5,m.ref,CW-80)[0].join(" ");if(!full)pg.drawLine({start:{x:ML,y:fy+13},end:{x:ML+CW,y:fy+13},thickness:.5,color:bd});if(rf)tx(rf,ML,fy,H,8.5,gry);tx(s,W-71-wd(H,8.5,s),fy,H,8.5,gry)});
  doc.setTitle("Manifestação");doc.setAuthor(m.me||"");
  return await doc.save()}
