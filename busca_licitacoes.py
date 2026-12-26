@@ -6818,10 +6818,10 @@ def pagina_gold():
 
 
 def pagina_black(c):
-    itens = "".join(f"<li>{x}</li>" for x in ("Leitor de Edital: a IA lê o edital e resume o que importa",
-                                              "Pergunte ao edital: tire dúvidas sobre o edital",
-                                              "Calculadora de Lances", "Gerador de Proposta", "Buscador de Fornecedor",
-                                              "Manifestação de desclassificação e inabilitação", "100 créditos de IA por mês para usar como quiser"))
+    itens = "".join(f"<li>{x}</li>" for x in ("Manifestação de desclassificação e inabilitação: compara os documentos do concorrente com o edital",
+                                              "Calculadora de Lances", "Buscador de Fornecedor",
+                                              "Leitor de Edital: a IA lê o edital e resume o que importa",
+                                              "Pergunte ao edital: tire dúvidas sobre o edital", "Gerador de Proposta", "100 créditos de IA por mês para usar como quiser"))
     atual = "Silver" if _nivel(c) == "standard" else "Premium"
     if _vaga_black():
         preco = f'<p class="sub">Black: <s>{_brl(PRECO_BLACK)}</s> <b>{_brl(PRECO_BLACK_FUNDADOR)}/mês</b> enquanto você continuar assinando (preço de fundador para os {VAGAS_BLACK_FUNDADOR} primeiros) ou {_brl(PRECO_BLACK_ANUAL_FUNDADOR)}/ano.</p>'
@@ -7359,7 +7359,7 @@ def pagina_assinar(u, erro=""):
 <p class="grp-pl"><b>Premium</b> · tudo o que não usa IA: busca, alertas, Mensagens do pregoeiro e MiraRobô (só no Compras.gov.br), MiraScore, Gastos do governo, Meus Documentos e MiraChat</p>
 {_op_plano("mensal", "Premium mensal", atual in ('mensal', ''))}
 {_op_plano("anual", "Premium anual", atual == 'anual')}
-<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Leitor de Edital, Pergunte ao edital, Calculadora de Lances, Gerador de Proposta, Buscador de Fornecedor e Manifestação de desclassificação e inabilitação, com 100 créditos de IA por mês</p>
+<p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Manifestação de desclassificação e inabilitação, Calculadora de Lances, Buscador de Fornecedor, Leitor de Edital, Pergunte ao edital e Gerador de Proposta, com 100 créditos de IA por mês</p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
 <p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Oportunidades e MiraChat</p>
@@ -7810,7 +7810,7 @@ def pagina_termos():
         ("4. Conta e acesso", ["Para usar o NaMiraPregão você cria uma conta com e-mail e senha (ou com o Google). Mantenha sua senha em segredo: o acesso é pessoal e não pode ser compartilhado com outras pessoas ou empresas.",
                                "Você é responsável pelas informações que cadastrar e pelo que for feito com a sua conta."]),
         ("5. Teste grátis, planos e pagamento", [f"Toda conta nova tem <b>{DIAS_TESTE} dias de teste grátis</b> do plano Premium, sem precisar de cartão. O Painel do Licitante (plano Black) não faz parte do teste grátis. Depois do teste, para continuar usando, é preciso assinar um plano.",
-                                                 "Os preços ficam na página Assinar. A assinatura <b>renova automaticamente</b> a cada mês (plano mensal) ou ano (plano anual), até você cancelar. Preço de fundador: no <b>Premium</b>, o valor promocional vale nos primeiros 12 meses; depois, a assinatura passa para o preço normal do plano, com aviso por e-mail antes. No <b>Black</b>, o preço de fundador vale para os primeiros assinantes, conforme as vagas, <b>enquanto a assinatura continuar ativa</b>; se a assinatura for cancelada ou encerrada, uma nova assinatura terá o preço normal.",
+                                                 "Os preços ficam na página Assinar. A assinatura <b>renova automaticamente</b> a cada mês (plano mensal) ou ano (plano anual), até você cancelar. Preço de fundador: nos planos <b>Silver</b>, <b>Premium</b> e <b>Black</b>, ele vale para os primeiros assinantes, conforme as vagas, <b>enquanto a assinatura continuar ativa</b>; se a assinatura for cancelada ou encerrada, uma nova assinatura terá o preço normal.",
                                                  "As cobranças são feitas pelo Asaas, que aceita Pix, boleto e cartão. O NaMiraPregão não recebe nem guarda dados do seu cartão. É emitido <b>recibo de pagamento</b>.",
                                                  "Se o pagamento atrasar, o acesso continua por até 3 dias. Depois disso, fica bloqueado até o pagamento ser feito. Seus alertas e dados ficam guardados."]),
         ("6. Cancelamento e reembolso", ["Você pode cancelar quando quiser, em <b>Minha conta</b>. Após cancelar, o acesso continua até o fim do período já pago e não haverá novas cobranças.",
