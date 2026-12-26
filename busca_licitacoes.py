@@ -2404,7 +2404,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
   .abas:hover #aba-op b,.abas:hover #aba-msg b{position:static;margin-left:auto}
   #salva-slot{display:none!important}
   .lat-pe{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
-  .top .conta{gap:0}.top .conta b,.top .conta>a:not(.quem){display:none}  /* no computador: só a bolinha (o resto fica no menu lateral) */
+  .top .conta{gap:0}.top .conta>a:not(.quem){display:none}.top .conta .quem b{font-size:14px;max-width:170px;overflow:hidden;text-overflow:ellipsis}@media (max-width:1180px){.top .conta .quem b{display:none}}  /* no computador: a bolinha e o nome de quem está usando (o resto fica no menu lateral) */
   .top .conta .av{width:40px;height:40px;font-size:13px;box-shadow:0 0 0 1px var(--line2)}.top .conta .quem:hover .av{box-shadow:0 0 0 2px var(--accent)}
   .lat-conta{display:flex;flex-direction:column;align-items:stretch;gap:4px}
   .lat-conta .quem{display:flex;align-items:center;gap:12px;padding:6px 6px 2px 7px;white-space:nowrap;text-decoration:none;border-radius:12px}.lat-conta .quem:hover{background:var(--surf2)}
