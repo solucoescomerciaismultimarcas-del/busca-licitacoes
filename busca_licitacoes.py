@@ -3264,7 +3264,7 @@ document.addEventListener("click", (e) => {
   if (!m || document.documentElement.classList.contains("std") || e.button || e.ctrlKey || e.metaKey || e.shiftKey || !window.HTMLDialogElement || innerWidth < 760) return;
   e.preventDefault();
   const d = document.createElement("dialog"); d.className = "score-jan"; d.setAttribute("aria-label", "MiraScore do órgão");
-  d.innerHTML = `<div class="score-cab"><b><svg viewBox="8 4 154 92" width="44" height="26" fill="none" aria-hidden="true"><path d="M23.0 80.0A62 62 0 0 1 47.7 30.5" stroke="#E5484D" stroke-width="24"/><path d="M51.2 28.0A62 62 0 0 1 118.8 28.0" stroke="#F5B82E" stroke-width="24"/><path d="M122.3 30.5A62 62 0 0 1 147.0 80.0" stroke="#2EBD6B" stroke-width="24"/><path d="M85 80l41-37" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="80" r="12.5" fill="currentColor"/></svg><span>Mira<em>Score</em></span></b><a href="${esc(a.href)}" target="_blank" rel="noopener">Abrir em outra aba ↗</a><button type="button" aria-label="Fechar">✕</button></div><iframe src="${esc(a.href)}" title="Nota do órgão no MiraScore"></iframe>`;
+  d.innerHTML = `<div class="score-cab"><b><svg viewBox="8 4 154 92" width="44" height="26" fill="none" aria-hidden="true"><path d="M23.0 80.0A62 62 0 0 1 47.7 30.5" stroke="#E5484D" stroke-width="24"/><path d="M51.2 28.0A62 62 0 0 1 118.8 28.0" stroke="#F5B82E" stroke-width="24"/><path d="M122.3 30.5A62 62 0 0 1 147.0 80.0" stroke="#2EBD6B" stroke-width="24"/><path d="M85 80l41-37" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="80" r="12.5" fill="currentColor"/></svg><span>Mira<em>Score</em></span></b><a href="${esc(a.href)}" target="_blank" rel="noopener">Abrir em outra aba ↗</a><button type="button" aria-label="Fechar">✕</button></div><iframe name="nm-janela" src="/mirascore/quadro?cnpj=${m[1]}" title="Nota do órgão no MiraScore"></iframe>`;
   document.body.append(d);
   d.querySelector("button").onclick = () => d.close();
   d.querySelector("a").onclick = () => setTimeout(() => d.close(), 0);
@@ -4972,6 +4972,30 @@ function paginaFerramenta(k) {
   q.addEventListener("load", () => { ajusta(); try { new ResizeObserver(ajusta).observe(q.contentDocument.body); } catch (e) {} setInterval(ajusta, 1500); });
 }
 
+// MiraScore com o menu da esquerda, como as outras ferramentas (o conteúdo vem de /mirascore/quadro)
+function paginaMiraScore() {
+  document.querySelector("#f").hidden = true;
+  document.querySelector(".grade").hidden = true;
+  const alvo = document.createElement("main");
+  alvo.className = "pg"; alvo.id = "pg";
+  document.querySelector(".grade").after(alvo);
+  document.title = "MiraScore · NaMiraPregão";
+  const aba = $("#aba-score"); aba.setAttribute("aria-current", "page");
+  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+    <div><h2 class="g-tit"><span class="g-ico">${aba.querySelector("svg").outerHTML}</span>MiraScore</h2>
+    <p class="g-nota" style="margin:6px 0 0">Veja se um órgão do governo costuma pagar os fornecedores em dia, antes de disputar.</p></div>
+    <iframe id="ms-quadro" src="/mirascore/quadro${esc(location.search)}" title="MiraScore" style="display:block;width:100%;border:0;min-height:60vh;background:transparent"></iframe>`;
+  const q = document.getElementById("ms-quadro");
+  const ajusta = () => {
+    try {
+      const w = q.contentWindow.document.querySelector(".wrap"); if (w) q.style.height = Math.ceil(w.getBoundingClientRect().height) + 4 + "px";
+      const s = q.contentWindow.location.search; if (w && s !== location.search) history.replaceState(null, "", "/mirascore" + s);  // o endereço acompanha o mapa e o órgão consultado
+    } catch (e) {}
+  };
+  q.addEventListener("load", () => { ajusta(); try { new ResizeObserver(ajusta).observe(q.contentDocument.querySelector(".wrap")); } catch (e) {} });
+  setInterval(ajusta, 700);
+}
+
 async function paginaTutorial() {
   document.querySelector("#f").hidden = true;
   document.querySelector(".grade").hidden = true;
@@ -5390,6 +5414,8 @@ async function paginaFornecedores() {
 
 if (location.pathname === "/licitacao" && qs.get("id")) {
   paginaLicitacao(qs.get("id"));
+} else if (location.pathname === "/mirascore") {
+  paginaMiraScore();
 } else if (location.pathname === "/gastos") {
   paginaGastos();
 } else if (location.pathname === "/alertas") {
@@ -8922,7 +8948,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif ver or not pode_ferramentas_black(c):
                     q["plano"] = "premium"
             return _redirecionar(self, SCORE_URL + "/" + ("?" + urllib.parse.urlencode(q) if q else ""))
-        if u.path == "/mirascore":  # MiraScore dentro do site: cada plano com as suas cores (Premium grafite e rosé, Black preto)
+        if u.path == "/mirascore/quadro":  # o conteúdo do MiraScore, mostrado dentro da página com o menu (/mirascore) e na janelinha do botão Score
+            # MiraScore dentro do site: cada plano com as suas cores (Premium grafite e rosé, Black preto)
             c = _conta(self) or {}
             ver = _ver_como(self) if c.get("dona") else ""
             plano = "silver" if (ver == "std" or (not c.get("dona") and _nivel(c) == "standard")) else "premium" if (ver or not pode_ferramentas_black(c)) else ""
@@ -9101,7 +9128,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
-        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens", "/atendimento", "/robo", "/meu-dia", "/participacoes", "/documentos", "/fornecedores", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel", "/carteira", "/certificado"):
+        if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/mirascore", "/alertas", "/mensagens", "/atendimento", "/robo", "/meu-dia", "/participacoes", "/documentos", "/fornecedores", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel", "/carteira", "/certificado"):
             pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
             if _senha_site():
                 from html import escape
@@ -9193,12 +9220,12 @@ def _pagina_mirascore(plano):
         p = _mirascore().PAGINA
         p = p.replace("fetch(`/api/consulta?", "fetch(`/mirascore/api/consulta?").replace("fetch(`/api/pncp?", "fetch(`/mirascore/api/pncp?")
         p = p.replace('href="https://namirapregao.com.br"', 'href="/"')
-        p = p.replace('<div class="wrap">', '<div class="wrap">\n  <nav class="voltas"><a href="/" id="volta">← Voltar</a><a id="volta-mapa" hidden></a></nav>', 1)
+        p = p.replace('<div class="wrap">', '<div class="wrap">\n  <nav class="voltas"><a id="volta-mapa" hidden></a></nav>', 1)
         mapa = re.search(r"^const BR_MAPA = (\{.*\});", PAGINA, re.M)  # o mesmo desenho do mapa dos Gastos
         if mapa:
             p = p.replace("const BR_MAPA = null;/*MAPA*/", "const BR_MAPA = " + mapa.group(1) + ";", 1)
         # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
-        p = p.replace("</head>", '<style>.emb .top,.emb .busca,.emb .voltas a:first-child{display:none!important}.emb .voltas:not(:has(#volta-mapa:not([hidden]))),.emb.no-mapa .voltas{display:none}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
+        p = p.replace("</head>", '<style>.emb .top,.jan .busca,.emb .familia{display:none!important}.voltas:not(:has(#volta-mapa:not([hidden]))),.no-mapa .voltas{display:none}html.pag,html.pag body{background:transparent!important}html.pag .wrap,html.pag.no-mapa .wrap{max-width:none;padding:0 0 6px}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb",window.name==="nm-janela"?"jan":"pag");addEventListener("storage",e=>{if(e.key!=="siga_tema")return;if(e.newValue==="claro")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")});try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 

@@ -1977,15 +1977,7 @@ function render(d, abaInicial) {
 // ===== Mapa do Brasil: nota CAPAG das prefeituras (Tesouro Nacional)
 const BR_MAPA = null;/*MAPA*/
 if (BR_MAPA) (() => {
-  // Voltar: vai para a tela anterior; se esta aba foi aberta só para o MiraScore, fecha a aba (não abre outra página principal)
-  if ($("#volta")) $("#volta").addEventListener("click", e => {
-    e.preventDefault();
-    let saiu = false; const s = () => { saiu = true; };
-    addEventListener("popstate", s, {once: true}); addEventListener("pagehide", s, {once: true});
-    history.back();
-    setTimeout(() => { if (saiu) return; window.close(); setTimeout(() => { if (!window.closed) location.replace("/"); }, 300); }, 500);
-  });
-  const JAN = window !== window.top, ALVO = JAN ? ' target="_top"' : "", INICIO = location.search;  // JAN: janelinha do botão Score
+  const JAN = window.name === "nm-janela", ALVO = window !== window.top ? ' target="_top"' : "", INICIO = location.search;  // JAN: janelinha do botão Score
   if (JAN) document.querySelector('#modos [data-modo="orgao"]').textContent = "Nota deste órgão";
   const ir = u => { try { JAN || (/mapa=/.test(location.search) && /mapa=/.test(u)) ? history.replaceState(null, "", u) : history.pushState(null, "", u); } catch (e) {} };
   const alvo = $("#mapa"), H = document.documentElement, num = v => v.toLocaleString("pt-BR");
@@ -2065,7 +2057,7 @@ if (BR_MAPA) (() => {
     escolher(u);
   }
   const de = (new URLSearchParams(location.search).get("de") || "").toUpperCase();
-  if (JAN && BR_MAPA.p[de] && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?mapa=" + de; $("#volta-mapa").textContent = "← Voltar ao mapa: " + BR_MAPA.n[de]; }
+  if (BR_MAPA.p[de] && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?mapa=" + de; $("#volta-mapa").textContent = "← Voltar ao mapa: " + BR_MAPA.n[de]; }
   function fecharMapa() { H.classList.remove("no-mapa"); alvo.hidden = true; botoes("orgao"); }
   function botoes(m) { document.querySelectorAll("#modos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === m)); }
   function doEndereco() { const m = (new URLSearchParams(location.search).get("mapa") || "").toUpperCase(); if (m) abrirMapa(BR_MAPA.p[m] ? m : ""); else fecharMapa(); }
