@@ -1997,6 +1997,7 @@ aside summary::-webkit-details-marker{display:none}
 .score-jan{width:min(1000px,94vw);height:min(88vh,860px);max-width:none;max-height:none;margin:auto;padding:0;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--surf);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .score-jan[open]{display:flex;flex-direction:column}.score-jan::backdrop{background:rgba(0,0,0,.62)}
 .score-cab{display:flex;align-items:center;gap:14px;padding:11px 12px 11px 18px;border-bottom:1px solid var(--line2);font:600 14px var(--font)}.score-cab b{flex:1;display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:-.01em}.score-cab em{font-style:normal;color:#EFB32A}:root[data-theme="light"] .score-cab em{color:#C98A08}.score-cab a{color:var(--gold);text-decoration:none}.score-cab a:hover{text-decoration:underline}
+.pg h2.ms-logo{display:flex;align-items:center;gap:14px;margin:4px 0 2px;font-size:clamp(28px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.1;text-transform:none}.ms-logo em{font-style:normal;color:#EFB32A}:root[data-theme="light"] .ms-logo em{color:#C98A08}
 .score-cab button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:inherit;font-size:16px;cursor:pointer}.score-jan iframe{flex:1;width:100%;border:0}
 .acoes a.pag{display:inline-flex;align-items:center;gap:6px}.ic-score{width:17px;height:17px;flex:none}
 .conta .quem{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border:0;padding:0}.conta .quem:hover b{color:var(--accent)}
@@ -4982,7 +4983,7 @@ function paginaMiraScore() {
   document.title = "MiraScore · NaMiraPregão";
   const aba = $("#aba-score"); aba.setAttribute("aria-current", "page");
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 class="g-tit"><span class="g-ico">${aba.querySelector("svg").outerHTML}</span>MiraScore</h2>
+    <div><h2 class="ms-logo"><svg viewBox="8 4 154 92" width="74" height="44" fill="none" aria-hidden="true"><path d="M23.0 80.0A62 62 0 0 1 47.7 30.5" stroke="#E5484D" stroke-width="24"/><path d="M51.2 28.0A62 62 0 0 1 118.8 28.0" stroke="#F5B82E" stroke-width="24"/><path d="M122.3 30.5A62 62 0 0 1 147.0 80.0" stroke="#2EBD6B" stroke-width="24"/><path d="M85 80l41-37" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="85" cy="80" r="12.5" fill="currentColor"/></svg><span>Mira<em>Score</em></span></h2>
     <p class="g-nota" style="margin:6px 0 0">Veja se um órgão do governo costuma pagar os fornecedores em dia, antes de disputar.</p></div>
     <iframe id="ms-quadro" src="/mirascore/quadro${esc(location.search)}" title="MiraScore" style="display:block;width:100%;border:0;min-height:60vh;background:transparent"></iframe>`;
   const q = document.getElementById("ms-quadro");
