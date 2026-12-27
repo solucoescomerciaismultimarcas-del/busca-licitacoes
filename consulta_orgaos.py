@@ -1761,7 +1761,6 @@ html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
 .cid .ac{display:flex;gap:8px}.cid .ac a{padding:9px 13px;font-size:14px;white-space:nowrap;text-decoration:none;text-align:center}
 #feds[hidden]{display:none}.fd-f{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}.fd-f label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
 .comece{display:grid;gap:3px;border:1px solid var(--accent);border-radius:12px;padding:13px 16px;font-size:15.5px}.comece b{color:var(--accent);font-size:17px}
-.outros{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--accent)}
 .ord{display:flex;gap:8px;flex-wrap:wrap}.ord button{font-size:14px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 .ord button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 #mapa input,#feds input{width:100%}#mapa input,#feds input{font-size:16px;font-weight:500;padding:11px 14px}
@@ -2056,10 +2055,6 @@ function render(d, abaInicial) {
     ["Endereço", o.endereco], ["Município", [o.municipio, o.uf].filter(Boolean).join(" / ")], ["Telefone", o.telefone], ["E-mail", o.email]];
   html += `<div class="painel" data-p="cadastro" hidden><div class="meta">${campos.filter(([,v]) => v).map(([k,v]) => `<div><span>${k}</span>${esc(v)}</div>`).join("")}</div>
     <p class="hint" style="margin:0">Fonte: Receita Federal, via ${esc(o.fonte || "BrasilAPI")}.</p></div>`;
-
-  // na janelinha do botão Score: o caminho para comparar com os outros
-  const uo = o.uf, outros = window.name !== "nm-janela" || !BR_MAPA ? null : d.esfera === "federal" ? ["federais=BR", "Ver outros órgãos federais"] : d.esfera === "municipal" && BR_MAPA.p[uo] ? ["mapa=" + uo, "Ver outras prefeituras: " + BR_MAPA.n[uo]] : null;
-  if (outros) html += `<div><a class="outros" target="_top" href="/mirascore?${outros[0]}">${esc(outros[1])} →</a></div>`;
 
   html += `</section><footer>Consultado em ${esc(d.consultado_em)}.</footer>`;
   $("#out").innerHTML = html;
