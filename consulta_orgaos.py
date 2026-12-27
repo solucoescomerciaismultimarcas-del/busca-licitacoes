@@ -1976,7 +1976,10 @@ function render(d, abaInicial) {
 
 // ===== Mapa do Brasil: nota CAPAG das prefeituras (Tesouro Nacional)
 const BR_MAPA = null;/*MAPA*/
-if (BR_MAPA && window === window.top) (() => {
+if (BR_MAPA) (() => {
+  const JAN = window !== window.top, ALVO = JAN ? ' target="_top"' : "", INICIO = location.search;  // JAN: janelinha do botão Score
+  if (JAN) document.querySelector('#modos [data-modo="orgao"]').textContent = "Nota deste órgão";
+  const ir = u => { try { JAN ? history.replaceState(null, "", u) : history.pushState(null, "", u); } catch (e) {} };
   const alvo = $("#mapa"), H = document.documentElement, num = v => v.toLocaleString("pt-BR");
   const limpo = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const ORD = ["A+", "A", "B+", "B", "C+", "C", "D+", "D", ""], tom = n => ({A: "bom", B: "bom", C: "atencao", D: "ruim"}[n[0]] || "neutro");
@@ -1999,7 +2002,7 @@ if (BR_MAPA && window === window.top) (() => {
     const d = CID[uf], nome = BR_MAPA.n[uf];
     if (!d) { c.innerHTML = `<div><h3>${esc(nome)}</h3></div><div class="carregando"><div class="spin"></div>Buscando as cidades…</div>`; return; }
     if (uf === "DF") {
-      c.innerHTML = `<div><h3>Distrito Federal</h3><p class="sub">O DF não tem prefeituras: a nota é do governo.</p></div><div class="cid"><div class="let t-${tom(d.governo)}">${esc(d.governo || "—")}</div><div><b>Governo do Distrito Federal</b><small>Nota do Tesouro Nacional</small></div><div class="ac"><a class="btn-o" href="?cnpj=00394601000126&de=DF">MiraScore</a><a class="btn" href="/?uf=DF">Ver licitações</a></div></div>`;
+      c.innerHTML = `<div><h3>Distrito Federal</h3><p class="sub">O DF não tem prefeituras: a nota é do governo.</p></div><div class="cid"><div class="let t-${tom(d.governo)}">${esc(d.governo || "—")}</div><div><b>Governo do Distrito Federal</b><small>Nota do Tesouro Nacional</small></div><div class="ac"><a class="btn-o" href="?cnpj=00394601000126&de=DF">MiraScore</a><a class="btn"${ALVO} href="/?uf=DF">Ver licitações</a></div></div>`;
       return;
     }
     const s = conta(uf);
@@ -2015,14 +2018,14 @@ if (BR_MAPA && window === window.top) (() => {
   function lista() {
     const q = limpo(busca).trim(), L = CID[uf].cidades.filter(c => !q || limpo(c[0]).includes(q));
     L.sort((a, b) => (ordem === "nota" ? ORD.indexOf(a[1]) - ORD.indexOf(b[1]) : 0) || b[2] - a[2]);
-    $("#mp-l").innerHTML = (L.length ? "" : `<p class="sub">Nenhuma cidade com esse nome em ${esc(BR_MAPA.n[uf])}.</p>`) + L.slice(0, mostrar).map(c => `<div class="cid"><div class="let t-${tom(c[1])}">${esc(c[1] || "—")}</div><div><b>${esc(c[0])}</b><small>${num(c[2])} habitantes${c[1] ? "" : " · sem nota"}</small></div><div class="ac">${c[3].length === 14 ? `<a class="btn-o" href="?cnpj=${c[3]}&de=${uf}">MiraScore</a>` : ""}<a class="btn" href="/?uf=${uf}&cidade=${encodeURIComponent(c[0])}">Ver licitações</a></div></div>`).join("")
+    $("#mp-l").innerHTML = (L.length ? "" : `<p class="sub">Nenhuma cidade com esse nome em ${esc(BR_MAPA.n[uf])}.</p>`) + L.slice(0, mostrar).map(c => `<div class="cid"><div class="let t-${tom(c[1])}">${esc(c[1] || "—")}</div><div><b>${esc(c[0])}</b><small>${num(c[2])} habitantes${c[1] ? "" : " · sem nota"}</small></div><div class="ac">${c[3].length === 14 ? `<a class="btn-o" href="?cnpj=${c[3]}&de=${uf}">MiraScore</a>` : ""}<a class="btn"${ALVO} href="/?uf=${uf}&cidade=${encodeURIComponent(c[0])}">Ver licitações</a></div></div>`).join("")
       + (L.length > mostrar ? `<div style="text-align:center;padding-top:14px"><button type="button" class="btn-o" id="mp-mais">Mostrar mais cidades (${num(L.length - mostrar)})</button></div>` : "");
     const m = $("#mp-mais"); if (m) m.onclick = () => { mostrar += 20; lista(); };
   }
   async function escolher(u, guardar) {
     if (u !== uf) { busca = ""; mostrar = 8; }
     uf = u;
-    if (guardar) { try { history.pushState(null, "", endereco()); } catch (e) {} }
+    if (guardar) ir(endereco());
     const g = alvo.querySelector(".mp"); g.classList.toggle("tem", !!uf);
     g.querySelectorAll("path").forEach(p => p.classList.toggle("sel", p.dataset.uf === uf));
     const s = g.querySelector("path.sel"); if (s) g.querySelector("g").append(s);  // contorno por cima dos vizinhos
@@ -2050,7 +2053,7 @@ if (BR_MAPA && window === window.top) (() => {
       alvo.querySelector(".mp").addEventListener("click", e => { const p = e.target.closest("path"); if (p) escolher(p.dataset.uf === uf ? "" : p.dataset.uf, true); });
       $("#mp-uf").addEventListener("change", e => escolher(e.target.value, true));
     }
-    if (guardar) { uf = u; try { history.pushState(null, "", endereco()); } catch (e) {} }
+    if (guardar) { uf = u; ir(endereco()); }
     escolher(u);
   }
   const de = (new URLSearchParams(location.search).get("de") || "").toUpperCase();
@@ -2061,7 +2064,7 @@ if (BR_MAPA && window === window.top) (() => {
   $("#modos").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.modo === "mapa") { if (alvo.hidden) abrirMapa(uf, true); }
-    else if (!alvo.hidden) { fecharMapa(); try { history.pushState(null, "", location.pathname); } catch (x) {} }
+    else if (!alvo.hidden) { fecharMapa(); ir(location.pathname + (JAN ? INICIO : "")); }
   });
   window.addEventListener("popstate", doEndereco);
   doEndereco();

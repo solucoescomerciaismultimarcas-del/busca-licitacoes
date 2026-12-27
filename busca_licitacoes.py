@@ -9198,7 +9198,7 @@ def _pagina_mirascore(plano):
         if mapa:
             p = p.replace("const BR_MAPA = null;/*MAPA*/", "const BR_MAPA = " + mapa.group(1) + ";", 1)
         # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
-        p = p.replace("</head>", '<style>.emb .top,.emb .busca,.emb .modos,.emb .voltas{display:none!important}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
+        p = p.replace("</head>", '<style>.emb .top,.emb .busca,.emb .voltas a:first-child{display:none!important}.emb .voltas:not(:has(#volta-mapa:not([hidden]))),.emb.no-mapa .voltas{display:none}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 
