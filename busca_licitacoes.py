@@ -3004,8 +3004,17 @@ if (PREF.v !== 2) { PREF.cats = []; PREF.v = 2; }  // o "Todas" antigo guardava 
 // veio do Mapa do Brasil (MiraScore): só as licitações municipais desta cidade, em todos os portais, sem mexer nos filtros guardados
 const nomeCid = (s) => String(s || "").normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
 let CIDADE = location.pathname === "/" && !new URLSearchParams(location.search).get("op") && new URLSearchParams(location.search).get("uf") ? (new URLSearchParams(location.search).get("cidade") || "").trim().slice(0, 60) : "";
-if (CIDADE) { PREF.portais = []; PREF.tipo = ""; PREF.cats = []; }
-function salvar() { if (CIDADE) return; try { localStorage.setItem("busca_pref", JSON.stringify(PREF)); } catch (e) {} }
+// veio da lista de órgãos federais (MiraScore): só as licitações deste órgão
+let ORGAO = location.pathname === "/" && !CIDADE && /^[a-z0-9-]{3,70}$/.test(new URLSearchParams(location.search).get("orgao") || "") ? {k: new URLSearchParams(location.search).get("orgao"), n: "", espera: true} : null;
+const doOrgao = (x) => {
+  if (ORGAO.espera || x.esfera !== "Federal") return false;
+  const un = semAcento(x.unidade).toUpperCase(), raiz = ORGAO.c && String(x.cnpj || "").startsWith(ORGAO.c);
+  if (ORGAO.reg) return ORGAO.uf.includes(x.uf) && (raiz || new RegExp(ORGAO.i).test(un));  // tribunais regionais: vários licitam com o CNPJ do tribunal superior
+  return !!raiz && (!ORGAO.i || new RegExp(ORGAO.i).test(un)) && !(ORGAO.x && new RegExp(ORGAO.x).test(un));
+};
+if (ORGAO) fetch("/mirascore/api/orgao?k=" + ORGAO.k).then((r) => r.ok ? r.json() : Promise.reject()).then((d) => { ORGAO = d; if (DADOS) desenhar(); }).catch(() => { location.replace("/"); });
+if (CIDADE || ORGAO) { PREF.portais = []; PREF.tipo = ""; PREF.cats = []; }
+function salvar() { if (CIDADE || ORGAO) return; try { localStorage.setItem("busca_pref", JSON.stringify(PREF)); } catch (e) {} }
 
 $("#uf").innerHTML = `<option value="BR">Todo o Brasil</option>` + UFS.map(([s, n]) => `<option value="${s}">${s} — ${n}</option>`).join("");
 $("#uf").value = "DF";  // abre sempre no DF; Brasil só se ela escolher
@@ -3046,6 +3055,7 @@ function filtrar() {
   return DADOS.itens.filter((x) =>
     (!x.encerramento || x.encerramento.slice(0, 10) > hoje) &&
     (!CIDADE || (x.esfera === "Municipal" && nomeCid(x.municipio) === nomeCid(CIDADE))) &&
+    (!ORGAO || doOrgao(x)) &&
     (!PREF.portais.length || PREF.portais.includes(x.portal)) &&
     (!PREF.tipo || (x.tipo || "Produto") === PREF.tipo) &&
     (DADOS.uf !== "BR" || !UFSEL.length || UFSEL.includes(x.uf)) &&
@@ -3350,10 +3360,11 @@ function desenhar() {
   $("#salva-slot").innerHTML = "";
   if (VER_SALVAS) return desenharSalvas();
   if (!DADOS) return;
-  const lista = filtrar(), nome = CIDADE ? CIDADE : DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
+  const lista = filtrar(), nome = ORGAO ? ORGAO.n : CIDADE ? CIDADE : DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
   $("#salva-slot").innerHTML = botaoSalvarTodas(lista);
-  let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} em <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="salva-cab">${botaoSalvarTodas(lista)}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
+  let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} ${ORGAO ? "de" : "em"} <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="salva-cab">${botaoSalvarTodas(lista)}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
   if (CIDADE) h = `<div class="so-cid"><span>Prefeitura e órgãos municipais de <b>${esc(CIDADE)} · ${esc(DADOS.uf)}</b>, em todos os portais</span><span><a href="/mirascore?mapa=${esc(DADOS.uf)}">Voltar ao mapa</a><a href="/">Ver todas as licitações</a></span></div>` + h;
+  if (ORGAO) h = `<div class="so-cid"><span>Só as licitações de <b>${esc(ORGAO.n || "…")}</b>${DADOS.uf === "BR" ? " · todo o Brasil" : " · " + esc((UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1])}</span><span><a href="/mirascore?federais=${esc(DADOS.uf)}">Voltar aos órgãos federais</a><a href="/">Ver todas as licitações</a></span></div>` + h;
   if (DADOS.guardada) h += `<div class="lista-de"><span class="mini-spin"></span>Lista de ${esc(DADOS.atualizado)} · atualizando com o PNCP…</div>`;
   if (DADOS.progresso) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Carregando os estados: ${DADOS.progresso.feitos} de ${DADOS.progresso.total}. As licitações vão aparecendo enquanto isso.</div>`;
   if (DADOS.completando) h += `<div class="lista-de"><span class="mini-spin"></span>O PNCP está lento. Buscando as licitações que faltam…</div>`;
@@ -3361,6 +3372,7 @@ function desenhar() {
   if (ITENS_BUSCANDO && ITENS_BUSCANDO === chaveItens()) h += `<p class="loc" style="margin:0 0 10px">🔎 Procurando "${esc($("#q").value.trim())}" também dentro dos itens das licitações…</p>`;
   if (DADOS.cortadas.length) h += `<div class="aviso">Muitas licitações em ${esc(DADOS.cortadas.join(", "))}: mostrando as 5.000 primeiras de cada uma. Use a palavra-chave para achar o que procura.</div>`;
   if (!lista.length && CIDADE) h += `<div class="vazio"><b>${DADOS.completando || DADOS.guardada ? "Procurando as licitações desta cidade…" : "Nenhuma licitação aberta nesta cidade agora"}</b>${DADOS.completando || DADOS.guardada ? "" : "Tente outro dia ou escolha uma cidade vizinha no mapa."}</div>`;
+  else if (!lista.length && ORGAO) h += `<div class="vazio"><b>${DADOS.completando || DADOS.guardada || DADOS.progresso ? "Procurando as licitações deste órgão…" : "Nenhuma licitação aberta deste órgão agora"}</b>${DADOS.completando || DADOS.guardada || DADOS.progresso ? "" : "Tente outro dia ou escolha outro órgão na lista."}</div>`;
   else if (!lista.length) h += `<div class="vazio"><b>Nenhuma licitação com esses filtros</b>Tente marcar mais portais ou modalidades, ou mudar a palavra-chave.</div>`;
   SEM_DOURADO = semDourado(lista);
   h += lista.slice(0, MOSTRAR).map((x) => cartao(x)).join("");
@@ -3508,7 +3520,7 @@ $("#f").addEventListener("submit", (e) => {
   if (DADOS.uf !== "BR" && DADOS.uf !== "MEUS" && !DADOS.guardada && DADOS.erros && DADOS.erros.length) return buscar(true);
   MOSTRAR = 40; desenhar();
 });
-$("#uf").addEventListener("change", () => { VER_SALVAS = false; if (CIDADE) { location.href = "/?uf=" + $("#uf").value; return; } buscar(); });
+$("#uf").addEventListener("change", () => { VER_SALVAS = false; if (CIDADE || ORGAO) { location.href = "/?uf=" + $("#uf").value + (ORGAO ? "&orgao=" + ORGAO.k : ""); return; } buscar(); });
 $("#tema").addEventListener("click", () => {
   const claro = document.documentElement.getAttribute("data-theme") !== "light";
   if (claro) document.documentElement.setAttribute("data-theme", "light"); else document.documentElement.removeAttribute("data-theme");
@@ -3555,7 +3567,7 @@ $("#f-ordem").addEventListener("click", (e) => {
 $("#f-ufs").addEventListener("click", (e) => {
   const bt = e.target.closest("button[data-uf]"); if (!bt) return;
   VER_SALVAS = false;
-  if (CIDADE) { location.href = "/?uf=" + bt.dataset.uf; return; }
+  if (CIDADE || ORGAO) { location.href = "/?uf=" + bt.dataset.uf + (ORGAO ? "&orgao=" + ORGAO.k : ""); return; }
   if ($("#uf").value === bt.dataset.uf && DADOS) { desenhar(); return; }
   $("#uf").value = bt.dataset.uf; buscar();
 });
@@ -8960,6 +8972,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps(_mirascore().mapa_resposta((urllib.parse.parse_qs(u.query).get("uf") or [""])[0]), ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/mirascore/api/federais":  # Órgãos federais: quem paga os fornecedores
+            return self._send(200, json.dumps(_mirascore().federais_resposta(), ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/mirascore/api/orgao":  # como reconhecer as licitações de um órgão federal na busca
+            f = _mirascore().filtro_federal((urllib.parse.parse_qs(u.query).get("k") or [""])[0])
+            return self._send(200 if f else 404, json.dumps(f or {"erro": "Órgão não encontrado."}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path in ("/mirascore/api/consulta", "/mirascore/api/pncp"):
             MS = _mirascore()
             q = urllib.parse.parse_qs(u.query)
@@ -9226,7 +9243,7 @@ def _pagina_mirascore(plano):
         if mapa:
             p = p.replace("const BR_MAPA = null;/*MAPA*/", "const BR_MAPA = " + mapa.group(1) + ";", 1)
         # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
-        p = p.replace("</head>", '<style>.emb .top,.jan .busca,.jan .modos,.emb .familia{display:none!important}.voltas:not(:has(#volta-mapa:not([hidden]))),.no-mapa .voltas{display:none}html.pag,html.pag body{background:transparent!important}html.pag .wrap,html.pag.no-mapa .wrap{max-width:none;padding:0 0 6px}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb",window.name==="nm-janela"?"jan":"pag");addEventListener("storage",e=>{if(e.key!=="siga_tema")return;if(e.newValue==="claro")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")});try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
+        p = p.replace("</head>", '<style>.emb .top,.jan .busca,.jan .modos,.emb .familia{display:none!important}.voltas:not(:has(#volta-mapa:not([hidden]))),:is(.no-mapa,.no-feds) .voltas{display:none}html.pag,html.pag body{background:transparent!important}html.pag .wrap,html.pag.no-mapa .wrap{max-width:none;padding:0 0 6px}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb",window.name==="nm-janela"?"jan":"pag");addEventListener("storage",e=>{if(e.key!=="siga_tema")return;if(e.newValue==="claro")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")});try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 

@@ -843,6 +843,81 @@ def mapa_resposta(uf=""):
     return {"quando": d["quando"], "estados": d["estados"], "resumo": res}
 
 
+# ----------------------------------------------------------------- órgãos federais
+# federais.json: contas com fornecedores (compras, serviços e obras, sem salários nem benefícios) que passaram de um ano
+# para o outro, por órgão. Fonte: Tesouro Transparente, base do Relatório de Avaliação dos Restos a Pagar (sai todo ano, em janeiro).
+# Por ano: [inscritas, pagas, canceladas, aprovadas durante o ano, pagas das aprovadas durante o ano], em reais.
+_federais = None
+
+
+def federais_dados():
+    global _federais
+    if _federais is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "federais.json"), encoding="utf-8") as f:
+            _federais = json.load(f)
+    return _federais
+
+
+def historico_do_federal(o):
+    hist = []
+    for ano, (insc, pago, canc, aprov, pago2) in sorted(o["a"].items()):
+        total, pg = insc + aprov, pago + pago2
+        if total > 0:
+            hist.append({"ano": int(ano), "inscritos": total, "pagos": pg, "cancelados": canc, "saldo": max(total - pg - canc, 0),
+                         "pct_pago": pg / total * 100, "pct_cancelado": canc / total * 100})
+    return hist
+
+
+def avaliar_orgao_federal(o):
+    """Nota de 0 a 100: de cada R$ 100 já entregues e aprovados que passaram de um ano para o outro, quanto o órgão pagou."""
+    hist = historico_do_federal(o)
+    total = sum(h["inscritos"] for h in hist)
+    pct = sum(h["pagos"] for h in hist) / total * 100
+    canc = sum(h["cancelados"] for h in hist) / total * 100
+    score = min(round(pct), 100 if pct >= 99.95 else 99)  # 100 é só para quem pagou tudo
+    nivel = nivel_do_score(score)
+    periodo = f"{hist[0]['ano']}–{hist[-1]['ano']}" if len(hist) > 1 else str(hist[0]["ano"])
+    alertas, motivos = [], [f"Pagou {br(pct, 1)}% das contas já entregues e aprovadas que passaram de um ano para o outro ({periodo}).",
+                            "A conta usa só compras, serviços e obras. Salários e benefícios ficam de fora."]
+    if pct >= 95 and canc < 1:
+        alertas.append({"texto": "Paga quase tudo", "tipo": "bom"})
+    if canc >= 1:
+        motivos.append(f"Cancelou {br(canc, 1)}% dessas contas sem pagar.")
+    if canc >= 5:
+        alertas.append({"texto": "Cancela contas antigas", "tipo": "ruim"})
+    if len(hist) >= 2:
+        dif = hist[-1]["pct_pago"] - hist[-2]["pct_pago"]
+        if abs(dif) >= 5:
+            motivos.append(f"Em {hist[-1]['ano']} o índice {'melhorou' if dif > 0 else 'piorou'} {br(abs(dif))} pontos em relação a {hist[-2]['ano']}.")
+            alertas.append({"texto": "Melhorou no último ano" if dif > 0 else "Piorou no último ano", "tipo": "bom" if dif > 0 else "atencao"})
+    comeco = {"bom": "Paga a grande maioria das contas com fornecedores", "regular": "Paga a maior parte das contas, mas deixa uma fatia relevante para depois"}.get(nivel, "Deixa de pagar ou atrasa muitas contas")
+    return {"nivel": nivel, "titulo": TITULOS[nivel], "score": score, "pct_pago": pct, "pct_cancelado": canc, "periodo": periodo, "alertas": alertas, "motivos": motivos,
+            "resumo": f"{comeco}: de cada R$ 100 já entregues e aprovados que passaram de um ano para o outro, pagou R$ {br(pct)}."}
+
+
+def achar_federal(cnpj):
+    """O órgão da lista com este CNPJ. Quando vários usam o mesmo (ex.: Polícia Federal e Ministério da Justiça), fica o principal."""
+    achados = [o for o in federais_dados()["orgaos"] if o["c"] and o["c"][:8] == cnpj[:8]]
+    return next((o for o in achados if not o["i"]), achados[0] if achados else None)
+
+
+def federais_resposta():
+    lista = []
+    for o in federais_dados()["orgaos"]:
+        a = avaliar_orgao_federal(o)
+        # só abre o MiraScore pelo CNPJ quando ele é mesmo deste órgão
+        proprio = o["c"] and achar_federal(o["c"]) is o
+        lista.append([o["k"], o["n"], o["uf"], a["score"], round(a["pct_pago"], 1), round(a["pct_cancelado"], 1),
+                      round(sum(h["inscritos"] for h in historico_do_federal(o))), o["c"] if proprio else ""])
+    return {"anos": federais_dados()["anos"], "orgaos": lista}
+
+
+def filtro_federal(chave):
+    """Como reconhecer as licitações deste órgão na busca."""
+    o = next((o for o in federais_dados()["orgaos"] if o["k"] == chave), None)
+    return o and {"k": o["k"], "n": o["n"], "c": o["c"][:8], "uf": o["uf"], "i": o["i"], "x": o["x"], "reg": bool(re.match(r"tribunal-regional-(eleitoral|do-trabalho)", o["k"]))}
+
+
 def nivel_do_score(score):
     return "bom" if score >= 80 else "regular" if score >= 60 else "ruim"
 
@@ -1031,6 +1106,20 @@ def consultar(cnpj, chave=""):
                 out["ente"]["nome"] = out["federal"]["orgao_siafi"]["descricao"]
                 out["ente"]["como"] = ("a nota usa os pagamentos do próprio órgão, na aba Pagamentos federais; "
                                        "a aba Histórico mostra a União como um todo")
+
+    proprio = achar_federal(c) if esf == "federal" else None
+    if proprio:  # as contas do próprio órgão com fornecedores valem mais que a média da União
+        av = avaliar_orgao_federal(proprio)
+        pz = (out.get("avaliacao") or {}).get("prazo") or prazo_federal()
+        if pz:
+            av["prazo"] = pz
+            av["motivos"].append(f"Prazo médio estimado de pagamento do Governo Federal: cerca de {pz['dias']} dias. É a média do governo, não deste órgão, e não muda a nota.")
+        out["avaliacao"], out["historico"] = av, historico_do_federal(proprio)
+        out["ente"] = {"nome": proprio["n"], "uf": "BR", "cod_ibge": 1, "como": "contas do próprio órgão com fornecedores, publicadas pelo Tesouro Nacional"}
+        out["fonte_historico"] = "Tesouro Transparente, Relatório de Avaliação dos Restos a Pagar"
+        out["avisos"] = [x for x in out["avisos"] if "Portal da Transparência" not in x]
+        if (out.get("federal") or {}).get("erro"):
+            out.pop("federal")
 
     ente_cnpj = digitos((ente or {}).get("cnpj")) if isinstance(ente, dict) else ""
     out["pncp_ente"] = ente_cnpj if ente_cnpj != c and esf != "federal" else ""
@@ -1648,16 +1737,16 @@ footer{font-size:12px;color:var(--dim)}footer .familia{display:inline-block;marg
 .modos button{font-weight:700;font-size:15px;padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
 .modos button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 html.no-mapa .wrap{max-width:1180px}
-html.no-mapa #volta-mapa{display:none!important}
+html:is(.no-mapa,.no-feds) #volta-mapa{display:none!important}
 .voltas{display:flex;gap:10px;flex-wrap:wrap}
 .voltas a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
 .voltas a:hover{border-color:var(--accent);color:var(--accent)}
-html.no-mapa :is(.busca,#out,.metodo){display:none!important}
+html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
 #mapa{display:grid;gap:18px;--m1:#4fae83;--m2:#d9a94a;--m3:#b9776d;--m4:#7d8693}
 .mp2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
-#mapa h3{margin:0;font-size:18px;color:var(--accent)}
-#mapa .sub{margin:3px 0 0;color:var(--muted);font-size:14px}
-#mapa select{font:600 16px var(--font);padding:11px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);width:100%}
+#mapa h3,#feds h3{margin:0;font-size:18px;color:var(--accent)}
+#mapa .sub,#feds .sub{margin:3px 0 0;color:var(--muted);font-size:14px}
+#mapa select,#feds select{font:600 16px var(--font);padding:11px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);width:100%}
 #mapa svg.mp{width:100%;max-height:560px;display:block}
 .mp path{stroke:var(--surface);stroke-width:1.2;cursor:pointer;transition:opacity .15s}
 .mp path:hover{opacity:.82}
@@ -1670,9 +1759,11 @@ html.no-mapa :is(.busca,#out,.metodo){display:none!important}
 .cid b{display:block;font-size:16px}.cid small{color:var(--muted);font-size:13.5px}
 .cid .let{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--bg-c);color:var(--c);border:1px solid var(--line-c)}
 .cid .ac{display:flex;gap:8px}.cid .ac a{padding:9px 13px;font-size:14px;white-space:nowrap;text-decoration:none;text-align:center}
+#feds[hidden]{display:none}.fd-f{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}.fd-f label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
 .ord{display:flex;gap:8px;flex-wrap:wrap}.ord button{font-size:14px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 .ord button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-#mapa input{font-size:16px;font-weight:500;padding:11px 14px}
+#mapa input,#feds input{width:100%}#mapa input,#feds input{font-size:16px;font-weight:500;padding:11px 14px}
+@media (max-width:700px){.fd-f{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.mp2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.modos button{flex:1;padding:11px 8px}.cid{grid-template-columns:44px minmax(0,1fr)}.cid .ac{grid-column:1/-1}.cid .ac a{flex:1}#mapa .ficha{padding:16px}}
 @media (max-width:420px){.score-l{flex-direction:column;align-items:flex-start}}
@@ -1687,8 +1778,9 @@ html.no-mapa :is(.busca,#out,.metodo){display:none!important}
     <button class="tema" id="tema" type="button" title="Versão clara / escura" aria-label="Trocar versão clara ou escura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 
-  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Mapa do Brasil</button></div>
+  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Mapa do Brasil</button><button type="button" data-modo="federais" aria-pressed="false">Órgãos federais</button></div>
   <section id="mapa" hidden></section>
+  <section id="feds" class="ficha" hidden></section>
 
   <form class="busca" id="f" autocomplete="off">
     <div class="campo">
@@ -1716,6 +1808,7 @@ html.no-mapa :is(.busca,#out,.metodo){display:none!important}
     <p><b>Contas que ficaram para o ano seguinte</b> (restos a pagar processados) são serviços e compras que o fornecedor já entregou e o órgão já aprovou, mas não pagou no ano. É a dívida mais direta com quem vende para o governo.</p>
     <p>A nota de 0 a 100 parte do percentual dessas contas que foi pago nos últimos 3 anos (Declaração de Contas Anuais, anexo I-F, no SICONFI). Ela também considera o pagamento de despesas antigas aprovadas durante o ano, desconta as contas canceladas sem pagar e ajusta pela nota CAPAG do Tesouro Nacional (A soma, C e D tiram pontos).</p>
     <p><b>80 ou mais:</b> bom pagador. <b>60 a 79:</b> regular. <b>Abaixo de 60:</b> mau pagador.</p>
+    <p><b>Órgãos federais:</b> a nota mostra, de cada R$ 100 já entregues e aprovados que passaram de um ano para o outro, quanto o órgão pagou nos últimos 3 anos (Tesouro Transparente). Usa só compras, serviços e obras.</p>
     <p>Secretarias, autarquias e câmaras usam as contas do município ou estado a que pertencem. A nota é uma leitura dos dados públicos e não é uma certificação oficial.</p>
   </details>
   <footer>Dados: Receita Federal (via BrasilAPI), SICONFI e Tesouro Transparente (Tesouro Nacional), Portal da Transparência (CGU).<br><span class="familia">MiraScore, uma ferramenta do <a href="https://namirapregao.com.br" target="_blank" rel="noopener">NaMiraPregão</a></span></footer>
@@ -1893,7 +1986,7 @@ function render(d, abaInicial) {
         : `<tr><td>${x.ano}</td><td>${brl(x.inscritos)}</td><td>${brl(x.pagos)}</td><td>${brl(x.cancelados)}</td><td>${brl(x.saldo)}</td>
            <td><span class="pill t-${nivelAno(x.pct_pago, x.pct_cancelado)}">${pct(x.pct_pago)}</span></td><td>${x.np ? brl(x.np.inscritos) : "—"}</td></tr>`).join("")}
       </table></div>
-      <p class="hint" style="margin:0">"Contas a pagar" são serviços já entregues e aprovados que ficaram para o ano seguinte. "Reservas antigas" é dinheiro reservado para serviços que ainda não tinham sido entregues. Fonte: SICONFI, Declaração de Contas Anuais, anexo I-F.</p></div>`;
+      <p class="hint" style="margin:0">"Contas a pagar" são serviços já entregues e aprovados que ficaram para o ano seguinte. "Reservas antigas" é dinheiro reservado para serviços que ainda não tinham sido entregues. Fonte: ${esc(d.fonte_historico || "SICONFI, Declaração de Contas Anuais, anexo I-F")}.</p></div>`;
   }
 
   // Federal
@@ -2037,7 +2130,7 @@ if (BR_MAPA && window.name !== "nm-janela") (() => {  // na janelinha do botão 
     }
   }
   async function abrirMapa(u, guardar) {
-    H.classList.add("no-mapa"); alvo.hidden = false; botoes("mapa");
+    F.hidden = true; H.classList.remove("no-feds"); H.classList.add("no-mapa"); alvo.hidden = false; botoes("mapa");
     if (!R) {
       alvo.innerHTML = `<div class="carregando"><div class="spin"></div>Abrindo o mapa…</div>`;
       try { R = await pega(""); } catch (e) { alvo.innerHTML = `<div class="erro">Não deu para abrir o mapa agora. Tente de novo em alguns minutos.</div>`; return; }
@@ -2057,13 +2150,52 @@ if (BR_MAPA && window.name !== "nm-janela") (() => {  // na janelinha do botão 
   }
   const de = (new URLSearchParams(location.search).get("de") || "").toUpperCase();
   if (BR_MAPA.p[de] && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?mapa=" + de; $("#volta-mapa").textContent = "← Voltar ao mapa: " + BR_MAPA.n[de]; }
-  function fecharMapa() { H.classList.remove("no-mapa"); alvo.hidden = true; botoes("orgao"); }
+  if (de.startsWith("FED") && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?federais=" + (de.slice(3) || "BR"); $("#volta-mapa").textContent = "← Voltar aos órgãos federais"; }
+  function fecharMapa() { H.classList.remove("no-mapa", "no-feds"); alvo.hidden = F.hidden = true; botoes("orgao"); }
+
+  // ===== Órgãos federais: quem paga os fornecedores (Tesouro Transparente)
+  const F = $("#feds");
+  let FD = null, fuf = "", fq = "", ford = "bom", fmais = 12;
+  async function abrirFeds(guardar) {
+    alvo.hidden = true; H.classList.remove("no-mapa"); H.classList.add("no-feds"); F.hidden = false; botoes("federais");
+    if (guardar) ir("?federais=" + (fuf || "BR"));
+    if (!FD) {
+      F.innerHTML = `<div class="carregando"><div class="spin"></div>Abrindo os órgãos federais…</div>`;
+      try { const r = await fetch("/mirascore/api/federais"); if (!r.ok) throw 0; FD = await r.json(); }
+      catch (e) { F.innerHTML = `<div class="erro">Não deu para abrir a lista agora. Tente de novo em alguns minutos.</div>`; return; }
+    }
+    const us = Object.keys(BR_MAPA.p).sort((a, b) => BR_MAPA.n[a].localeCompare(BR_MAPA.n[b]));
+    F.innerHTML = `<div><h3>Quais órgãos federais pagam os fornecedores</h3><p class="sub">De cada R$ 100 já entregues e aprovados que passaram de um ano para o outro, quanto cada órgão pagou, de ${esc(FD.anos)}.</p></div>
+      <div class="fd-f"><label>Nome do órgão<input id="fd-q" type="search" placeholder="Ex.: universidade, saúde, tribunal" value="${esc(fq)}"></label>
+      <label>Estado<select id="fd-uf"><option value="">Todo o Brasil</option>${us.map(u => `<option value="${u}"${u === fuf ? " selected" : ""}>${esc(BR_MAPA.n[u])}</option>`).join("")}</select></label></div>
+      <div class="ord"><button type="button" data-o="bom">Melhores pagadores</button><button type="button" data-o="ruim">Consulte antes</button><button type="button" data-o="valor">Maiores valores</button></div>
+      <div id="fd-l"></div>
+      <p class="sub">A nota não mede em quantos dias o órgão paga. Estatais que vivem da própria receita, como Correios e bancos, não entram nesta conta. Fonte: Tesouro Transparente, Relatório de Avaliação dos Restos a Pagar.</p>`;
+    $("#fd-q").addEventListener("input", e => { fq = e.target.value; fmais = 12; listaFeds(); });
+    $("#fd-uf").addEventListener("change", e => { fuf = e.target.value; fmais = 12; try { history.replaceState(null, "", "?federais=" + (fuf || "BR")); } catch (x) {} listaFeds(); });
+    F.querySelector(".ord").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { ford = b.dataset.o; fmais = 12; listaFeds(); } });
+    listaFeds();
+  }
+  function listaFeds() {
+    F.querySelectorAll(".ord button").forEach(b => b.setAttribute("aria-pressed", b.dataset.o === ford));
+    const ps = limpo(fq).trim().split(/\s+/).filter(Boolean);
+    let L = FD.orgaos.filter(o => (!fuf || o[2].includes(fuf)) && ps.every(p => limpo(o[1]).includes(p)));
+    const achou = L.length;
+    if (ford === "ruim") L = L.filter(o => o[3] < 90);
+    L.sort((a, b) => ford === "bom" ? b[3] - a[3] || b[6] - a[6] : ford === "ruim" ? a[3] - b[3] || b[6] - a[6] : b[6] - a[6]);
+    const tomF = n => n >= 80 ? "bom" : n >= 60 ? "atencao" : "ruim";
+    $("#fd-l").innerHTML = (L.length ? `<p class="sub" style="margin:0 0 10px">${num(L.length)} ${L.length === 1 ? "órgão" : "órgãos"}${ford === "ruim" ? " com nota abaixo de 90" : ""}</p>` : `<p class="sub">${achou ? "Nenhum órgão com nota abaixo de 90 nesta escolha." : "Nenhum órgão federal com esse nome aqui."}</p>`)
+      + L.slice(0, fmais).map(o => `<div class="cid"><div class="let t-${tomF(o[3])}">${o[3]}</div><div><b>${esc(o[1])}</b><small>Pagou ${pct(o[4])} de ${brl(o[6])}${o[5] >= 1 ? ` · cancelou ${pct(o[5])}` : ""}</small></div><div class="ac">${o[7] ? `<a class="btn-o" href="?cnpj=${o[7]}&de=FED${fuf}">MiraScore</a>` : ""}<a class="btn"${ALVO} href="/?uf=${fuf || (o[2].length === 1 ? o[2][0] : "BR")}&orgao=${o[0]}">Ver licitações</a></div></div>`).join("")
+      + (L.length > fmais ? `<div style="text-align:center;padding-top:14px"><button type="button" class="btn-o" id="fd-mais">Mostrar mais órgãos (${num(L.length - fmais)})</button></div>` : "");
+    const m = $("#fd-mais"); if (m) m.onclick = () => { fmais += 30; listaFeds(); };
+  }
   function botoes(m) { document.querySelectorAll("#modos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === m)); }
-  function doEndereco() { const m = (new URLSearchParams(location.search).get("mapa") || "").toUpperCase(); if (m) abrirMapa(BR_MAPA.p[m] ? m : ""); else fecharMapa(); }
+  function doEndereco() { const f = (new URLSearchParams(location.search).get("federais") || "").toUpperCase(); if (f) { fuf = BR_MAPA.p[f] ? f : ""; return abrirFeds(); } const m = (new URLSearchParams(location.search).get("mapa") || "").toUpperCase(); if (m) abrirMapa(BR_MAPA.p[m] ? m : ""); else fecharMapa(); }
   $("#modos").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.modo === "mapa") { if (alvo.hidden) abrirMapa(uf, true); }
-    else if (!alvo.hidden) { fecharMapa(); ir(location.pathname); }
+    else if (b.dataset.modo === "federais") { if (F.hidden) abrirFeds(true); }
+    else if (!alvo.hidden || !F.hidden) { fecharMapa(); ir(location.pathname); }
   });
   window.addEventListener("popstate", doEndereco);
   doEndereco();
