@@ -1976,10 +1976,9 @@ function render(d, abaInicial) {
 
 // ===== Mapa do Brasil: nota CAPAG das prefeituras (Tesouro Nacional)
 const BR_MAPA = null;/*MAPA*/
-if (BR_MAPA) (() => {
-  const JAN = window.name === "nm-janela", ALVO = window !== window.top ? ' target="_top"' : "", INICIO = location.search;  // JAN: janelinha do botão Score
-  if (JAN) document.querySelector('#modos [data-modo="orgao"]').textContent = "Nota deste órgão";
-  const ir = u => { try { JAN || (/mapa=/.test(location.search) && /mapa=/.test(u)) ? history.replaceState(null, "", u) : history.pushState(null, "", u); } catch (e) {} };
+if (BR_MAPA && window.name !== "nm-janela") (() => {  // na janelinha do botão Score, só a nota do órgão
+  const ALVO = window !== window.top ? ' target="_top"' : "";
+  const ir = u => { try { /mapa=/.test(location.search) && /mapa=/.test(u) ? history.replaceState(null, "", u) : history.pushState(null, "", u); } catch (e) {} };
   const alvo = $("#mapa"), H = document.documentElement, num = v => v.toLocaleString("pt-BR");
   const limpo = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const ORD = ["A+", "A", "B+", "B", "C+", "C", "D+", "D", ""], tom = n => ({A: "bom", B: "bom", C: "atencao", D: "ruim"}[n[0]] || "neutro");
@@ -2064,7 +2063,7 @@ if (BR_MAPA) (() => {
   $("#modos").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.modo === "mapa") { if (alvo.hidden) abrirMapa(uf, true); }
-    else if (!alvo.hidden) { fecharMapa(); ir(location.pathname + (JAN ? INICIO : "")); }
+    else if (!alvo.hidden) { fecharMapa(); ir(location.pathname); }
   });
   window.addEventListener("popstate", doEndereco);
   doEndereco();
