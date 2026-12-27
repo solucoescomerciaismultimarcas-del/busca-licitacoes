@@ -778,6 +778,71 @@ def _pncp_contratos(cnpj, dias=365, espera=40):
 TITULOS = {"bom": "Bom pagador", "regular": "Pagador regular", "ruim": "Mau pagador", "sem_dados": "Sem dados suficientes"}
 
 
+MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+_mapa_reserva = None
+
+
+def _nota_ok(v):
+    v = str(v or "").strip().upper()
+    return v if re.fullmatch(r"[ABCD]\+?", v) else ""
+
+
+def mapa_dados():
+    """Nota CAPAG de todas as prefeituras: usa a planilha do Tesouro já baixada; enquanto ela não chega, a cópia guardada em mapa_capag.json."""
+    global _mapa_reserva
+    with _lock:
+        t, e, est = (_cache.get(k, (0, None))[1] for k in ("capagmunicipios", "entes", "capagestados"))
+    if t and e and est:
+        try:
+            return cached("mapa" + t["url"], 86400, lambda: _montar_mapa(t, e, est))
+        except Exception:
+            pass
+    if _mapa_reserva is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mapa_capag.json"), encoding="utf-8") as f:
+            _mapa_reserva = json.load(f)
+    return _mapa_reserva
+
+
+def _montar_mapa(t, entes, est):
+    por_cod = {str(x.get("cod_ibge")): x for x in entes}
+    rows = t["rows"]
+    hi = next(i for i, r in enumerate(rows[:30]) if any(norm(x) == "capag" for x in r))
+    hdr = [norm(x) for x in rows[hi]]
+    c_nota, c_uf = hdr.index("capag"), hdr.index("uf")
+    c_cod = next(i for i, h in enumerate(hdr) if h.startswith("cod"))
+    c_nome = next(i for i, h in enumerate(hdr) if "nome" in h)
+    cidades = []
+    for r in rows[hi + 1:]:
+        cod = digitos(str(r[c_cod] or "").split(".")[0])
+        x = por_cod.get(cod)
+        if cod and x:
+            cidades.append([str(r[c_nome]).strip(), str(r[c_uf]).strip().upper(), _nota_ok(r[c_nota]), int(x.get("populacao") or 0), digitos(x.get("cnpj"))])
+    if len(cidades) < 5000:
+        raise ValueError("planilha incompleta")
+    er = est["rows"]
+    ei = next(i for i, r in enumerate(er[:30]) if any("capag" in norm(x) for x in r))
+    eh = [norm(x) for x in er[ei]]
+    e_nota, e_uf = next(i for i, h in enumerate(eh) if "capag" in h), eh.index("uf")
+    estados = {str(r[e_uf]).strip().upper(): _nota_ok(r[e_nota]) for r in er[ei + 1:] if str(r[e_uf]).strip().upper() in UFS}
+    if len(estados) < 27:
+        raise ValueError("planilha dos estados incompleta")
+    m = re.search(r"(\d{2})/(\d{2})/(\d{4})", t.get("nome") or "")
+    return {"quando": f"{MESES[int(m.group(2)) - 1]} de {m.group(3)}" if m and 1 <= int(m.group(2)) <= 12 else "", "cidades": cidades, "estados": estados}
+
+
+def mapa_resposta(uf=""):
+    """Sem estado: quantas prefeituras de cada nota por estado. Com estado: a lista das cidades."""
+    d = mapa_dados()
+    uf = (uf or "").upper()
+    if uf in UFS:
+        return {"uf": uf, "quando": d["quando"], "governo": d["estados"].get(uf, ""), "cidades": [[c[0], c[2], c[3], c[4]] for c in d["cidades"] if c[1] == uf]}
+    res = {u: {"A": 0, "B": 0, "C": 0, "D": 0, "x": 0} for u in UFS}
+    for c in d["cidades"]:
+        if c[1] in res:
+            res[c[1]][c[2][:1] or "x"] += 1
+    return {"quando": d["quando"], "estados": d["estados"], "resumo": res}
+
+
 def nivel_do_score(score):
     return "bom" if score >= 80 else "regular" if score >= 60 else "ruim"
 
@@ -1578,6 +1643,34 @@ footer{font-size:12px;color:var(--dim)}footer .familia{display:inline-block;marg
   .score{grid-template-columns:1fr}
   .badges{justify-content:flex-start}
 }
+/* mapa do Brasil */
+.modos{display:flex;gap:8px;flex-wrap:wrap}
+.modos button{font-weight:700;font-size:15px;padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
+.modos button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+html.no-mapa .wrap{max-width:1180px}
+html.no-mapa :is(.busca,#out,.metodo){display:none!important}
+#mapa{display:grid;gap:18px;--m1:#4fae83;--m2:#d9a94a;--m3:#b9776d;--m4:#7d8693}
+.mp2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+#mapa h3{margin:0;font-size:18px;color:var(--accent)}
+#mapa .sub{margin:3px 0 0;color:var(--muted);font-size:14px}
+#mapa select{font:600 16px var(--font);padding:11px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);width:100%}
+#mapa svg.mp{width:100%;max-height:560px;display:block}
+.mp path{stroke:var(--surface);stroke-width:1.2;cursor:pointer;transition:opacity .15s}
+.mp path:hover{opacity:.82}
+.mp.tem path{opacity:.4}.mp.tem path:hover{opacity:.7}.mp.tem path.sel{opacity:1;stroke:var(--ink);stroke-width:2.2}
+.mp .n1{fill:var(--m1)}.mp .n2{fill:var(--m2)}.mp .n3{fill:var(--m3)}
+.mp text{font:700 9px var(--font);fill:#10151a;text-anchor:middle;pointer-events:none}
+.lin{display:grid;gap:5px}.lin div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.lin small{color:var(--muted)}
+.lin i{display:block;height:8px;border-radius:9px;background:var(--line2);overflow:hidden}.lin i i{background:var(--k)}
+.cid{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.cid b{display:block;font-size:16px}.cid small{color:var(--muted);font-size:13.5px}
+.cid .let{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--bg-c);color:var(--c);border:1px solid var(--line-c)}
+.cid .ac{display:flex;gap:8px}.cid .ac a{padding:9px 13px;font-size:14px;white-space:nowrap;text-decoration:none;text-align:center}
+.ord{display:flex;gap:8px;flex-wrap:wrap}.ord button{font-size:14px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+.ord button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#mapa input{font-size:16px;font-weight:500;padding:11px 14px}
+@media (max-width:900px){.mp2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.modos button{flex:1;padding:11px 8px}.cid{grid-template-columns:44px minmax(0,1fr)}.cid .ac{grid-column:1/-1}.cid .ac a{flex:1}#mapa .ficha{padding:16px}}
 @media (max-width:420px){.score-l{flex-direction:column;align-items:flex-start}}
 @media (max-width:560px){.top-t{border-left:0;padding-left:0}.marca{height:60px}}
 </style>
@@ -1589,6 +1682,9 @@ footer{font-size:12px;color:var(--dim)}footer .familia{display:inline-block;marg
     <div class="top-t"><h1>Consulta Pagador Público</h1><p>Veja se um órgão do governo costuma pagar os fornecedores em dia</p></div>
     <button class="tema" id="tema" type="button" title="Versão clara / escura" aria-label="Trocar versão clara ou escura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
+
+  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Mapa do Brasil</button></div>
+  <section id="mapa" hidden></section>
 
   <form class="busca" id="f" autocomplete="off">
     <div class="campo">
@@ -1873,6 +1969,97 @@ function render(d, abaInicial) {
   document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => abrir(b.dataset.ir)));
   if (abaInicial && document.querySelector(`.tab[data-tab="${abaInicial}"]`)) abrir(abaInicial);
 }
+
+// ===== Mapa do Brasil: nota CAPAG das prefeituras (Tesouro Nacional)
+const BR_MAPA = null;/*MAPA*/
+if (BR_MAPA && window === window.top) (() => {
+  const alvo = $("#mapa"), H = document.documentElement, num = v => v.toLocaleString("pt-BR");
+  const limpo = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const ORD = ["A+", "A", "B+", "B", "C+", "C", "D+", "D", ""], tom = n => ({A: "bom", B: "bom", C: "atencao", D: "ruim"}[n[0]] || "neutro");
+  const DX = {PI: [4, 6], PE: [-3, 1], SC: [4, 1], RJ: [3, 3], AL: [2, 0], SE: [1, 1]};
+  let R = null, CID = {}, uf = "", ordem = "nota", busca = "", mostrar = 8;
+  $("#modos").hidden = false;
+  const conta = u => { const r = u ? R.resumo[u] : Object.values(R.resumo).reduce((a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; }, {}); const t = r.A + r.B + r.C + r.D; return {...r, t: t + r.x, p: t ? (r.A + r.B) / t * 100 : 0}; };
+  const cor = u => { if (u === "DF") return /^[AB]/.test(R.estados.DF) ? 1 : 3; const p = conta(u).p; return p >= 70 ? 1 : p >= 40 ? 2 : 3; };
+  const pega = async u => { const r = await fetch("/mirascore/api/mapa" + (u ? "?uf=" + u : "")); if (!r.ok) throw 0; return r.json(); };
+  const endereco = () => "?mapa=" + (uf || "BR");
+
+  function lado() {
+    const c = $("#mp-lado");
+    if (!uf) {
+      const s = conta("");
+      c.innerHTML = `<div><h3>Brasil</h3><p class="sub">${num(s.t)} prefeituras</p></div>` + [["Nota A · finanças ótimas", s.A, "--m1"], ["Nota B · finanças boas", s.B, "--m1"], ["Nota C · consulte antes", s.C, "--m2"], ["Nota D · finanças ruins", s.D, "--m3"], ["Sem dados suficientes", s.x, "--m4"]]
+        .map(([t, v, k]) => `<div class="lin"><div><span>${t}</span><b class="num">${num(v)} <small>(${pct(v / s.t * 100)})</small></b></div><i><i style="width:${v / s.t * 100}%;--k:var(${k})"></i></i></div>`).join("");
+      return;
+    }
+    const d = CID[uf], nome = BR_MAPA.n[uf];
+    if (!d) { c.innerHTML = `<div><h3>${esc(nome)}</h3></div><div class="carregando"><div class="spin"></div>Buscando as cidades…</div>`; return; }
+    if (uf === "DF") {
+      c.innerHTML = `<div><h3>Distrito Federal</h3><p class="sub">O DF não tem prefeituras: a nota é do governo.</p></div><div class="cid"><div class="let t-${tom(d.governo)}">${esc(d.governo || "—")}</div><div><b>Governo do Distrito Federal</b><small>Nota do Tesouro Nacional</small></div><div class="ac"><a class="btn-o" href="?cnpj=00394601000126">MiraScore</a><a class="btn" href="/?uf=DF">Ver licitações</a></div></div>`;
+      return;
+    }
+    const s = conta(uf);
+    c.innerHTML = `<div><h3>${esc(nome)}</h3><p class="sub">${num(s.t)} prefeituras · ${num(s.A + s.B)} com nota A ou B · ${num(s.x)} sem dados</p></div>
+      <div class="faixa t-regular"><div><b>Nota boa não garante pagamento em dia</b><p>A letra mostra a saúde financeira. Antes de disputar, clique em MiraScore para ver se a cidade paga os fornecedores.</p></div></div>
+      <input id="mp-q" type="search" placeholder="Digite o nome da cidade" aria-label="Nome da cidade" value="${esc(busca)}">
+      <div class="ord"><button type="button" data-o="nota" aria-pressed="${ordem === "nota"}">Melhores notas</button><button type="button" data-o="pop" aria-pressed="${ordem === "pop"}">Maiores cidades</button></div>
+      <div id="mp-l"></div>`;
+    $("#mp-q").addEventListener("input", e => { busca = e.target.value; mostrar = 8; lista(); });
+    c.querySelector(".ord").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ordem = b.dataset.o; mostrar = 8; c.querySelectorAll(".ord button").forEach(x => x.setAttribute("aria-pressed", x === b)); lista(); });
+    lista();
+  }
+  function lista() {
+    const q = limpo(busca).trim(), L = CID[uf].cidades.filter(c => !q || limpo(c[0]).includes(q));
+    L.sort((a, b) => (ordem === "nota" ? ORD.indexOf(a[1]) - ORD.indexOf(b[1]) : 0) || b[2] - a[2]);
+    $("#mp-l").innerHTML = (L.length ? "" : `<p class="sub">Nenhuma cidade com esse nome em ${esc(BR_MAPA.n[uf])}.</p>`) + L.slice(0, mostrar).map(c => `<div class="cid"><div class="let t-${tom(c[1])}">${esc(c[1] || "—")}</div><div><b>${esc(c[0])}</b><small>${num(c[2])} habitantes${c[1] ? "" : " · sem nota"}</small></div><div class="ac">${c[3].length === 14 ? `<a class="btn-o" href="?cnpj=${c[3]}">MiraScore</a>` : ""}<a class="btn" href="/?uf=${uf}&cidade=${encodeURIComponent(c[0])}">Ver licitações</a></div></div>`).join("")
+      + (L.length > mostrar ? `<div style="text-align:center;padding-top:14px"><button type="button" class="btn-o" id="mp-mais">Mostrar mais cidades (${num(L.length - mostrar)})</button></div>` : "");
+    const m = $("#mp-mais"); if (m) m.onclick = () => { mostrar += 20; lista(); };
+  }
+  async function escolher(u, guardar) {
+    if (u !== uf) { busca = ""; mostrar = 8; }
+    uf = u;
+    if (guardar) { try { history.pushState(null, "", endereco()); } catch (e) {} }
+    const g = alvo.querySelector(".mp"); g.classList.toggle("tem", !!uf);
+    g.querySelectorAll("path").forEach(p => p.classList.toggle("sel", p.dataset.uf === uf));
+    const s = g.querySelector("path.sel"); if (s) g.querySelector("g").append(s);  // contorno por cima dos vizinhos
+    $("#mp-uf").value = uf; lado();
+    if (guardar && uf && matchMedia("(max-width:900px)").matches) $("#mp-lado").scrollIntoView({behavior: "smooth", block: "start"});
+    if (uf && !CID[uf]) {
+      const meu = uf;
+      try { CID[meu] = await pega(meu); if (uf === meu) lado(); }
+      catch (e) { if (uf === meu) { $("#mp-lado").innerHTML = `<div class="erro">Não deu para buscar as cidades agora. <button type="button" class="btn-o" id="mp-re">Tentar de novo</button></div>`; $("#mp-re").onclick = () => escolher(meu); } }
+    }
+  }
+  async function abrirMapa(u, guardar) {
+    H.classList.add("no-mapa"); alvo.hidden = false; botoes("mapa");
+    if (!R) {
+      alvo.innerHTML = `<div class="carregando"><div class="spin"></div>Abrindo o mapa…</div>`;
+      try { R = await pega(""); } catch (e) { alvo.innerHTML = `<div class="erro">Não deu para abrir o mapa agora. Tente de novo em alguns minutos.</div>`; return; }
+      const us = Object.keys(BR_MAPA.p);
+      alvo.innerHTML = `<div class="mp2"><section class="ficha"><div><h3>Situação financeira das prefeituras</h3><p class="sub">Clique no estado para ver as cidades</p></div>
+        <select id="mp-uf" aria-label="Escolha o estado"><option value="">Ou escolha o estado aqui</option>${us.slice().sort((a, b) => BR_MAPA.n[a].localeCompare(BR_MAPA.n[b])).map(x => `<option value="${x}">${esc(BR_MAPA.n[x])}</option>`).join("")}</select>
+        <svg class="mp" viewBox="-4 -4 ${BR_MAPA.w + 8} ${BR_MAPA.h + 8}" role="img" aria-label="Mapa do Brasil por situação financeira das prefeituras"><g>${us.map(x => `<path data-uf="${x}" class="n${cor(x)}" d="${BR_MAPA.p[x]}"><title>${esc(BR_MAPA.n[x])}${x === "DF" ? "" : ": " + Math.round(conta(x).p) + "% das prefeituras com nota A ou B"}</title></path>`).join("")}</g>
+        ${us.filter(x => BR_MAPA.c[x] && !["DF", "SE", "AL", "ES"].includes(x)).map(x => `<text x="${BR_MAPA.c[x][0] + (DX[x] || [0, 0])[0]}" y="${BR_MAPA.c[x][1] + 3 + (DX[x] || [0, 0])[1]}">${x}</text>`).join("")}</svg>
+        <div class="legend"><span><i style="background:var(--m1)"></i>70% ou mais com nota A ou B</span><span><i style="background:var(--m2)"></i>40% a 69%</span><span><i style="background:var(--m3)"></i>Menos de 40%: consulte antes</span></div></section>
+        <section class="ficha" id="mp-lado"></section></div>
+        <p class="sub">A nota A, B, C ou D é a CAPAG, do Tesouro Nacional${R.quando ? " (" + esc(R.quando) + ")" : ""}. Ela mede a saúde financeira da prefeitura e não garante pagamento em dia. Para ver o histórico de pagamento, clique em <b>MiraScore</b> na cidade. As cores contam só as prefeituras que têm nota.</p>`;
+      alvo.querySelector(".mp").addEventListener("click", e => { const p = e.target.closest("path"); if (p) escolher(p.dataset.uf === uf ? "" : p.dataset.uf, true); });
+      $("#mp-uf").addEventListener("change", e => escolher(e.target.value, true));
+    }
+    if (guardar) { uf = u; try { history.pushState(null, "", endereco()); } catch (e) {} }
+    escolher(u);
+  }
+  function fecharMapa() { H.classList.remove("no-mapa"); alvo.hidden = true; botoes("orgao"); }
+  function botoes(m) { document.querySelectorAll("#modos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === m)); }
+  function doEndereco() { const m = (new URLSearchParams(location.search).get("mapa") || "").toUpperCase(); if (m) abrirMapa(BR_MAPA.p[m] ? m : ""); else fecharMapa(); }
+  $("#modos").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.modo === "mapa") { if (alvo.hidden) abrirMapa(uf, true); }
+    else if (!alvo.hidden) { fecharMapa(); try { history.pushState(null, "", location.pathname); } catch (x) {} }
+  });
+  window.addEventListener("popstate", doEndereco);
+  doEndereco();
+})();
 </script>
 <script>document.getElementById("tema").addEventListener("click",()=>{const claro=document.documentElement.getAttribute("data-theme")!=="light";if(claro)document.documentElement.setAttribute("data-theme","light");else document.documentElement.removeAttribute("data-theme");try{localStorage.setItem("score_tema",claro?"claro":"escuro")}catch(e){}});</script>
 </body>

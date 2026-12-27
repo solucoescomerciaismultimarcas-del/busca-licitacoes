@@ -2494,6 +2494,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .fim-som{margin:2px 0 6px;font:600 12.5px var(--font);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.fim-som:hover{color:var(--ink)}.fim-t{margin:0 0 4px!important}.fim-l{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px;font-size:14px;color:var(--ink);max-height:160px;overflow:auto}
 .fim-em{font-size:54px;line-height:1}.fim-card{position:relative}.fim-x{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--muted);font:400 22px/1 var(--font);cursor:pointer}.fim-x:hover{color:var(--ink);background:var(--surf2)}.fim-bar{margin:16px auto 0;height:4px;width:70%;border-radius:99px;background:var(--line);overflow:hidden}.fim-bar i{display:block;height:100%;background:#D4AF37;border-radius:99px;animation:fimTempo 15s linear forwards}@keyframes fimTempo{from{width:100%}to{width:0}}.fim-ok{margin-top:10px;border:0;border-radius:12px;padding:11px 26px;font:800 15px var(--font);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 @keyframes fimEntra{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.so-cid{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:15px}.so-cid span+span{display:flex;gap:18px;flex-wrap:wrap}.so-cid a{color:var(--accent);font-weight:700}
 .confete{position:fixed;inset:0;z-index:95;pointer-events:none}
 .mg-it .it-t{font-weight:700}.mg-it .ln{display:block;font-size:13px;color:var(--muted);margin-top:2px}.mg-it .ln b{font-weight:800;color:var(--ink)}.mg-it .ln b.bom{color:var(--good)}.mg-it .ln b.st-l{margin-left:10px}.mg-it .ln b.mau,.mg-it .ln.mau{color:var(--bad)}
 .mg-it .cr{font:700 14px var(--mono);color:var(--bad)}
@@ -2999,7 +3000,11 @@ if (!Array.isArray(PREF.cats)) PREF.cats = [];
 if (typeof PREF.tipo !== "string") PREF.tipo = "Produto";
 PREF.cats = PREF.cats.filter((k) => k !== "Serviços" && k !== "Construção e manutenção");
 if (PREF.v !== 2) { PREF.cats = []; PREF.v = 2; }  // o "Todas" antigo guardava uma lista parada de categorias e escondia licitações: limpa uma vez
-function salvar() { try { localStorage.setItem("busca_pref", JSON.stringify(PREF)); } catch (e) {} }
+// veio do Mapa do Brasil (MiraScore): só as licitações municipais desta cidade, em todos os portais, sem mexer nos filtros guardados
+const nomeCid = (s) => String(s || "").normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
+let CIDADE = location.pathname === "/" && !new URLSearchParams(location.search).get("op") && new URLSearchParams(location.search).get("uf") ? (new URLSearchParams(location.search).get("cidade") || "").trim().slice(0, 60) : "";
+if (CIDADE) { PREF.portais = []; PREF.tipo = ""; PREF.cats = []; }
+function salvar() { if (CIDADE) return; try { localStorage.setItem("busca_pref", JSON.stringify(PREF)); } catch (e) {} }
 
 $("#uf").innerHTML = `<option value="BR">Todo o Brasil</option>` + UFS.map(([s, n]) => `<option value="${s}">${s} — ${n}</option>`).join("");
 $("#uf").value = "DF";  // abre sempre no DF; Brasil só se ela escolher
@@ -3039,6 +3044,7 @@ function filtrar() {
   const hoje = agoraLocal().slice(0, 10);  // as que encerram hoje não dão mais tempo de participar
   return DADOS.itens.filter((x) =>
     (!x.encerramento || x.encerramento.slice(0, 10) > hoje) &&
+    (!CIDADE || (x.esfera === "Municipal" && nomeCid(x.municipio) === nomeCid(CIDADE))) &&
     (!PREF.portais.length || PREF.portais.includes(x.portal)) &&
     (!PREF.tipo || (x.tipo || "Produto") === PREF.tipo) &&
     (DADOS.uf !== "BR" || !UFSEL.length || UFSEL.includes(x.uf)) &&
@@ -3343,16 +3349,18 @@ function desenhar() {
   $("#salva-slot").innerHTML = "";
   if (VER_SALVAS) return desenharSalvas();
   if (!DADOS) return;
-  const lista = filtrar(), nome = DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
+  const lista = filtrar(), nome = CIDADE ? CIDADE : DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
   $("#salva-slot").innerHTML = botaoSalvarTodas(lista);
   let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} em <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="salva-cab">${botaoSalvarTodas(lista)}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
+  if (CIDADE) h = `<div class="so-cid"><span>Prefeitura e órgãos municipais de <b>${esc(CIDADE)} · ${esc(DADOS.uf)}</b>, em todos os portais</span><span><a href="/mirascore?mapa=${esc(DADOS.uf)}">Voltar ao mapa</a><a href="/">Ver todas as licitações</a></span></div>` + h;
   if (DADOS.guardada) h += `<div class="lista-de"><span class="mini-spin"></span>Lista de ${esc(DADOS.atualizado)} · atualizando com o PNCP…</div>`;
   if (DADOS.progresso) h += `<div class="carregando" style="padding:12px 16px"><div class="spin"></div>Carregando os estados: ${DADOS.progresso.feitos} de ${DADOS.progresso.total}. As licitações vão aparecendo enquanto isso.</div>`;
   if (DADOS.completando) h += `<div class="lista-de"><span class="mini-spin"></span>O PNCP está lento. Buscando as licitações que faltam…</div>`;
   if (DADOS.erros.length && !DADOS.progresso && !DADOS.completando) h += `<div class="aviso aviso-pncp" title="${esc("Não vieram: " + DADOS.erros.join("; "))}"><span>⚠️ O PNCP está lento agora. Algumas licitações podem não ter aparecido.</span><button type="button" id="tentar">↻ Tentar de novo</button></div>`;
   if (ITENS_BUSCANDO && ITENS_BUSCANDO === chaveItens()) h += `<p class="loc" style="margin:0 0 10px">🔎 Procurando "${esc($("#q").value.trim())}" também dentro dos itens das licitações…</p>`;
   if (DADOS.cortadas.length) h += `<div class="aviso">Muitas licitações em ${esc(DADOS.cortadas.join(", "))}: mostrando as 5.000 primeiras de cada uma. Use a palavra-chave para achar o que procura.</div>`;
-  if (!lista.length) h += `<div class="vazio"><b>Nenhuma licitação com esses filtros</b>Tente marcar mais portais ou modalidades, ou mudar a palavra-chave.</div>`;
+  if (!lista.length && CIDADE) h += `<div class="vazio"><b>${DADOS.completando || DADOS.guardada ? "Procurando as licitações desta cidade…" : "Nenhuma licitação aberta nesta cidade agora"}</b>${DADOS.completando || DADOS.guardada ? "" : "Tente outro dia ou escolha uma cidade vizinha no mapa."}</div>`;
+  else if (!lista.length) h += `<div class="vazio"><b>Nenhuma licitação com esses filtros</b>Tente marcar mais portais ou modalidades, ou mudar a palavra-chave.</div>`;
   SEM_DOURADO = semDourado(lista);
   h += lista.slice(0, MOSTRAR).map((x) => cartao(x)).join("");
   if (lista.length > MOSTRAR) h += `<button type="button" class="mais" id="mais">Mostrar mais (${(lista.length - MOSTRAR).toLocaleString("pt-BR")} restantes)</button>`;
@@ -3499,7 +3507,7 @@ $("#f").addEventListener("submit", (e) => {
   if (DADOS.uf !== "BR" && DADOS.uf !== "MEUS" && !DADOS.guardada && DADOS.erros && DADOS.erros.length) return buscar(true);
   MOSTRAR = 40; desenhar();
 });
-$("#uf").addEventListener("change", () => { VER_SALVAS = false; buscar(); });
+$("#uf").addEventListener("change", () => { VER_SALVAS = false; if (CIDADE) { location.href = "/?uf=" + $("#uf").value; return; } buscar(); });
 $("#tema").addEventListener("click", () => {
   const claro = document.documentElement.getAttribute("data-theme") !== "light";
   if (claro) document.documentElement.setAttribute("data-theme", "light"); else document.documentElement.removeAttribute("data-theme");
@@ -3546,6 +3554,7 @@ $("#f-ordem").addEventListener("click", (e) => {
 $("#f-ufs").addEventListener("click", (e) => {
   const bt = e.target.closest("button[data-uf]"); if (!bt) return;
   VER_SALVAS = false;
+  if (CIDADE) { location.href = "/?uf=" + bt.dataset.uf; return; }
   if ($("#uf").value === bt.dataset.uf && DADOS) { desenhar(); return; }
   $("#uf").value = bt.dataset.uf; buscar();
 });
@@ -8918,6 +8927,11 @@ class Handler(BaseHTTPRequestHandler):
             ver = _ver_como(self) if c.get("dona") else ""
             plano = "silver" if (ver == "std" or (not c.get("dona") and _nivel(c) == "standard")) else "premium" if (ver or not pode_ferramentas_black(c)) else ""
             return self._send(200, _pagina_mirascore(plano), "text/html; charset=utf-8")
+        if u.path == "/mirascore/api/mapa":  # Mapa do Brasil: nota CAPAG das prefeituras
+            try:
+                return self._send(200, json.dumps(_mirascore().mapa_resposta((urllib.parse.parse_qs(u.query).get("uf") or [""])[0]), ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception as e:
+                return self._send(502, json.dumps({"erro": erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path in ("/mirascore/api/consulta", "/mirascore/api/pncp"):
             MS = _mirascore()
             q = urllib.parse.parse_qs(u.query)
@@ -9179,8 +9193,11 @@ def _pagina_mirascore(plano):
         p = _mirascore().PAGINA
         p = p.replace("fetch(`/api/consulta?", "fetch(`/mirascore/api/consulta?").replace("fetch(`/api/pncp?", "fetch(`/mirascore/api/pncp?")
         p = p.replace('href="https://namirapregao.com.br"', 'href="/"')
+        mapa = re.search(r"^const BR_MAPA = (\{.*\});", PAGINA, re.M)  # o mesmo desenho do mapa dos Gastos
+        if mapa:
+            p = p.replace("const BR_MAPA = null;/*MAPA*/", "const BR_MAPA = " + mapa.group(1) + ";", 1)
         # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
-        p = p.replace("</head>", '<style>.emb .top,.emb .busca{display:none!important}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
+        p = p.replace("</head>", '<style>.emb .top,.emb .busca,.emb .modos{display:none!important}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 
