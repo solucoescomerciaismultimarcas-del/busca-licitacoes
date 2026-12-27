@@ -1780,7 +1780,7 @@ html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
     <button class="tema" id="tema" type="button" title="Versão clara / escura" aria-label="Trocar versão clara ou escura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 
-  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Raio X Brasil</button><button type="button" data-modo="federais" aria-pressed="false">Órgãos federais</button></div>
+  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Raio‑X do Brasil</button><button type="button" data-modo="federais" aria-pressed="false">Órgãos federais</button></div>
   <section id="mapa" hidden></section>
   <section id="feds" class="ficha" hidden></section>
 
@@ -2155,7 +2155,7 @@ if (BR_MAPA && window.name !== "nm-janela") (() => {  // na janelinha do botão 
     escolher(u);
   }
   const de = (new URLSearchParams(location.search).get("de") || "").toUpperCase();
-  if (BR_MAPA.p[de] && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?mapa=" + de; $("#volta-mapa").textContent = "← Voltar ao Raio X Brasil: " + BR_MAPA.n[de]; }
+  if (BR_MAPA.p[de] && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?mapa=" + de; $("#volta-mapa").textContent = "← Voltar ao Raio‑X do Brasil: " + BR_MAPA.n[de]; }
   if (de.startsWith("FED") && $("#volta-mapa")) { $("#volta-mapa").hidden = false; $("#volta-mapa").href = "?federais=" + (de.slice(3) || "BR"); $("#volta-mapa").textContent = "← Voltar aos órgãos federais"; }
   function fecharMapa() { H.classList.remove("no-mapa", "no-feds"); alvo.hidden = F.hidden = true; botoes("orgao"); }
 
