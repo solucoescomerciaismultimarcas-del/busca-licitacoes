@@ -9193,11 +9193,12 @@ def _pagina_mirascore(plano):
         p = _mirascore().PAGINA
         p = p.replace("fetch(`/api/consulta?", "fetch(`/mirascore/api/consulta?").replace("fetch(`/api/pncp?", "fetch(`/mirascore/api/pncp?")
         p = p.replace('href="https://namirapregao.com.br"', 'href="/"')
+        p = p.replace('<div class="wrap">', '<div class="wrap">\n  <nav class="voltas"><a href="/">← Voltar para a busca</a><a id="volta-mapa" hidden></a></nav>', 1)
         mapa = re.search(r"^const BR_MAPA = (\{.*\});", PAGINA, re.M)  # o mesmo desenho do mapa dos Gastos
         if mapa:
             p = p.replace("const BR_MAPA = null;/*MAPA*/", "const BR_MAPA = " + mapa.group(1) + ";", 1)
         # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
-        p = p.replace("</head>", '<style>.emb .top,.emb .busca,.emb .modos{display:none!important}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
+        p = p.replace("</head>", '<style>.emb .top,.emb .busca,.emb .modos,.emb .voltas{display:none!important}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb");try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 
