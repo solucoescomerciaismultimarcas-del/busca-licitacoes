@@ -1760,6 +1760,8 @@ html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
 .cid .let{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--bg-c);color:var(--c);border:1px solid var(--line-c)}
 .cid .ac{display:flex;gap:8px}.cid .ac a{padding:9px 13px;font-size:14px;white-space:nowrap;text-decoration:none;text-align:center}
 #feds[hidden]{display:none}.fd-f{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}.fd-f label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.comece{display:grid;gap:3px;border:1px solid var(--accent);border-radius:12px;padding:13px 16px;font-size:15.5px}.comece b{color:var(--accent);font-size:17px}
+.outros{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--accent)}
 .ord{display:flex;gap:8px;flex-wrap:wrap}.ord button{font-size:14px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
 .ord button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 #mapa input,#feds input{width:100%}#mapa input,#feds input{font-size:16px;font-weight:500;padding:11px 14px}
@@ -1778,7 +1780,7 @@ html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
     <button class="tema" id="tema" type="button" title="Versão clara / escura" aria-label="Trocar versão clara ou escura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 
-  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Mapa do Brasil</button><button type="button" data-modo="federais" aria-pressed="false">Órgãos federais</button></div>
+  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false">Raio X das prefeituras</button><button type="button" data-modo="federais" aria-pressed="false">Raio X dos órgãos federais</button></div>
   <section id="mapa" hidden></section>
   <section id="feds" class="ficha" hidden></section>
 
@@ -2055,6 +2057,10 @@ function render(d, abaInicial) {
   html += `<div class="painel" data-p="cadastro" hidden><div class="meta">${campos.filter(([,v]) => v).map(([k,v]) => `<div><span>${k}</span>${esc(v)}</div>`).join("")}</div>
     <p class="hint" style="margin:0">Fonte: Receita Federal, via ${esc(o.fonte || "BrasilAPI")}.</p></div>`;
 
+  // na janelinha do botão Score: o caminho para comparar com os outros
+  const uo = o.uf, outros = window.name !== "nm-janela" || !BR_MAPA ? null : d.esfera === "federal" ? ["federais=BR", "Ver outros órgãos federais"] : d.esfera === "municipal" && BR_MAPA.p[uo] ? ["mapa=" + uo, "Ver outras prefeituras: " + BR_MAPA.n[uo]] : null;
+  if (outros) html += `<div><a class="outros" target="_top" href="/mirascore?${outros[0]}">${esc(outros[1])} →</a></div>`;
+
   html += `</section><footer>Consultado em ${esc(d.consultado_em)}.</footer>`;
   $("#out").innerHTML = html;
 
@@ -2087,7 +2093,7 @@ if (BR_MAPA && window.name !== "nm-janela") (() => {  // na janelinha do botão 
     const c = $("#mp-lado");
     if (!uf) {
       const s = conta("");
-      c.innerHTML = `<div><h3>Brasil</h3><p class="sub">${num(s.t)} prefeituras</p></div>` + [["Nota A · finanças ótimas", s.A, "--m1"], ["Nota B · finanças boas", s.B, "--m1"], ["Nota C · consulte antes", s.C, "--m2"], ["Nota D · finanças ruins", s.D, "--m3"], ["Sem dados suficientes", s.x, "--m4"]]
+      c.innerHTML = `<div class="comece"><b>Comece aqui</b><span>Clique em um estado do mapa para ver as cidades e as licitações abertas.</span></div><div><h3>Resumo do Brasil</h3><p class="sub">${num(s.t)} prefeituras, em todos os estados</p></div>` + [["Nota A · finanças ótimas", s.A, "--m1"], ["Nota B · finanças boas", s.B, "--m1"], ["Nota C · consulte antes", s.C, "--m2"], ["Nota D · finanças ruins", s.D, "--m3"], ["Sem dados suficientes", s.x, "--m4"]]
         .map(([t, v, k]) => `<div class="lin"><div><span>${t}</span><b class="num">${num(v)} <small>(${pct(v / s.t * 100)})</small></b></div><i><i style="width:${v / s.t * 100}%;--k:var(${k})"></i></i></div>`).join("");
       return;
     }
