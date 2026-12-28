@@ -1007,11 +1007,10 @@ FERR_CEDO = ('<script>try{var t=parent.document.documentElement.getAttribute("da
 html body #axm{background:rgba(7,11,17,.94)!important}
 html body #axm #axh{flex-wrap:nowrap;gap:10px;font-size:15px;min-height:46px}
 html body #axm #axh #axt{color:#fff!important;font-weight:600}
-html body #axm #axh button{background:#fff!important;color:#111418!important;border:1px solid #fff!important;min-width:0;min-height:44px;padding:8px 16px;font-size:15px;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap;opacity:1}
-html body #axm #axh button:disabled{opacity:.4!important}
-html body #axm #axh button[hidden]{display:none!important}
-html body #axm #axh #axx{background:#D4AF37!important;border-color:#D4AF37!important;color:#0B0E11!important}
-@media(max-width:760px){html body #axm #axh{flex-wrap:wrap;gap:8px}html body #axm #axh #axt{flex:1 1 100%;order:-1}html body #axm #axh button{flex:1 1 auto;padding:8px 10px;font-size:14px}}
+/* só o Fechar, vazado: as páginas passam rolando e o Baixar fica na lista de arquivos */
+html body #axm #axh button:not(#axx){display:none!important}
+html body #axm #axh #axx{background:transparent!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:10px;flex:0 0 auto;width:auto;min-width:max-content;min-height:44px;padding:8px 18px;font-size:15px;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap}
+html body #axm #axh #axx:hover,html body #axm #axh #axx:focus-visible{background:rgba(212,175,55,.14)!important}
 </style><script>
 /* A janela de ver arquivos (#axm) abre na parte da tela que a pessoa está vendo, com o Fechar sempre à vista */
 (function(){
