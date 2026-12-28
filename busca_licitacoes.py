@@ -983,12 +983,51 @@ def uso_ia_somar(c, acao, lote, custo=None):
 
 
 # Começo de cada ferramenta: tema do site e cores do visual Black antes de desenhar (evita piscar azul ao atualizar)
+# Arquivos baixados em .zip dos portais chegam com os acentos trocados no nome ("Inscri+º+úo" = "Inscrição"). Aqui o nome é consertado
+# em todas as telas que recebem arquivos (File.name já devolve o nome certo).
+NOME_JS = """<script>
+function nmNome(s){s=String(s==null?"":s);
+ if(!/[+\\u251c]./.test(s)&&!/[-\\u252c][¦║]/.test(s))return s;
+ var T="ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐",R=/[+\\u251c]([ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐¦|])/g;
+ if(/[À-ÖØ-öø-ÿ]/.test(s.replace(R,"")))return s; /* já tem acento certo: não é nome trocado */
+ return s.replace(R,function(t,c,i){
+  if(c==="¦"||c==="|"){var a=s.slice(Math.max(0,i-3),i).toLowerCase(),d=s.slice(i+2,i+5).toLowerCase(),x=/n$/.test(a)&&/^mer/.test(d)||/p$/.test(a)&&/^bli/.test(d)||/j$/.test(a)&&/^ri/.test(d)||/sa$/.test(a)&&/^de/.test(d)?"ú":/[nmr]$/.test(a)&&/^(mic|nic)/.test(d)?"ô":"ó";return x}
+  return String.fromCharCode(192+T.indexOf(c))}).replace(/[-\\u252c][¦║|](?=[\\s_.\\d]|$)/g,"º")}
+(function(){try{var d=Object.getOwnPropertyDescriptor(File.prototype,"name");if(d&&d.get)Object.defineProperty(File.prototype,"name",{configurable:true,enumerable:true,get:function(){return nmNome(d.get.call(this))}})}catch(e){}})();
+</script>"""
+
+
 FERR_CEDO = ('<script>try{var t=parent.document.documentElement.getAttribute("data-theme");'
              'document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){}</script>'
              '<style id="nm-cedo">html:root:not([data-theme="light"]){--bg:#0B0E11!important;--surf:#12161B!important;--field:#0E1216!important;'
              '--ink:#F3F4F6!important;--mut:#B0B8C4!important;--line:#262D37!important;--acc:#D4AF37!important;--accfg:#0B0E11!important;'
              '--btn:#D4AF37!important;--btnh:#E2C25A!important;--ok:#10B981!important;--okbg:#0F2922!important;--bad:#EF4444!important;color-scheme:dark}'
-             'html:root:not([data-theme="light"]),html:root:not([data-theme="light"]) body{background:#0B0E11!important}</style>')
+             'html:root:not([data-theme="light"]),html:root:not([data-theme="light"]) body{background:#0B0E11!important}</style>'
+             + NOME_JS + """<style id="nm-ver">
+html body #axm{background:rgba(7,11,17,.94)!important}
+html body #axm #axh{flex-wrap:nowrap;gap:10px;font-size:15px;min-height:46px}
+html body #axm #axh #axt{color:#fff!important;font-weight:600}
+html body #axm #axh button{background:#fff!important;color:#111418!important;border:1px solid #fff!important;min-width:0;min-height:44px;padding:8px 16px;font-size:15px;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap;opacity:1}
+html body #axm #axh button:disabled{opacity:.4!important}
+html body #axm #axh button[hidden]{display:none!important}
+html body #axm #axh #axx{background:#D4AF37!important;border-color:#D4AF37!important;color:#0B0E11!important}
+@media(max-width:760px){html body #axm #axh{flex-wrap:wrap;gap:8px}html body #axm #axh #axt{flex:1 1 100%;order:-1}html body #axm #axh button{flex:1 1 auto;padding:8px 10px;font-size:14px}}
+</style><script>
+/* A janela de ver arquivos (#axm) abre na parte da tela que a pessoa está vendo, com o Fechar sempre à vista */
+(function(){
+ function pai(){try{return window.frameElement&&window.parent!==window&&window.parent.document?window.parent:null}catch(e){return null}}
+ function abrir(el){var P=pai();if(!P)return;var r=window.frameElement.getBoundingClientRect(),top=Math.max(0,-r.top),h=P.innerHeight-Math.max(0,r.top);
+  ["position:absolute","left:0","right:0","bottom:auto","top:"+top+"px","height:"+h+"px"].forEach(function(x){var i=x.indexOf(":");el.style.setProperty(x.slice(0,i),x.slice(i+1),"important")});
+  if(!P.__nmTrava){P.__nmTrava=P.document.documentElement.style.overflow||"-";P.document.documentElement.style.overflow="hidden"}
+  if(!el.__nmRol){el.__nmRol=function(){if(!el.hidden)abrir(el)};P.addEventListener("scroll",el.__nmRol,{passive:true});P.addEventListener("resize",el.__nmRol)}}
+ function fechar(el){var P=pai();if(P&&el.__nmRol){P.removeEventListener("scroll",el.__nmRol);P.removeEventListener("resize",el.__nmRol);el.__nmRol=null}
+  ["position","left","right","bottom","top","height"].forEach(function(k){el.style.removeProperty(k)});
+  if(P&&P.__nmTrava&&!document.querySelector("#mpv:not([hidden]),#axm:not([hidden])")){P.document.documentElement.style.overflow=P.__nmTrava==="-"?"":P.__nmTrava;P.__nmTrava=null}}
+ function busca(){var el=document.getElementById("axm");if(!el||el.__nmOlho)return;el.__nmOlho=1;
+  var f=function(){el.hidden?fechar(el):abrir(el)};new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["hidden"]});if(!el.hidden)f()}
+ document.addEventListener("DOMContentLoaded",function(){busca();new MutationObserver(busca).observe(document.body,{childList:true})})
+})();
+</script>""")
 
 
 # Logo dos documentos: uma só por conta, colocada em Minha conta (cartão ao lado), que sai na Proposta e na Manifestação.
@@ -9147,7 +9186,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(dados)
             return
         if u.path in ("/", "/index.html", "/licitacao", "/gastos", "/mirascore", "/alertas", "/mensagens", "/atendimento", "/robo", "/meu-dia", "/participacoes", "/documentos", "/fornecedores", "/tutorial", "/como-usar", "/manifestacao", "/calculadora", "/fornecedor", "/proposta", "/leitor", "/painel", "/carteira", "/certificado"):
-            pagina = PAGINA.replace("__EXT_VER__", extensao_versao())
+            pagina = PAGINA.replace("__EXT_VER__", extensao_versao()).replace("</head>", NOME_JS + "</head>", 1)
             if _senha_site():
                 from html import escape
                 c = _conta(self) or {}

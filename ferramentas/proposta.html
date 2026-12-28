@@ -177,7 +177,7 @@ var W="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/",st=null,cur=null
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function loadPdf(){return new Promise(function(res,rej){if(window.pdfjsLib)return res();var s=document.createElement("script");s.src=W+"pdf.min.js";s.onload=function(){pdfjsLib.GlobalWorkerOptions.workerSrc=W+"pdf.worker.min.js";res()};s.onerror=function(){rej(new Error("pdfjs"))};document.head.appendChild(s)})}
 function modal(){var m=document.getElementById("axm");if(m)return m;m=document.createElement("div");m.id="axm";m.hidden=true;
- m.innerHTML='<div id="axh"><span id="axt"></span><button id="axp" type="button">◀ Anterior</button><button id="axn" type="button">Próxima ▶</button><button id="axd" type="button">Baixar</button><button id="axx" type="button">Fechar</button></div><div id="axb"></div>';document.body.appendChild(m);
+ m.innerHTML='<div id="axh"><span id="axt"></span><button id="axp" type="button">◀ Anterior</button><button id="axn" type="button">Próxima ▶</button><button id="axd" type="button">Baixar</button><button id="axx" type="button">✕ Fechar</button></div><div id="axb"></div>';document.body.appendChild(m);
  document.getElementById("axx").onclick=function(){m.hidden=true;document.getElementById("axb").innerHTML=""};
  document.getElementById("axp").onclick=function(){if(cur&&cur.p>1){cur.p--;draw()}};
  document.getElementById("axn").onclick=function(){if(cur&&cur.pdf&&cur.p<cur.pdf.numPages){cur.p++;draw()}};
@@ -203,7 +203,7 @@ async function view(f){var m=modal(),b=document.getElementById("axb");m.hidden=f
   else{cur={file:f};pv.hidden=nx.hidden=true;var pre=document.createElement("pre");pre.textContent=(await f.text()).slice(0,200000);b.appendChild(pre)}
  }catch(e){b.innerHTML='<pre>Não consegui abrir este arquivo aqui.</pre>'}}
 function render(el,items,o){o=o||{};if(!el)return;if(!items||!items.length){el.innerHTML="";return}
- var h='<div class="axl">';items.forEach(function(x,i){h+='<div class="axi"><b>'+(i+1)+'</b><span class="n" title="'+esc(x.name)+'">'+esc(x.name)+'</span><div class="ac"><small>'+(x.pages?x.pages+" pág."+(x.note?" · ":""):"")+(x.noteHtml||esc(x.note||""))+'</small>'+(x.file?'<button class="axb v" type="button" data-axv="'+i+'">Ver</button><button class="axb v" type="button" data-axd="'+i+'">Baixar</button>':'')+(x.removable===false?'':'<button class="axb" type="button" data-axr="'+i+'" aria-label="Remover">✕</button>')+'</div></div>'});
+ var h='<div class="axl">';items.forEach(function(x,i){h+='<div class="axi"><b>'+(i+1)+'</b><span class="n" title="'+esc((window.nmNome?nmNome(x.name):x.name))+'">'+esc((window.nmNome?nmNome(x.name):x.name))+'</span><div class="ac"><small>'+(x.pages?x.pages+" pág."+(x.note?" · ":""):"")+(x.noteHtml||esc(x.note||""))+'</small>'+(x.file?'<button class="axb v" type="button" data-axv="'+i+'">Ver</button><button class="axb v" type="button" data-axd="'+i+'">Baixar</button>':'')+(x.removable===false?'':'<button class="axb" type="button" data-axr="'+i+'" aria-label="Remover">✕</button>')+'</div></div>'});
  el.innerHTML=h+'</div>';
  el.onclick=function(e){var b=e.target.closest("[data-axv],[data-axd],[data-axr]");if(!b)return;
   if(b.hasAttribute("data-axv")){view(items[+b.getAttribute("data-axv")].file)}
