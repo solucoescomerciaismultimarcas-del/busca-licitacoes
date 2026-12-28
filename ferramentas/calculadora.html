@@ -164,7 +164,7 @@ var W="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/",st=null,cur=null
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function loadPdf(){return new Promise(function(res,rej){if(window.pdfjsLib)return res();var s=document.createElement("script");s.src=W+"pdf.min.js";s.onload=function(){pdfjsLib.GlobalWorkerOptions.workerSrc=W+"pdf.worker.min.js";res()};s.onerror=function(){rej(new Error("pdfjs"))};document.head.appendChild(s)})}
 function modal(){var m=document.getElementById("axm");if(m)return m;m=document.createElement("div");m.id="axm";m.hidden=true;
- m.innerHTML='<div id="axh"><span id="axt"></span><button id="axp" type="button">◀ Anterior</button><button id="axn" type="button">Próxima ▶</button><button id="axd" type="button">Baixar</button><button id="axx" type="button">✕ Fechar</button></div><div id="axb"></div>';document.body.appendChild(m);
+ m.innerHTML='<div id="axh"><span id="axt"></span><button id="axp" type="button">◀ Anterior</button><button id="axn" type="button">Próxima ▶</button><button id="axd" type="button">Baixar</button><button id="axx" type="button" title="Fechar" aria-label="Fechar">✕</button></div><div id="axb"></div>';document.body.appendChild(m);
  document.getElementById("axx").onclick=function(){m.hidden=true;document.getElementById("axb").innerHTML=""};
  document.getElementById("axp").onclick=function(){if(cur&&cur.p>1){cur.p--;draw()}};
  document.getElementById("axn").onclick=function(){if(cur&&cur.pdf&&cur.p<cur.pdf.numPages){cur.p++;draw()}};

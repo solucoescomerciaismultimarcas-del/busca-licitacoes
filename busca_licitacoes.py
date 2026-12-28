@@ -1009,7 +1009,7 @@ html body #axm #axh{flex-wrap:nowrap;gap:10px;font-size:15px;min-height:46px}
 html body #axm #axh #axt{color:#fff!important;font-weight:600}
 /* só o Fechar, vazado: as páginas passam rolando e o Baixar fica na lista de arquivos */
 html body #axm #axh button:not(#axx){display:none!important}
-html body #axm #axh #axx{background:transparent!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:10px;flex:0 0 auto;width:auto;min-width:max-content;min-height:44px;padding:8px 18px;font-size:15px;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap}
+html body #axm #axh #axx{background:transparent!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:10px;flex:0 0 40px;width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap}
 html body #axm #axh #axx:hover,html body #axm #axh #axx:focus-visible{background:rgba(212,175,55,.14)!important}
 </style><script>
 /* A janela de ver arquivos (#axm) abre na parte da tela que a pessoa está vendo, com o Fechar sempre à vista */
