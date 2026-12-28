@@ -180,6 +180,7 @@ async function processar(m) {
     if (m.tipo === "disputa") {
       for (const x of (Array.isArray(m.dados) ? m.dados : [m.dados])) if (x && x.numero != null) await roboAvaliar(c, String(x.numero), x);
     }
+    if (m.tipo === "ranking" && m.item) await roboAvaliar(c, String(m.item), {});  // a lista mudou: a colocação pode ter mudado
   }
 }
 // posição na fase de lances: quantos fornecedores têm valor menor que o meu (pela lista "melhores valores por fornecedor")
@@ -243,7 +244,7 @@ chrome.runtime.onMessageExternal.addListener((m, quem, responder) => {
 // Dá o lance usando a PRÓPRIA tela do Compras.gov.br (preenche "Novo lance" e clica "Enviar lance"), na sessão da pessoa.
 // Travas: nunca abaixo do piso; só quando não está em 1º; intervalo mínimo entre lances; limite de lances por item;
 // para tudo se aparecer captcha; desliga o item depois de 3 lances sem confirmação.
-const ROBO0 = { cfg: {}, modo: "ensaio", pausado: false, intervalo: 20 };
+const ROBO0 = { cfg: {}, modo: "ensaio", pausado: false, intervalo: 20, fila: true };
 async function roboLer() { const r = await chrome.storage.local.get({ robo: ROBO0, roboEst: {}, roboLog: [], leitura: null }); r.robo = Object.assign({}, ROBO0, r.robo); return r; }
 async function roboAnota(txt, compra, item, tipo) {
   const { roboLog } = await chrome.storage.local.get({ roboLog: [] });
@@ -251,6 +252,20 @@ async function roboAnota(txt, compra, item, tipo) {
   await chrome.storage.local.set({ roboLog: roboLog.slice(0, 150) });
 }
 const roboEspera = {};
+// O 1º lugar já está abaixo do Stop: procura a melhor colocação que ainda cabe no Stop (2º, 3º...), pela lista
+// "Melhores valores por fornecedor". Nunca devolve valor abaixo do Stop nem maior que o meu lance atual.
+function roboFila(vals, meu, piso, passo, im) {
+  if (!vals || !vals.length) return { semLista: true };
+  const cent = (v) => Math.floor(v * 100 + 1e-6) / 100, dmin = (v) => im ? (im.pct ? v * im.v / 100 : im.v) : 0;
+  for (const v of vals.slice().sort((a, b) => a - b)) {
+    if (meu != null && v >= meu - 1e-9) break;  // daqui para baixo na lista, já estou na frente
+    let nv = cent(v - Math.max(passo, dmin(v)));
+    if (meu != null) nv = Math.min(nv, cent(meu - dmin(meu)));  // o intervalo mínimo vale também sobre o meu próprio lance
+    while (nv >= piso - 1e-9 && vals.some((w) => Math.abs(w - nv) < 1e-6)) nv = Math.round(nv * 100 - 1) / 100;  // não empata com ninguém
+    if (nv >= piso - 1e-9 && nv > 0) return { valor: nv, pos: 1 + vals.filter((w) => w <= nv + 1e-9).length };
+  }
+  return {};
+}
 async function roboAvaliar(c, n, x) {
   const key = c.id + "|" + n;
   const { robo, roboEst } = await roboLer();
@@ -272,8 +287,26 @@ async function roboAvaliar(c, n, x) {
   const passo = Number(cfg.passo) > 0 ? Number(cfg.passo) : 0.01, piso = Number(cfg.piso);
   // respeita o intervalo mínimo do Compras.gov.br (ex.: 1% abaixo do melhor valor) e baixa pelo menos o que a pessoa escolheu
   const im = (c.cab || {}).intMin, dmin = im ? (im.pct ? melhor * im.v / 100 : im.v) : 0;
-  const novo = Math.floor((melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100;  // em centavos, para baixo: fica sempre dentro do mínimo
+  let novo = Math.floor((melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100, naFila = 0;  // em centavos, para baixo: fica sempre dentro do mínimo
   if (!(piso > 0)) { await salvar(); return; }
+  if (novo < piso && robo.fila !== false) {
+    const f = roboFila((c.ranking || {})[n], meu, piso, passo, im);
+    if (!est.naFila) {
+      est.naFila = true; est.filaFim = false;
+      await roboAnota(`🛑 O 1º lugar está em ${brlx(melhor)} e cobrir ficaria abaixo do seu Stop (${brlx(piso)}). Não vou atrás dele: agora busco a melhor colocação que cabe no seu limite`, c.id, n, "piso");
+      roboAvisar(c, n, "🛑 1º lugar abaixo do seu Stop · item " + n, `Melhor valor: ${brlx(melhor)} · seu Stop: ${brlx(piso)}. O robô vai buscar a melhor colocação dentro do seu limite.`);
+    }
+    if (f.semLista) {
+      if (!est.semLista) { est.semLista = true; await roboAnota('⚠ Para buscar a colocação, abra no item a aba "Melhores valores por fornecedor" do Compras.gov.br', c.id, n, "piso"); }
+      await salvar(); return;
+    }
+    est.semLista = false;
+    if (!(f.valor > 0)) {
+      if (!est.filaFim) { est.filaFim = true; await roboAnota(`✋ Parei${d.pos ? " em " + d.pos + "º" : ""}: subir mais ficaria abaixo do seu Stop (${brlx(piso)})`, c.id, n, "piso"); }
+      await salvar(); return;
+    }
+    novo = f.valor; naFila = f.pos; est.filaFim = false;
+  } else if (novo >= piso) est.naFila = false;
   if (novo < piso) {
     if (!est.noPiso) { est.noPiso = true; await roboAnota(`🛑 Parei: o próximo lance (${brlx(novo)}) ficaria abaixo do seu Stop (${brlx(piso)})`, c.id, n, "piso"); roboAvisar(c, n, "🛑 Robô chegou no seu Stop · item " + n, `Melhor valor: ${brlx(melhor)} · seu Stop: ${brlx(piso)}. Ele não vai abaixo disso.`); }
     await salvar(); return;
@@ -300,7 +333,7 @@ async function roboAvaliar(c, n, x) {
     if (r && r.captcha) { robo.pausado = true; await chrome.storage.local.set({ robo }); roboAvisar(c, n, "⛔ Robô pausado: o Compras.gov.br pediu captcha", "Resolva o captcha na tela e ligue o robô de novo."); }
     return;
   }
-  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (melhor era ${brlx(melhor)})${r.aviso ? " · a tela disse: " + r.aviso : ""}` : `✎ Manual: preenchi ${brlx(novo)} no campo do Compras.gov.br. Para enviar, clique em Enviar no MiraRobô.`, c.id, n, enviar ? "lance" : "ensaio");
+  await roboAnota(enviar ? `➤ Lance enviado: ${brlx(novo)} (${naFila ? `buscando o ${naFila}º lugar` : `melhor era ${brlx(melhor)}`})${r.aviso ? " · a tela disse: " + r.aviso : ""}` : `✎ Manual: preenchi ${brlx(novo)} no campo do Compras.gov.br. Para enviar, clique em Enviar no MiraRobô.`, c.id, n, enviar ? "lance" : "ensaio");
 }
 // Modo manual: a pessoa clicou em "Enviar" no MiraRobô. Mesmas travas: nunca abaixo do piso, só com a tela de lances aberta.
 async function roboLancar(compra, n, valor) {

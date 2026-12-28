@@ -4739,7 +4739,7 @@ async function paginaRobo() {
   async function salvar(extra) {
     salvos++;
     Object.assign(ROBO, extra || {});
-    await pedirExtensao({pedido: "roboSalvar", robo: {cfg: ROBO.cfg, modo: ROBO.modo, pausado: ROBO.pausado, intervalo: ROBO.intervalo}});
+    await pedirExtensao({pedido: "roboSalvar", robo: {cfg: ROBO.cfg, modo: ROBO.modo, pausado: ROBO.pausado, intervalo: ROBO.intervalo, fila: ROBO.fila !== false}});
     atualizar();
   }
   const NOME_UASG = {};
@@ -4751,13 +4751,28 @@ async function paginaRobo() {
     if (lig.checked && !(c.piso > 0)) { lig.checked = false; alert("Coloque o seu Stop (o menor valor que você aceita) antes de ligar o robô neste item."); }
     c.ligado = lig.checked;
   }
+  let FILA_OK = false;  // a extensão instalada (0.40 em diante) sabe buscar a melhor colocação
+  function proxLance(l, i, c) {  // mesma conta da extensão: cobre o 1º; se ele passou do Stop, a melhor colocação que ainda cabe
+    const dp = i.disp || {}, im = l.intMin, passo = c.passo || 0.01, cent = (v) => Math.floor(v * 100 + 1e-6) / 100, dmin = (v) => im ? (im.pct ? v * im.v / 100 : im.v) : 0;
+    if (dp.melhor == null) return {v: null};
+    const v = cent(dp.melhor - Math.max(passo, dmin(dp.melhor)));
+    if (!(c.piso > 0) || v >= c.piso) return {v};
+    if (!FILA_OK || ROBO.fila === false) return {v, stop: 1};
+    const vals = (i.rk || []).slice().sort((a, b) => a - b);
+    for (const w of vals) {
+      if (dp.meu != null && w >= dp.meu - 1e-9) break;
+      let nv = cent(w - Math.max(passo, dmin(w)));
+      if (dp.meu != null) nv = Math.min(nv, cent(dp.meu - dmin(dp.meu)));
+      while (nv >= c.piso - 1e-9 && vals.some((z) => Math.abs(z - nv) < 1e-6)) nv = Math.round(nv * 100 - 1) / 100;
+      if (nv >= c.piso - 1e-9 && nv > 0) return {v: nv, pos: 1 + vals.filter((z) => z <= nv + 1e-9).length};
+    }
+    return {v, stop: 1, semLista: !vals.length};
+  }
   function estadoItem(l, i) {  // ok = em 1º · robo = perdendo com o robô ligado · perde = perdendo sem robô · stop = chegou no Stop · enc = encerrado
     const dp = i.disp || {}, c = (ROBO.cfg || {})[l.id + "|" + i.n] || {};
     if (dispAcabou(dp)) return "enc";
     if (dp.ganhando) return "ok";
-    const passo = c.passo || 0.01, im = l.intMin, dmin = im && dp.melhor != null ? (im.pct ? dp.melhor * im.v / 100 : im.v) : 0;
-    const prox = dp.melhor != null ? Math.floor((dp.melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100 : null;
-    if (c.ligado && c.piso > 0 && prox != null && prox < c.piso) return "stop";
+    if (c.ligado && proxLance(l, i, c).stop) return "stop";
     if (dp.melhor == null) return "";
     return c.ligado ? "robo" : "perde";
   }
@@ -4781,6 +4796,7 @@ async function paginaRobo() {
       <section class="secao"><div class="rb-res" id="rb-res"></div><div class="rb-atl" id="rb-atl"></div><div class="rb-ctl">
         <div class="rb-modo"><button type="button" data-modo="ensaio">✎ Manual</button><button type="button" data-modo="auto" class="auto">⚡ Automático</button></div>
         <label class="rb-int">Intervalo entre lances <input type="text" id="rb-int" inputmode="numeric"> s</label>
+        <label class="rb-int" id="rb-fila-l" hidden title="Se o 1º lugar já estiver abaixo do seu Stop, o robô não vai atrás dele: busca o 2º, o 3º... a melhor colocação que cabe no seu limite."><input type="checkbox" id="rb-fila" style="width:17px;height:17px;padding:0;accent-color:var(--gold)"> Se o 1º passar do meu Stop, buscar a melhor colocação</label>
         <button type="button" class="rb-parar" id="rb-parar">⏸ Parar tudo</button>
         <span class="rb-st" id="rb-st"></span></div>
         <div class="rb-aviso" id="rb-aviso"></div><div class="rb-leit" id="rb-leit"></div></section>
@@ -4794,6 +4810,7 @@ async function paginaRobo() {
     });
     $("#rb-int").value = ROBO.intervalo || 20;
     $("#rb-int").onchange = () => { let v = Math.round(num($("#rb-int").value) || 20); if (v < 5) v = 5; $("#rb-int").value = v; salvar({intervalo: v}); };
+    $("#rb-fila").onchange = (e) => salvar({fila: e.target.checked});
     $("#rb-parar").onclick = () => salvar({pausado: !ROBO.pausado});
     alvo.querySelectorAll(".rb-tira").forEach((b) => b.onclick = async () => {
       if (!confirm("Remover esta disputa do robô?\n\nO robô para de dar lances nos itens dela. Se você abrir essa sala de disputa de novo no Compras.gov.br, ela volta a aparecer aqui.")) return;
@@ -4816,13 +4833,13 @@ async function paginaRobo() {
       alvo.innerHTML = topo + `<section class="secao"><h3>Instale a extensão do NaMiraPregão</h3><p class="txt">O robô funciona pela extensão, no seu Chrome, com a sala de disputa do Compras.gov.br aberta.</p><p class="txt">É <b>a mesma extensão</b> das Mensagens do pregoeiro: se já instalou, só atualize para a versão nova. <a href="/tutorial">Ver como instalar →</a></p><p><a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v__EXT_VER__</a></p></section>`;
       montado = ""; return;
     }
-    ROBO = r.robo; ROBO.cfg = ROBO.cfg || {};
+    ROBO = r.robo; ROBO.cfg = ROBO.cfg || {}; FILA_OK = (+String(r.versao || "0").split(".")[0] || 0) * 1000 + (+String(r.versao || "0").split(".")[1] || 0) >= 40;
     const agora = Date.now();
     let ocultas = {}; try { ocultas = JSON.parse(localStorage.getItem("rb-ocultas") || "{}"); } catch (e) {}
     LIC = Object.values(d.compras || {}).filter((c) => c.disputa && Object.keys(c.disputa).length && agora - (c.visto || 0) < 2 * 86400e3 && !(ocultas[c.id] >= (c.visto || 0)))
       .sort((a, b) => (b.visto || 0) - (a.visto || 0)).map((c) => {
         const i = c.info || {};
-        const itens = Object.keys(c.disputa).sort((a, b) => a - b).map((n) => Object.assign({n}, (c.itens || []).find((x) => String(x.n) === n) || {}, {disp: c.disputa[n]}));
+        const itens = Object.keys(c.disputa).sort((a, b) => a - b).map((n) => Object.assign({n}, (c.itens || []).find((x) => String(x.n) === n) || {}, {disp: c.disputa[n], rk: (c.ranking || {})[n] || []}));
         const cab = c.cab || {}, cid = String(c.id || ""), mel = (m) => { const t = MOD_CN[m] || "Compra"; return t + (/^(Pregão|Leilão|Concurso)$/.test(t) ? " Eletrônico" : " Eletrônica"); }, lei = (cab.titulo || "").match(/\(lei[^)]*\)/i);
         const porId = /^\d{17}$/.test(cid) ? `${mel(+cid.slice(6, 8))} Nº ${+cid.slice(8, 13)}/${cid.slice(13)}` : "Compra " + cid;
         return {id: c.id, visto: c.visto || 0, titulo: (cab.titulo || "").replace(/\s*\(lei[^)]*\)/i, "") || (i.numero ? `${mel(i.modalidade)} Nº ${i.numero}/${i.ano}` : porId), lei: lei ? lei[0] : "",
@@ -4849,11 +4866,12 @@ async function paginaRobo() {
     setTimeout(() => fimDisputa(LIC), 300);  // parabéns (com confetes) ou "não foi dessa vez", quando um item encerra
     // controles
     alvo.querySelectorAll(".rb-modo button").forEach((b) => b.classList.toggle("on", b.dataset.modo === (ROBO.modo || "ensaio")));
+    $("#rb-fila-l").hidden = !FILA_OK; $("#rb-fila").checked = ROBO.fila !== false;
     const pb = $("#rb-parar"); pb.textContent = ROBO.pausado ? "▶ Retomar" : "⏸ Parar tudo"; pb.classList.toggle("ret", !!ROBO.pausado);
     const lig = Object.values(ROBO.cfg).filter((c) => c.ligado).length;
     $("#rb-st").innerHTML = ROBO.pausado ? "<b>Pausado.</b> Nenhum lance será dado." : `<b>${lig}</b> ${lig === 1 ? "item" : "itens"} com robô ligado · modo <b>${ROBO.modo === "auto" ? "Automático" : "Manual"}</b>`;
     $("#rb-aviso").innerHTML = ROBO.modo === "auto"
-      ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu Stop</b>. Deixe a sala de disputa aberta no Chrome e o computador ligado."
+      ? "⚡ <b>Automático:</b> quando alguém passar na sua frente, o robô dá o lance (melhor valor − o quanto baixar), <b>nunca abaixo do seu Stop</b>. " + (FILA_OK && ROBO.fila !== false ? "Se o 1º já estiver abaixo do seu Stop, ele busca a <b>melhor colocação</b> que cabe no seu limite: deixe aberta no item a aba <b>Melhores valores por fornecedor</b>. " : "") + "Deixe a sala de disputa aberta no Chrome e o computador ligado."
       : "✎ <b>Manual:</b> o robô calcula o próximo lance e <b>você decide</b>: clique em <b>Enviar</b> no item, aqui mesmo, e o robô dá o lance na tela do Compras.gov.br (que precisa estar aberta no Chrome).";
     // resumo e atalhos do painel de atenção
     const ATV = LIC.filter((l) => !l.acabou), nAt = ATV.reduce((s, l) => s + l.nAt, 0), nOk = ATV.reduce((s, l) => s + l.nOk, 0), nPar = ATV.filter((l) => l.alerta).length;
@@ -4874,9 +4892,8 @@ async function paginaRobo() {
       tr.querySelector(".meu").textContent = dp.meu != null ? brl4(dp.meu) : "—";
       const enc = dispAcabou(dp);
       tr.querySelector(".sit").innerHTML = enc ? "Encerrado" : dp.ganhando ? `<span class="rb-g" title="Você está em 1º lugar">🥇 1º</span>` : `<span class="rb-p${dp.pos == 2 || dp.pos == 3 ? " rb-med" : ""}">${dp.pos ? ({2: "🥈 ", 3: "🥉 "}[dp.pos] || "") + dp.pos + "º" + (posOk(dp) || !dp.posQ ? "" : `<small style="display:block;font-weight:500;font-size:11px;opacity:.8">às ${new Date(dp.posQ).toLocaleTimeString("pt-BR").slice(0, 5)}</small>`) : "Perdendo"}</span>`;
-      const passo = c.passo || 0.01, im = l.intMin, dmin = im && dp.melhor != null ? (im.pct ? dp.melhor * im.v / 100 : im.v) : 0;
-      const prox = dp.melhor != null ? Math.floor((dp.melhor - Math.max(passo, dmin)) * 100 + 1e-6) / 100 : null;  // nunca menos que o intervalo mínimo do Compras.gov.br
-      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : c.piso > 0 && prox < c.piso ? `<span style="color:var(--warn)" title="O próximo lance ficaria abaixo do seu Stop: o robô parou neste item">Stop</span>` : brl4(prox) + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
+      const px = proxLance(l, i, c), prox = px.v;  // nunca menos que o intervalo mínimo do Compras.gov.br
+      tr.querySelector(".rb-prox").innerHTML = enc ? "—" : dp.ganhando ? `<span style="color:var(--dim)">— em 1º</span>` : prox == null ? "—" : px.stop ? `<span style="color:var(--warn)" title="${px.semLista && FILA_OK && ROBO.fila !== false ? "Para buscar a colocação, abra no item a aba Melhores valores por fornecedor do Compras.gov.br" : "O próximo lance ficaria abaixo do seu Stop: o robô parou neste item"}">Stop</span>` : brl4(prox) + (px.pos ? `<small style="display:block;color:var(--dim);font-size:11px">para o ${px.pos}º lugar</small>` : "") + (ROBO.modo !== "auto" && prox > 0 ? ` <button type="button" class="rb-env" data-id="${esc(l.id)}" data-n="${esc(i.n)}" data-v="${prox}" data-tit="${esc(l.titulo)}">Enviar</button>` : "");
       const ch = tr.querySelector(".lig"); if (document.activeElement !== ch) ch.checked = !!c.ligado;
     }
     // extensão desatualizada: avisa e oferece o download da versão nova
