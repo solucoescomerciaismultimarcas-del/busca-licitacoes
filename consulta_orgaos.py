@@ -246,7 +246,11 @@ def siconfi(path, params):
         q = dict(params)
         if offset:
             q["offset"] = offset
-        d = http_get(f"{SICONFI}/{path}?{urllib.parse.urlencode(q)}")
+        url = f"{SICONFI}/{path}?{urllib.parse.urlencode(q)}"
+        try:
+            d = http_get(url, timeout=20)
+        except Exception:  # às vezes o Tesouro trava uma resposta: tenta mais uma vez
+            d = http_get(url, timeout=25)
         it = d.get("items", [])
         items += it
         if not d.get("hasMore") or not it or offset > 60000:
@@ -360,25 +364,31 @@ def _rreo_fornecedores(items):
 def prazo_ente(id_ente):
     """Prazo médio estimado de pagamento a fornecedores, pelo último RREO entregue."""
     hoje = date.today()
-    tentativas = [(hoje.year, n) for n in range(6, 0, -1)] + [(hoje.year - 1, 6)]
-    for ano, per in tentativas:
-        if ano == hoje.year and per * 2 > hoje.month + 1:
-            continue  # bimestre ainda não terminou
+    tentativas = [(hoje.year, n) for n in range(6, 0, -1) if n * 2 <= hoje.month + 1] + [(hoje.year - 1, 6)]  # só bimestres já terminados
+
+    def ler(x):
+        ano, per = x
         try:
-            its = cached(f"rreo1{id_ente}{ano}{per}", 21600, lambda: siconfi("rreo", {
+            return cached(f"rreo1{id_ente}{ano}{per}", 21600, lambda: siconfi("rreo", {
                 "an_exercicio": ano, "nr_periodo": per, "co_tipo_demonstrativo": "RREO",
                 "no_anexo": "RREO-Anexo 01", "id_ente": id_ente}))
         except Exception:
-            continue
-        if not its:
-            continue
-        liq, pago = _rreo_fornecedores(its)
-        if liq <= 0 or pago <= 0:
-            continue
-        dias = round(per * 365 / 6)
-        return {"dias": max(0, round((liq - pago) / (pago / dias))), "liquidado": liq, "pago": pago,
-                "fila": max(liq - pago, 0), "ano": ano, "periodo": f"{per}º bimestre de {ano}",
-                "fonte": "RREO (relatório bimestral do Tesouro), só despesas com fornecedores"}
+            return None
+
+    for i in range(0, len(tentativas), 3):  # três por vez, do mais novo para o mais antigo
+        grupo = tentativas[i:i + 3]
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            lidos = list(ex.map(ler, grupo))
+        for (ano, per), its in zip(grupo, lidos):
+            if not its:
+                continue
+            liq, pago = _rreo_fornecedores(its)
+            if liq <= 0 or pago <= 0:
+                continue
+            dias = round(per * 365 / 6)
+            return {"dias": max(0, round((liq - pago) / (pago / dias))), "liquidado": liq, "pago": pago,
+                    "fila": max(liq - pago, 0), "ano": ano, "periodo": f"{per}º bimestre de {ano}",
+                    "fonte": "RREO (relatório bimestral do Tesouro), só despesas com fornecedores"}
     return None
 
 
@@ -474,7 +484,24 @@ def ler_tabela(raw):
     return list(csv.reader(io.StringIO(txt), delimiter=delim))
 
 
+_capag_reserva = None
+
+
 def capag_tabela(tipo):
+    """A planilha já baixada ou, enquanto ela não chega, a cópia guardada em capag_reserva.json. Nunca faz o cliente esperar o download (20 a 50 s)."""
+    global _capag_reserva
+    with _lock:
+        t = _cache.get("capag" + tipo, (0, None))[1]
+    if t:
+        return t
+    if _capag_reserva is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "capag_reserva.json"), encoding="utf-8") as f:
+            _capag_reserva = json.load(f)
+    return _capag_reserva[tipo]
+
+
+def baixar_capag(tipo):
+    """Baixa a planilha do Tesouro em segundo plano. Se falhar, continua valendo a anterior."""
     def f():
         pk = http_get(CKAN + f"capag-{tipo}")
         res = pk["result"]["resources"]
@@ -489,7 +516,11 @@ def capag_tabela(tipo):
                 except Exception:
                     continue
         return None
-    return cached("capag" + tipo, 86400, f)
+    v = f()
+    if not v:
+        raise RuntimeError("planilha CAPAG não encontrada")
+    with _lock:
+        _cache["capag" + tipo] = (time.time(), v)
 
 
 def capag_do_ente(ente):
@@ -2209,17 +2240,21 @@ if (BR_MAPA && window.name !== "nm-janela") (() => {  // na janelinha do botão 
 
 
 def aquecer():
-    """Baixa as listas grandes assim que o site liga e renova a cada 12 horas."""
+    """Baixa as listas grandes assim que o site liga e renova a cada 12 horas (ou em 30 minutos, se o Tesouro falhar)."""
+    def entes():
+        v = siconfi("entes", {})
+        if v:
+            with _lock:
+                _cache["entes"] = (time.time(), v)
+
     while True:
-        for f in (lista_entes, lambda: capag_tabela("municipios"), lambda: capag_tabela("estados")):
+        falhou = False
+        for f in (entes, lambda: baixar_capag("municipios"), lambda: baixar_capag("estados")):
             try:
                 f()
             except Exception:
-                pass
-        time.sleep(12 * 3600)
-        with _lock:
-            for k in ("entes", "capagmunicipios", "capagestados"):
-                _cache.pop(k, None)
+                falhou = True
+        time.sleep(1800 if falhou else 12 * 3600)
 
 
 def main():
