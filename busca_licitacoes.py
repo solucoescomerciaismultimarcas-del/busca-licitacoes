@@ -599,6 +599,8 @@ def detalhes(id_pncp):
                               "qtd": i.get("quantidade"), "un": i.get("unidadeMedida") or "",
                               "vu": i.get("valorUnitarioEstimado"), "vt": i.get("valorTotal"),
                               "tipo": i.get("materialOuServicoNome") or "",
+                              "cat": (("S" if i.get("materialOuServico") == "S" else "M") + str(i.get("catalogoCodigoItem") or ""))
+                              if (i.get("catalogo") or {}).get("id") == 1 and str(i.get("catalogoCodigoItem") or "").isdigit() else "",
                               "me": i.get("tipoBeneficioNome") or "", "situacao": i.get("situacaoCompraItemNome") or ""})
         except Exception as e:
             erros.append("itens: " + erro_txt(e))
@@ -1523,6 +1525,69 @@ def gasto_pdm(texto):
     return res
 
 
+def _embalagem(r):
+    """("Caixa com 5.000 un", "caixa|5000|un") a partir do registro de uma compra."""
+    nome = (r.get("nomeUnidadeFornecimento") or {"CX": "Caixa", "PCT": "Pacote", "UN": "Unidade", "KG": "Quilograma"}.get(
+        r.get("siglaUnidadeFornecimento") or "") or r.get("nomeUnidadeMedida") or r.get("siglaUnidadeFornecimento") or "Não informada").strip().capitalize()
+    cap, med = float(r.get("capacidadeUnidadeFornecimento") or 0), (r.get("siglaUnidadeMedida") or "").strip()
+    if not r.get("siglaUnidadeFornecimento") and not r.get("nomeUnidadeFornecimento"):  # serviço: só tem a unidade de medida
+        cap = 0
+    if cap <= 0:
+        return nome + (" (tamanho não informado)" if nome in ("Caixa", "Pacote", "Frasco", "Galão", "Fardo", "Saco") else ""), nome.lower() + "||"
+    num = f"{cap:,.3f}".rstrip("0").rstrip(".").replace(",", "x").replace(".", ",").replace("x", ".")
+    return f"{nome} com {num} {med.lower() if med not in ('L', 'ML') else {'L': 'L', 'ML': 'ml'}[med]}".strip(), f"{nome.lower()}|{cap:g}|{med.lower()}"
+
+
+def vendas_item(cat):
+    """Por quanto o mesmo item do catálogo já foi vendido no Compras.gov.br (últimos 12 meses; se houver poucas vendas, 3 anos)."""
+    m = re.match(r"^([MS])(\d{1,9})$", cat or "")
+    if not m:
+        raise ValueError("Este item não tem o código do Compras.gov.br.")
+    chave = "vendas|" + cat
+    with _lock:
+        if chave in _cache and time.time() - _cache[chave][0] < 12 * 3600:
+            return _cache[chave][1]
+    dias = lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() - n * 86400))
+    ano, tres = dias(365), dias(3 * 365)
+    if m.group(1) == "M":
+        base = f"{COMPRAS_DADOS}/modulo-pesquisa-preco/1_consultarMaterial?tamanhoPagina=500&tipo=codigoItemCatalogo&codigo={m.group(2)}"
+    else:
+        base = f"{COMPRAS_DADOS}/modulo-pesquisa-preco/3_consultarServico?tamanhoPagina=500&codigoItemCatalogo={m.group(2)}"
+    linhas = []
+    for n in range(1, 5):
+        for t in (1, 2, 3):
+            try:
+                d = http_get(f"{base}&pagina={n}", timeout=25) or {}
+                break
+            except Exception:
+                if t == 3:
+                    raise
+                time.sleep(t)
+        r = d.get("resultado") or []
+        linhas += r
+        if n >= int(d.get("totalPaginas") or 1) or not r or max(str(x.get("dataCompra") or "") for x in r[-20:]) < ano:
+            break  # vêm das mais novas para as mais antigas
+    vendas = []
+    for r in linhas:
+        data, preco = str(r.get("dataCompra") or "")[:10], float(r.get("precoUnitario") or 0)
+        if data < tres or preco < 0.01 or float(r.get("percentualMaiorDesconto") or 0) > 0:
+            continue
+        nome, ch = _embalagem(r)
+        mun = str(r.get("municipio") or "").strip().title()
+        for a in (" De ", " Da ", " Do ", " Das ", " Dos ", " E "):
+            mun = mun.replace(a, a.lower())
+        vendas.append({"d": data, "l": "/".join(x for x in (mun, r.get("estado") or "") if x), "q": float(r.get("quantidade") or 0),
+                       "p": preco, "e": nome, "k": ch})
+    vendas.sort(key=lambda v: v["d"], reverse=True)
+    recentes = [v for v in vendas if v["d"] >= ano]
+    oficial = re.sub(r"\s+,", ",", re.sub(r"\s+", " ", str((linhas[0] if linhas else {}).get("descricaoItem") or ""))).strip().capitalize()
+    res = {"meses": 12, "vendas": recentes} if len(recentes) >= 5 else {"meses": 36, "vendas": vendas}
+    res["nome"] = oficial
+    with _lock:
+        _cache[chave] = (time.time(), res)
+    return res
+
+
 _EMAIL_ESCURO = ('<style>@media (prefers-color-scheme:dark){.nm-lc{display:none!important}.nm-le{display:block!important;max-height:none!important}'
                  '.nm-bg{background:#0B0E11!important;color:#E5E7EB!important}.nm-cd{background:#1E2228!important;border-color:#3A414B!important}'
                  '.nm-cd td{border-color:#3A414B!important}.nm-t{color:#F3F4F6!important}.nm-m{color:#A3ACB9!important}.nm-a{color:#D4AF37!important}.nm-r{color:#F87171!important}}</style>')
@@ -2103,6 +2168,16 @@ aside summary::-webkit-details-marker{display:none}
 .dados b{font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
 .dados b.m{font-family:var(--mono);font-size:12.5px}
 .txt{margin:0;color:var(--ink);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.uv-l{margin-top:7px}.uv-b{display:inline-flex;align-items:center;border:1px solid var(--gold);color:var(--gold);background:transparent;border-radius:9px;padding:5px 11px;font:600 13.5px/1.35 inherit;font-family:inherit;cursor:pointer}.uv-b:hover,.uv-b:focus-visible{background:var(--gold-soft)}
+.uv-f{position:fixed;inset:0;z-index:9999;background:rgba(5,6,8,.72);display:flex;padding:14px;overflow:auto}
+.uv{margin:auto;width:min(760px,100%);background:var(--surf);border:1px solid var(--line2);border-radius:16px;padding:20px 22px;color:var(--ink);font-size:15px;line-height:1.45;text-align:left}.uv *{box-sizing:border-box}
+.uv h3{margin:0 0 2px;font-size:20px;color:var(--ink);text-transform:none;letter-spacing:0;border:0;padding:0}.uv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.uv-x{flex:none;width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;background:none;color:var(--ink);font-size:17px;cursor:pointer}
+.uv-s{color:var(--muted);font-size:14.5px}.uv-e{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-weight:700}.uv-e select{flex:0 1 340px;min-width:0;height:42px;border:1px solid var(--line2);border-radius:10px;background:var(--surf2);color:var(--ink);font:inherit;font-weight:500;padding:0 10px}
+.uv-n{margin:14px 0}.uv-of{margin-top:12px;font-size:14px;color:var(--muted)}.uv-of b{color:var(--ink);font-weight:600}.uv-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:7px 0 8px}.uv-3 div{background:var(--surf2);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;min-width:0}.uv-3 span{display:block;color:var(--muted);font-size:14px}.uv-3 b{font-size:22px}.uv-3 .m b{color:var(--gold)}
+.uv-q{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;border:1px solid var(--gold);border-radius:12px;padding:11px 14px}.uv-q label{font-weight:700;display:flex;align-items:center;gap:10px}.uv-i{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--line2);border-radius:9px;padding:0 11px;height:42px}.uv-i input{all:unset;width:86px;font-weight:700;color:var(--ink)}.uv-i:focus-within{border-color:var(--gold)}.uv-v{flex:1 1 260px}
+.uv-t{margin-top:12px}.uv-t table{width:100%;border-collapse:collapse;font-size:14.5px}.uv-t th{text-align:left;color:var(--muted);background:none;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;padding:7px 8px;border-bottom:1px solid var(--line2)}.uv-t td{padding:8px;border-bottom:1px solid var(--line);color:var(--ink);background:none;text-align:left}.uv-t .r{text-align:right;white-space:nowrap}.uv-t .ac b{color:var(--good)}.uv-t .ge{display:none;color:var(--muted);font-size:13px}.uv-m{margin:12px auto 0;display:flex}
+.uv-nt{color:var(--muted);font-size:13.5px;margin-top:11px}.uv-vz{margin:20px 0 6px;font-size:16px}.std .uv-l{display:none}
+@media(max-width:620px){.uv{padding:15px 13px}.uv h3{font-size:18px}.uv-3{gap:7px}.uv-3 div{padding:8px 8px}.uv-3 b{font-size:16.5px}.uv-3 span{font-size:13px}.uv-t .q,.uv-t .g{display:none}.uv-t .ge{display:block}.uv-t th,.uv-t td{padding:8px 4px}.uv-e select{flex:1}}
 .tw .it{text-align:left}.marcar-item{display:inline-block;vertical-align:middle;margin:-3px 9px 0 0;width:17px;height:17px;accent-color:var(--gold);cursor:pointer}
 tr.escolhido td{background:var(--gold-soft)}.itens-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.ver-itens{margin-left:auto;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--gold,#D4AF37);background:transparent;color:var(--gold,#D4AF37);cursor:pointer}
 .copiar{font:600 11px var(--font);padding:2px 8px;border-radius:6px;background:transparent;border:1px solid var(--line2);color:var(--accent);margin-left:6px;cursor:pointer;white-space:nowrap}
@@ -3798,12 +3873,13 @@ async function paginaLicitacao(id) {
       const lista = so ? d.itens.filter((i) => escolhidos.has(String(i.n))) : d.itens, tot = lista.reduce((s, i) => s + (i.vt || 0), 0);
       const btn = escolhidos.size ? `<button type="button" class="ver-itens" data-ver-itens="${so ? "todos" : "meus"}">${so ? `Ver todos os ${d.itens.length} itens` : `Ver só os meus itens (${escolhidos.size})`}</button>` : "";
       sec.innerHTML = `<h3 class="itens-cab">${so ? `Meus itens (${lista.length} de ${d.itens.length})` : `Itens da contratação (${d.itens.length})${escolhidos.size ? ` · ${escolhidos.size} escolhido${escolhidos.size > 1 ? "s" : ""} por você` : ""}`}${btn}</h3><div class="tw"><table><thead><tr><th class="it">Item</th><th style="text-align:left">Descrição</th><th>Un.</th><th>Qtd</th><th>Valor unit.</th><th>Valor total</th></tr></thead><tbody>` +
-        lista.map((i) => `<tr${!so && escolhidos.has(String(i.n)) ? ' class="escolhido"' : ""}><td class="it">${so ? "" : `<input type="checkbox" class="marcar-item" data-item="${esc(i.n)}"${escolhidos.has(String(i.n)) ? " checked" : ""} title="Marque os itens em que você vai participar" aria-label="Participar do item ${esc(i.n)}">`}${esc(i.n)}</td><td class="d">${esc(i.descricao)}${i.tipo ? `<span class="tipo">${esc(i.tipo)}</span>` : ""}<button type="button" class="copiar" data-t="${esc(i.descricao)}" title="Copiar a descrição deste item">📋 Copiar</button>${i.me && !/sem benef|nao se aplica|não se aplica/i.test(i.me) ? `<small>${esc(i.me)}</small>` : ""}</td><td>${esc(i.un)}</td><td>${qtd(i.qtd)}</td><td>${i.vu != null ? brl(i.vu) : "—"}</td><td>${i.vt != null ? brl(i.vt) : "—"}</td></tr>`).join("") +
+        lista.map((i) => `<tr${!so && escolhidos.has(String(i.n)) ? ' class="escolhido"' : ""}><td class="it">${so ? "" : `<input type="checkbox" class="marcar-item" data-item="${esc(i.n)}"${escolhidos.has(String(i.n)) ? " checked" : ""} title="Marque os itens em que você vai participar" aria-label="Participar do item ${esc(i.n)}">`}${esc(i.n)}</td><td class="d">${esc(i.descricao)}${i.tipo ? `<span class="tipo">${esc(i.tipo)}</span>` : ""}<button type="button" class="copiar" data-t="${esc(i.descricao)}" title="Copiar a descrição deste item">📋 Copiar</button>${i.me && !/sem benef|nao se aplica|não se aplica/i.test(i.me) ? `<small>${esc(i.me)}</small>` : ""}${i.cat ? `<div class="uv-l"><button type="button" class="uv-b" data-vendas="${esc(i.n)}">Por quanto já foi vendido?</button></div>` : ""}</td><td>${esc(i.un)}</td><td>${qtd(i.qtd)}</td><td>${i.vu != null ? brl(i.vu) : "—"}</td><td>${i.vt != null ? brl(i.vt) : "—"}</td></tr>`).join("") +
         `</tbody>${tot ? `<tfoot><tr><td colspan="5">${so ? "Total dos meus itens" : "Total estimado dos itens"}</td><td>${brl(tot)}</td></tr></tfoot>` : ""}</table></div>`;
     };
     // aberta pelas Oportunidades: só os itens escolhidos; aberta pela busca: a lista toda (o botão troca)
     sec.redesenhar(new URLSearchParams(location.search).get("de") === "op" && !!((SALVAS[x.id] || {}).meusItens || []).length);
-    sec.addEventListener("click", (e) => { const t = e.target.closest("[data-ver-itens]"); if (t) sec.redesenhar(t.dataset.verItens === "meus"); });
+    sec.addEventListener("click", (e) => { const t = e.target.closest("[data-ver-itens]"); if (t) sec.redesenhar(t.dataset.verItens === "meus");
+      const v = e.target.closest("[data-vendas]"); if (v) abrirVendas(d.itens.find((i) => String(i.n) === v.dataset.vendas), v); });
     sec.addEventListener("change", (e) => {
       if (!e.target.matches(".marcar-item")) return;
       e.target.closest("tr").classList.toggle("escolhido", e.target.checked);
@@ -3816,6 +3892,55 @@ async function paginaLicitacao(id) {
       const b = alvo.querySelector("[data-salvar-det]"); if (b) b.outerHTML = botaoSalvarDet(x.id);
     });
   }
+}
+
+// "Por quanto já foi vendido?": vendas do mesmo item no Compras.gov.br (dados abertos)
+async function abrirVendas(it, botao) {
+  if (!it) return;
+  const f = document.createElement("div"); f.className = "uv-f";
+  f.innerHTML = `<div class="uv" role="dialog" aria-modal="true" aria-label="Por quanto já foi vendido"><div class="uv-top"><div><h3>Por quanto já foi vendido</h3><div class="uv-s">Item ${esc(it.n)} · ${esc(it.descricao.length > 90 ? it.descricao.slice(0, 90).replace(/\s+\S*$/, "") + "…" : it.descricao)}</div></div><button type="button" class="uv-x" aria-label="Fechar">✕</button></div><div class="uv-c"><div class="carregando" style="padding:26px 0"><div class="spin"></div>Buscando as vendas no Compras.gov.br…</div></div></div>`;
+  document.body.appendChild(f);
+  const trava = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
+  const tecla = (e) => { if (e.key === "Escape") fechar(); };
+  const fechar = () => { f.remove(); document.documentElement.style.overflow = trava; document.removeEventListener("keydown", tecla); if (botao && botao.isConnected) botao.focus({preventScroll: true}); };
+  document.addEventListener("keydown", tecla);
+  f.addEventListener("click", (e) => { if (e.target === f || e.target.closest(".uv-x")) fechar(); });
+  f.querySelector(".uv-x").focus();
+  const cx = f.querySelector(".uv-c"), rodape = `<div class="uv-nt">Fonte: Compras.gov.br, dados abertos do governo. Vendas feitas em outros portais não aparecem aqui.${it.cat[0] === "S" ? " O preço de serviço muda muito com o tamanho do trabalho: use só como referência." : ""}</div>`;
+  let r;
+  try {
+    const q = await fetch("/api/vendas?c=" + encodeURIComponent(it.cat)); r = await q.json();
+    if (!q.ok) throw new Error(r.erro || "Não consegui buscar agora.");
+  } catch (e) { cx.innerHTML = `<div class="aviso" style="margin-top:16px">${esc(e.message && !/fetch|JSON/i.test(e.message) ? e.message : "Não consegui buscar agora. Tente de novo em alguns minutos.")}</div>`; return; }
+  if (!r.vendas.length) { cx.innerHTML = `<div class="uv-vz"><b>Nenhuma venda encontrada</b> deste item nos últimos 3 anos.</div>` + rodape; return; }
+  const grupos = {}; r.vendas.forEach((v) => { (grupos[v.k] = grupos[v.k] || {nome: v.e, n: 0}).n++; });
+  const chaves = Object.keys(grupos).sort((a, b) => grupos[b].n - grupos[a].n);
+  const mu = String(it.un || "").trim().toLowerCase().match(/^([^\d]+?)(?:\s*([\d.,]+)\s*([a-z]+)?)?$/) || [];
+  const minha = (mu[1] || "") + "|" + (mu[2] ? parseFloat(mu[2].replace(",", ".")) : "") + "|" + (mu[2] ? mu[3] || "" : "");
+  let emb = grupos[minha] && (grupos[minha].n >= 3 || chaves.length === 1) ? minha : chaves.length === 1 ? chaves[0] : "", ver = 8;
+  cx.innerHTML = `${r.nome ? `<div class="uv-of">Produto no catálogo do governo: <b>${esc(r.nome)}</b><br>Se não for o mesmo produto do edital, não use estes preços.</div>` : ""}${chaves.length > 1 ? `<label class="uv-e"><span>Embalagem</span><select><option value="">Todas (${r.vendas.length})</option>${chaves.map((k) => `<option value="${esc(k)}"${k === emb ? " selected" : ""}>${esc(grupos[k].nome)} (${grupos[k].n})</option>`).join("")}</select></label>` : ""}<div class="uv-n"></div>
+    <div class="uv-q"><label>Quanto você paga?<span class="uv-i">R$ <input type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Quanto você paga por unidade"></span></label><div class="uv-v" aria-live="polite"></div></div><div class="uv-t"></div>` + rodape;
+  const campo = cx.querySelector(".uv-i input"), sel = cx.querySelector("select");
+  const custo = () => { const t = campo.value.replace(/[^\d.,]/g, ""); return parseFloat(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t) || 0; };
+  const pinta = () => {
+    const L = emb ? r.vendas.filter((v) => v.k === emb) : r.vendas, P = L.map((v) => v.p).sort((a, b) => a - b), n = P.length, c = custo();
+    const em = (q) => { const i = (n - 1) * q, a = Math.floor(i); return P[a] + ((P[a + 1] ?? P[a]) - P[a]) * (i - a); };
+    const corta = n >= 10, vs = n === 1 ? "1 venda" : n + " vendas", per = r.meses === 12 ? "últimos 12 meses" : "últimos 3 anos";
+    cx.querySelector(".uv-n").innerHTML = `<div class="uv-s">${vs} nos ${per}</div><div class="uv-3"><div><span>Mais baixo</span><b>${brl(corta ? em(.1) : P[0])}</b></div><div class="m"><span>No meio</span><b>${brl(em(.5))}</b></div><div><span>Mais alto</span><b>${brl(corta ? em(.9) : P[n - 1])}</b></div></div>` +
+      (!emb && chaves.length > 1 ? `<div class="uv-s">Aqui estão juntas embalagens de tamanhos diferentes. Escolha a sua em "Embalagem" para comparar certo.</div>` : corta ? `<div class="uv-s">Sem os 10% mais baratos e os 10% mais caros, que costumam ser erro de digitação.</div>` : "");
+    const ac = P.filter((p) => p > c).length, fr = ac / n;
+    cx.querySelector(".uv-v").innerHTML = !c ? "Digite o preço do seu fornecedor, na mesma embalagem, para comparar."
+      : n < 3 ? `São poucas vendas para comparar: <b>${ac} de ${n}</b> acima do seu custo.`
+      : !ac ? `<b>Nenhuma das ${n} vendas</b> saiu acima do seu custo. Com esse preço, é difícil ganhar sem prejuízo.`
+      : fr < .35 ? `Só <b>${ac} das ${n} vendas</b> saíram acima do seu custo. Pense bem antes de disputar.`
+      : fr < .65 ? `<b>${ac} das ${n} vendas</b> saíram acima do seu custo. Está apertado: some o frete e o imposto antes de decidir.`
+      : `<b>${ac} das ${n} vendas</b> saíram acima do seu custo. É um bom sinal, mas ainda falta somar o frete e o imposto.`;
+    cx.querySelector(".uv-t").innerHTML = `<table><thead><tr><th>Data</th><th>Local</th><th class="q r">Quantidade</th><th class="g">Embalagem</th><th class="r">Preço vendido</th></tr></thead><tbody>${L.slice(0, ver).map((v) => `<tr><td>${esc(dataSo(v.d))}</td><td>${esc(v.l || "—")}<small class="ge">${esc(v.e)}</small></td><td class="q r">${v.q.toLocaleString("pt-BR")}</td><td class="g">${esc(v.e)}</td><td class="r${c && v.p > c ? " ac" : ""}"><b>${brl(v.p)}</b></td></tr>`).join("")}</tbody></table>${n > ver ? `<button type="button" class="uv-b uv-m">Ver mais vendas (${n - ver})</button>` : ""}${c && ac ? `<div class="uv-nt">Em verde, as vendas acima do seu custo.</div>` : ""}`;
+  };
+  campo.addEventListener("input", pinta);
+  if (sel) sel.addEventListener("change", () => { emb = sel.value; ver = 8; pinta(); });
+  cx.addEventListener("click", (e) => { if (e.target.closest(".uv-m")) { ver += 30; pinta(); } });
+  pinta();
 }
 
 function brlCurto(v) {
@@ -7284,7 +7409,7 @@ PRECO_BLACK_ANUAL_FUNDADOR = float(os.environ.get("PRECO_BLACK_ANUAL_FUNDADOR", 
 VAGAS_BLACK_FUNDADOR = int(os.environ.get("VAGAS_BLACK_FUNDADOR", "20") or 20)
 # o que é só do Gold (páginas e APIs)
 SO_GOLD = ("/mensagens", "/robo", "/meu-dia", "/participacoes", "/documentos", "/gastos", "/score", "/mirascore", "/gold-ok", "/extensao/baixar")
-SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vencedores", "/api/minhas-vitorias", "/api/compra-info", "/mirascore/")
+SO_GOLD_INICIO = ("/api/docs", "/api/gasto", "/api/vendas", "/api/vencedores", "/api/minhas-vitorias", "/api/compra-info", "/mirascore/")
 
 
 def _nivel(c):
@@ -9219,6 +9344,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, json.dumps(res, ensure_ascii=False), "application/json; charset=utf-8")
             except Exception as e:
                 return self._send(502, json.dumps({"erro": "O Compras.gov.br não respondeu: " + erro_txt(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+        if u.path == "/api/vendas":  # por quanto o item já foi vendido
+            q = urllib.parse.parse_qs(u.query)
+            try:
+                return self._send(200, json.dumps(vendas_item(q.get("c", [""])[0]), ensure_ascii=False), "application/json; charset=utf-8")
+            except ValueError as e:
+                return self._send(400, json.dumps({"erro": str(e)}, ensure_ascii=False), "application/json; charset=utf-8")
+            except Exception:
+                return self._send(502, json.dumps({"erro": "O Compras.gov.br não respondeu agora. Tente de novo em alguns minutos."}, ensure_ascii=False), "application/json; charset=utf-8")
         if u.path == "/api/nota":
             q = urllib.parse.parse_qs(u.query)
             try:
