@@ -8349,19 +8349,19 @@ def pagina_privacidade():
 
 
 # ===== Contador da página de apresentação: números oficiais do PNCP, contados aqui em segundo plano
-_pulso = {"abertas": 0, "quando": 0, "ate": "", "vistos": {}, "dia_ok": ""}
+_pulso = {"abertas": 0, "quando": 0, "ate": "", "vistos": {}}
 
 
 def _pulso_pagina(n):
-    q = {"tipos_documento": "edital", "ordenacao": "-data", "pagina": n, "tam_pagina": 100, "status": "recebendo_proposta"}
-    for t in range(6):  # o PNCP recusa pedidos muito seguidos: espera e tenta de novo
+    q = {"tipos_documento": "edital", "ordenacao": "-data", "pagina": n, "tam_pagina": 500, "status": "recebendo_proposta"}
+    for t in range(15):  # o PNCP derruba cerca de metade dos pedidos ao acaso: insiste
         try:
             d = http_get(SEARCH + "?" + urllib.parse.urlencode(q), timeout=30) or {}
             if d.get("items"):
                 return d
         except Exception:
             pass
-        time.sleep(2 + 2 * t)
+        time.sleep(1 + t * .4)
     return None
 
 
@@ -8372,7 +8372,7 @@ def _pulso_util_antes(hoje):
     return d.isoformat()
 
 
-def _pulso_contar(max_pag=120):
+def _pulso_contar(max_pag=30):
     """Lê as licitações mais recentes até o último dia útil (ou só as novidades desde a última leitura)."""
     hoje, ini = time.strftime("%Y-%m-%d"), time.strftime("%Y-%m-%dT%H:%M:%S")
     base = _pulso_util_antes(hoje)
@@ -8383,7 +8383,7 @@ def _pulso_contar(max_pag=120):
         if d is None:
             return False  # leitura incompleta: mantém os números anteriores
         if n == 1:
-            total = int(d.get("total") or 0)
+            _pulso.update(abertas=int(d.get("total") or 0), quando=time.time())  # o número grande já aparece
         for x in d["items"]:
             dia = str(x.get("data_publicacao_pncp") or "")[:10]
             if x.get("situacao_nome") in ("Anulada", "Revogada", "Suspensa") or x.get("cancelado"):
@@ -8395,7 +8395,7 @@ def _pulso_contar(max_pag=120):
         time.sleep(1)
     else:
         return False
-    _pulso.update(abertas=total, quando=time.time(), ate=ini, vistos=vistos)
+    _pulso.update(ate=ini, vistos=vistos)
     return True
 
 
