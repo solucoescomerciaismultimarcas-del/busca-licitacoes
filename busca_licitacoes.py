@@ -8349,7 +8349,7 @@ def pagina_privacidade():
 
 
 # ===== Contador da página de apresentação: números oficiais do PNCP, contados aqui em segundo plano
-_pulso = {"abertas": 0, "quando": 0, "ate": "", "vistos": {}}
+_pulso = {"abertas": 0, "quando": 0, "ate": "", "desde": "", "vistos": {}}
 
 
 def _pulso_pagina(n):
@@ -8372,41 +8372,58 @@ def _pulso_util_antes(hoje):
     return d.isoformat()
 
 
-def _pulso_contar(max_pag=30):
-    """Lê as licitações mais recentes até o último dia útil (ou só as novidades desde a última leitura)."""
+def _pulso_contar(max_pag=40):
+    """Lê as licitações mais recentes até achar um dia útil completo com movimento (ou só as novidades desde a última leitura)."""
     hoje, ini = time.strftime("%Y-%m-%d"), time.strftime("%Y-%m-%dT%H:%M:%S")
-    base = _pulso_util_antes(hoje)
-    parar = _pulso["ate"] if _pulso["ate"] > base else base
-    vistos = {k: v for k, v in _pulso["vistos"].items() if v[0] >= base}
-    for n in range(1, max_pag + 1):
-        d = _pulso_pagina(n)
-        if d is None:
+    limite = (date.fromisoformat(hoje) - timedelta(days=12)).isoformat()
+    vistos = {k: v for k, v in _pulso["vistos"].items() if v[0] >= limite}
+    desde = max(_pulso["desde"], limite) if _pulso["desde"] else ""  # daqui para a frente, os dias estão completos
+    alvo = desde or _pulso_util_antes(hoje)
+    n, lote = 1, 1
+    while n <= max_pag:
+        with ThreadPoolExecutor(3) as ex:
+            pags = list(ex.map(_pulso_pagina, range(n, n + lote)))
+        if any(d is None for d in pags):
             return False  # leitura incompleta: mantém os números anteriores
         if n == 1:
-            _pulso.update(abertas=int(d.get("total") or 0), quando=time.time())  # o número grande já aparece
-        for x in d["items"]:
+            _pulso.update(abertas=int(pags[0].get("total") or 0), quando=time.time())  # o número grande já aparece
+        for x in (x for d in pags for x in d["items"]):
             dia = str(x.get("data_publicacao_pncp") or "")[:10]
             if x.get("situacao_nome") in ("Anulada", "Revogada", "Suspensa") or x.get("cancelado"):
                 vistos.pop(x.get("id"), None)
-            elif dia >= base:
+            elif dia >= limite:
                 vistos[x.get("id")] = (dia, x.get("orgao_cnpj"), (x.get("uf"), x.get("municipio_nome")), x.get("valor_total_estimado") or 0)
-        if str(d["items"][-1].get("createdAt") or "") < parar:
+        ultima = str(pags[-1]["items"][-1].get("createdAt") or "")
+        if desde and ultima < _pulso["ate"]:
             break
-        time.sleep(1)
+        if not desde:
+            while ultima < alvo:  # chegou ao dia procurado: serve se teve movimento; senão (feriado), volta mais um dia útil
+                if alvo <= limite or max(Counter(v[0] for v in vistos.values() if v[0] >= alvo).values(), default=0) >= PULSO_MIN:
+                    desde = alvo
+                    break
+                alvo = _pulso_util_antes(alvo)
+            if desde:
+                break
+        n, lote = n + lote, 3
     else:
         return False
-    _pulso.update(ate=ini, vistos=vistos)
+    _pulso.update(ate=ini, desde=desde, vistos=vistos)
     return True
 
 
+PULSO_MIN = 150  # menos que isso no dia: mostra o último dia com movimento
+
+
 def _pulso_rodar():
+    falhas = 0
     while True:
         try:
             ok = _pulso_contar()
         except Exception as e:
             ok = False
             print("contador:", erro_txt(e))
-        time.sleep(1800 if ok else 600)
+        falhas = 0 if ok else falhas + 1
+        time.sleep(1800 if ok else min(15 * falhas, 300))
 
 
 def _pulso_html():
@@ -8414,16 +8431,16 @@ def _pulso_html():
     if not _pulso["abertas"] or time.time() - _pulso["quando"] > 6 * 3600:
         return ""
     fmt = lambda n: f"{n:,}".replace(",", ".")
-    hoje, v = time.strftime("%Y-%m-%d"), list(_pulso["vistos"].values())
+    hoje, v = time.strftime("%Y-%m-%d"), [x for x in list(_pulso["vistos"].values()) if _pulso["desde"] and x[0] >= _pulso["desde"]]
     dia = [x for x in v if x[0] == hoje]
     quando = "hoje"
-    if len(dia) < 300:  # começo da manhã, fim de semana e feriado: mostra o último dia com movimento
+    if len(dia) < PULSO_MIN:  # começo da manhã, fim de semana e feriado: mostra o último dia com movimento
         dias = Counter(x[0] for x in v if x[0] < hoje)
-        d = max((k for k, n in dias.items() if n >= 300), default="")
+        d = max((k for k, n in dias.items() if n >= PULSO_MIN), default="")
         if d:
             dia, quando = [x for x in v if x[0] == d], f"em {d[8:10]}/{d[5:7]}"
     partes = []
-    if len(dia) >= 100:
+    if len(dia) >= PULSO_MIN:
         partes = [(len(dia), "licitações"), (len({x[1] for x in dia}), "órgãos comprando"),
                   (len({x[2] for x in dia}), "cidades"), (sum(0 < x[3] <= 80000 for x in dia), "de até R$ 80 mil")]
     rodas = "".join(f'<i class="pl-d" style="--n:{c}"><b>0 1 2 3 4 5 6 7 8 9</b></i>' if c.isdigit() else '<i class="pl-p">.</i>' for c in fmt(_pulso["abertas"]))
@@ -8949,6 +8966,8 @@ class Handler(BaseHTTPRequestHandler):
         # endereço antigo (.onrender.com): leva para o endereço novo (o e-mail diário continua no antigo)
         if DOMINIO_ATIVO and _host(self).endswith(".onrender.com") and u.path in ("/", "/index.html", "/licitacao", "/gastos", "/alertas", "/mensagens"):
             return _redirecionar(self, "https://" + DOMINIO + self.path)
+        if u.path == "/api/contador":  # números do PNCP da página de apresentação (dados públicos)
+            return self._send(200, _pulso_html(), "text/html; charset=utf-8")
         if u.path == "/api/conta-ok":  # o MiraScore pergunta se este login está liberado (teste ou assinatura em dia)
             c = _conta(self)
             ok = bool(c) and (bool(c.get("dona")) or (not _situacao(c)["bloqueado"] and _nivel(c) == "gold"))
