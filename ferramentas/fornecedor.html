@@ -289,6 +289,12 @@ function abrir(x){stopEdit();P=JSON.parse(JSON.stringify(x));$("pn").value=P.nom
 $("sv0").onclick=function(ev){P.nome=$("pn").value.trim();P.spec=$("ps").value.trim();if(!P.nome){msg("Escreva o nome do produto para salvar.",1);return}
  var a=lista();if(!P.id)P.id=Date.now().toString(36);a=a.filter(function(x){return x.id!==P.id});a.unshift(JSON.parse(JSON.stringify(P)));a=a.slice(0,60);var okg=grava(a);msg(okg?"Produto salvo.":"Não consegui salvar neste navegador.",!okg);renderSv();if(okg&&ev&&ev.type==="click"){$("nw").onclick();msg("Produto salvo. Ele está na aba Produtos salvos.")}};
 $("nw").onclick=function(){stopEdit();P=novo();["pn","ps","qi"].forEach(function(i){$(i).value=""});renderBuscas();renderForn();msg("");$("msg2").textContent="";renderSv()};
+/* rascunho: saiu sem salvar o produto e voltou nesta aba, está tudo como deixou */
+(function(){var C=["pn","ps","qi","fn","fm","fp","fc","fa","fo"],K="forn_rascunho";
+ function g(){try{var v={};C.forEach(function(i){v[i]=$(i).value});if(C.some(function(i){return i!=="fa"&&v[i].trim()})||P.forn.length)sessionStorage.setItem(K,JSON.stringify({v:v,p:P,ei:EI}));else sessionStorage.removeItem(K)}catch(e){}}
+ function volta(){try{var o=JSON.parse(sessionStorage.getItem(K)||"null");if(o&&o.p){P=o.p;renderBuscas();renderForn();C.forEach(function(i){if(o.v[i]!=null)$(i).value=o.v[i]});EI=o.ei;if(EI>=0){$("fb").textContent="Salvar alterações";$("fx").hidden=false}renderBuscas()}}catch(e){}
+  window.addEventListener("pagehide",g);document.addEventListener("input",function(){setTimeout(g,0)});document.addEventListener("click",function(){setTimeout(g,0)})}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",volta);else volta()})();
 
 /* tema */
 (function(){var r=document.documentElement,b=$("thm");function cur(){var t=r.getAttribute("data-theme");if(t)return t;return window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}

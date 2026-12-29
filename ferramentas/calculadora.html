@@ -361,7 +361,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <section>
 <h2>Resultado</h2>
 <div id="res"></div>
-<div class="row"><button class="pri" id="lvp" type="button">Levar para a proposta</button><a class="lka" href="/proposta" target="_blank" rel="noopener">Abrir o gerador</a></div>
+<div class="row"><button class="pri" id="lvp" type="button">Levar para a proposta</button><a class="lka" href="/proposta" target="nm-proposta">Abrir o gerador</a></div>
 <div class="note" id="lvm" style="margin-top:8px"></div>
 <textarea id="lvc" rows="3" readonly hidden style="width:100%;margin-top:6px"></textarea>
 </section>
@@ -595,7 +595,7 @@ function itemSel(){var h="";if(MUL){h='<label for="isel">Itens que você marcou 
  else if(ITS.length>1&&lcIdx()<0){h='<label for="isel">Itens do edital: escolha qual vai calcular</label><select id="isel">'+ITS.map(function(x,i){return'<option value="'+i+'">'+esc((x.n?x.n+" · ":"")+x.d.slice(0,70)+" ("+x.q+" "+x.u+(x.vu?" · R$ "+x.vu:"")+")")+'</option>'}).join("")+'</select>'}
  $("eit").innerHTML=h;var s=$("isel");if(s)s.onchange=function(){if(MUL)mulIr(+s.value,true);else pickItem(+s.value)}}
 var FL=[],FO=false;
-var NOAUTO=0;function fdAuto(){if(NOAUTO||!CURD)return;if(FL.length)fdSave(CURD);else fdDel(CURD)}
+var NOAUTO=0;var RASC=0;function fdAuto(){if(NOAUTO||(!CURD&&!RASC))return;var id=CURD||"_rascunho";if(FL.length)fdSave(id);else fdDel(id)}
 function flist(){fdAuto();if(!FL.length&&$("fsm"))$("fsm").textContent="";AX.render($("efl"),FL.map(function(f){return{name:f.name,file:f.file,pages:f.pages,note:f.pend||f.len>0?"":"sem texto (pode ser imagem)"}}),{onRemove:function(i){FL.splice(i,1);flist();if(FL.length)lerEdital(true);else $("edm").textContent=""}});$("edf").title=FL.length?"Anexar mais arquivos":""}
 async function lerEdital(rm){var m=$("edm"),novos=rm===true?[]:[].slice.call($("edf").files);if(!novos.length&&!FL.length){$("efl").innerHTML="";return}
  var dups=novos.filter(function(f){return FL.some(function(x){return x.name===f.name})}).map(function(f){return f.name});
@@ -636,6 +636,10 @@ $("edf").onchange=function(){lerEdital(false)};$("efl").onclick=function(e){if(e
 var r=document.documentElement;
 function cur(){var t=r.getAttribute("data-theme");if(t)return t;return window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}
 function ui(){var d=cur()==="dark";$("thm").innerHTML=d?ICSUN:ICMOON;$("thm").title=d?"Mudar para o tema claro":"Mudar para o tema escuro"}
+/* rascunho: saiu da Calculadora sem salvar e voltou nesta aba, está tudo como deixou */
+function rasc(){try{var v={};IDS.forEach(function(i){v[i]=$(i).value});var tem=["org","nro","uas","nm","q","ve","c","fr","ou","lm"].some(function(i){return String(v[i]||"").trim()});if(tem)sessionStorage.setItem("calc_rascunho",JSON.stringify({v:v,cur:CURD,mul:MUL,its:ITS,lch:LCH,anx:FL.length}));else sessionStorage.removeItem("calc_rascunho")}catch(e){}}
+(function(){try{var o=JSON.parse(sessionStorage.getItem("calc_rascunho")||"null");if(o&&o.v){IDS.forEach(function(i){if(o.v[i]!=null)$(i).value=o.v[i]});CURD=o.cur;MUL=o.mul;ITS=o.its||[];LCH=o.lch;itemSel();render();lance();hist();if(o.anx)fdLoad(CURD||"_rascunho")}}catch(e){}RASC=1;
+ window.addEventListener("pagehide",rasc);document.addEventListener("input",function(){setTimeout(rasc,0)});document.addEventListener("click",function(){setTimeout(rasc,0)})})();
 try{var sv=localStorage.getItem("calc_lances_theme");if(sv==="light"||sv==="dark")r.setAttribute("data-theme",sv)}catch(e){}
 $("thm").onclick=function(){var n=cur()==="dark"?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem("calc_lances_theme",n)}catch(e){}ui()};
 ui();tload();hist();tren();render();cd();
@@ -755,6 +759,8 @@ th,td{padding:6px 10px!important;font-size:12.5px!important}
  -webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
 .nm-anel.cheio{background:var(--bad)}
 #lmr .cards{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+/* quadradinhos do resultado: em espaço apertado viram 2 por linha, para nenhum valor sair cortado */
+#res{container:nmres/inline-size}@container nmres (max-width:700px){html body #nm-res #res .cards,html body #res .cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}#res .card b{overflow-wrap:anywhere}
 #lmr .card{display:grid!important;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:7px 10px!important}
 #lmr .card small{grid-column:1;grid-row:1/span 2;font-size:10px!important}
 #lmr .card b{grid-column:2;text-align:right;font-size:15px!important;margin:0!important}
