@@ -422,9 +422,18 @@ z.addEventListener("click",function(e){if(e.target!==zi)fecha();});document.addE
 (function(){var cx=document.getElementById("pulso"),t=0;
 function gira(){var p=cx.querySelector(".pulso");if(!p||!window.IntersectionObserver)return;p.classList.add("pl-0");
 var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();setTimeout(function(){p.classList.remove("pl-0");},150);}},{threshold:.3});o.observe(p);}
-function busca(){if(cx.querySelector("ul")||t++>30)return;fetch("/api/contador").then(function(r){return r.ok?r.text():"";}).then(function(h){
-if(h&&(h.indexOf("<ul>")>0||!cx.firstElementChild)){var novo=!cx.firstElementChild;cx.innerHTML=h;if(novo)gira();}}).catch(function(){}).then(function(){setTimeout(busca,6000);});}
-gira();if(!cx.querySelector("ul"))setTimeout(busca,3000);})();
+function conta(el,de,ate){var i=performance.now();(function f(a){var k=Math.min(1,(a-i)/1500);el.textContent=Math.round(de+(ate-de)*k).toLocaleString("pt-BR");if(k<1)requestAnimationFrame(f);})(i);}
+function num(el){return +el.textContent.replace(/\D/g,"");}
+function troca(h){var n=document.createElement("div");n.innerHTML=h;
+var a=cx.querySelectorAll(".pl-d"),b=n.querySelectorAll(".pl-d"),x=cx.querySelectorAll("li strong"),y=n.querySelectorAll("li strong"),ha=cx.querySelector(".pl-h"),hb=n.querySelector(".pl-h");
+if(!a.length||a.length!==b.length||x.length!==y.length||(ha&&ha.textContent)!==(hb&&hb.textContent)){var novo=!cx.firstElementChild;cx.innerHTML=h;if(novo)gira();return;}
+a.forEach(function(d,i){d.style.setProperty("--n",b[i].style.getPropertyValue("--n"));});
+cx.querySelector(".pl-n").setAttribute("aria-label",n.querySelector(".pl-n").getAttribute("aria-label"));
+x.forEach(function(e,i){var de=num(e),ate=num(y[i]);if(de!==ate)conta(e,de,ate);});
+cx.querySelector(".pl-f").textContent=n.querySelector(".pl-f").textContent;}
+function busca(){if(document.hidden){setTimeout(busca,3000);return;}fetch("/api/contador").then(function(r){return r.ok?r.text():"";}).then(function(h){
+if(h&&(h.indexOf("<ul>")>0||!cx.querySelector("ul")))troca(h);}).catch(function(){}).then(function(){setTimeout(busca,cx.querySelector("ul")?20000:6000);});}
+gira();setTimeout(busca,cx.querySelector("ul")?20000:3000);})();
 </script>
 </body>
 </html>

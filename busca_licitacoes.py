@@ -8473,11 +8473,11 @@ def pagina_privacidade():
 
 
 # ===== Contador da página de apresentação: números oficiais do PNCP, contados aqui em segundo plano
-_pulso = {"abertas": 0, "quando": 0, "ate": "", "desde": "", "vistos": {}}
+_pulso = {"abertas": 0, "quando": 0, "ate": "", "desde": "", "vistos": {}, "visita": 0}
 
 
-def _pulso_pagina(n):
-    q = {"tipos_documento": "edital", "ordenacao": "-data", "pagina": n, "tam_pagina": 500, "status": "recebendo_proposta"}
+def _pulso_pagina(n, tam=500):
+    q = {"tipos_documento": "edital", "ordenacao": "-data", "pagina": n, "tam_pagina": tam, "status": "recebendo_proposta"}
     for t in range(15):  # o PNCP derruba cerca de metade dos pedidos ao acaso: insiste
         try:
             d = http_get(SEARCH + "?" + urllib.parse.urlencode(q), timeout=30) or {}
@@ -8503,10 +8503,12 @@ def _pulso_contar(max_pag=40):
     vistos = {k: v for k, v in _pulso["vistos"].items() if v[0] >= limite}
     desde = max(_pulso["desde"], limite) if _pulso["desde"] else ""  # daqui para a frente, os dias estão completos
     alvo = desde or _pulso_util_antes(hoje)
+    # só as novidades de poucos minutos: página pequena, mais leve para o PNCP
+    tam = 100 if desde and _pulso["ate"] > time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 900)) else 500
     n, lote = 1, 1
     while n <= max_pag:
         with ThreadPoolExecutor(3) as ex:
-            pags = list(ex.map(_pulso_pagina, range(n, n + lote)))
+            pags = list(ex.map(lambda k: _pulso_pagina(k, tam), range(n, n + lote)))
         if any(d is None for d in pags):
             return False  # leitura incompleta: mantém os números anteriores
         if n == 1:
@@ -8547,11 +8549,19 @@ def _pulso_rodar():
             ok = False
             print("contador:", erro_txt(e))
         falhas = 0 if ok else falhas + 1
-        time.sleep(1800 if ok else min(15 * falhas, 300))
+        if not ok:
+            time.sleep(min(15 * falhas, 300))
+            continue
+        fim = time.time()
+        while time.time() - fim < 300:  # com alguém na página: lê a cada minuto; sem ninguém: a cada 5
+            time.sleep(5)
+            if time.time() - fim >= 60 and time.time() - _pulso["visita"] < 90:
+                break
 
 
 def _pulso_html():
     """O quadro com os números. Sem leitura recente do PNCP, não aparece nada (nunca um número inventado)."""
+    _pulso["visita"] = time.time()
     if not _pulso["abertas"] or time.time() - _pulso["quando"] > 6 * 3600:
         return ""
     fmt = lambda n: f"{n:,}".replace(",", ".")
