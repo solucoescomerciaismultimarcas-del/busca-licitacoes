@@ -1012,7 +1012,7 @@ html body #axm #axh button:not(#axx){display:none!important}
 html body #axm #axh #axx{background:transparent!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:10px;flex:0 0 40px;width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap}
 html body #axm #axh #axx:hover,html body #axm #axh #axx:focus-visible{background:rgba(212,175,55,.14)!important}
 </style><script>
-/* A janela de ver arquivos (#axm) abre na parte da tela que a pessoa está vendo, com o Fechar sempre à vista */
+/* As janelas de ver arquivos (#axm) e a do Leitor (#pvm) abrem na parte da tela que a pessoa está vendo, com o Fechar sempre à vista */
 (function(){
  function pai(){try{return window.frameElement&&window.parent!==window&&window.parent.document?window.parent:null}catch(e){return null}}
  function abrir(el){var P=pai();if(!P)return;var r=window.frameElement.getBoundingClientRect(),top=Math.max(0,-r.top),h=P.innerHeight-Math.max(0,r.top);
@@ -1021,9 +1021,9 @@ html body #axm #axh #axx:hover,html body #axm #axh #axx:focus-visible{background
   if(!el.__nmRol){el.__nmRol=function(){if(!el.hidden)abrir(el)};P.addEventListener("scroll",el.__nmRol,{passive:true});P.addEventListener("resize",el.__nmRol)}}
  function fechar(el){var P=pai();if(P&&el.__nmRol){P.removeEventListener("scroll",el.__nmRol);P.removeEventListener("resize",el.__nmRol);el.__nmRol=null}
   ["position","left","right","bottom","top","height"].forEach(function(k){el.style.removeProperty(k)});
-  if(P&&P.__nmTrava&&!document.querySelector("#mpv:not([hidden]),#axm:not([hidden])")){P.document.documentElement.style.overflow=P.__nmTrava==="-"?"":P.__nmTrava;P.__nmTrava=null}}
- function busca(){var el=document.getElementById("axm");if(!el||el.__nmOlho)return;el.__nmOlho=1;
-  var f=function(){el.hidden?fechar(el):abrir(el)};new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["hidden"]});if(!el.hidden)f()}
+  if(P&&P.__nmTrava&&!document.querySelector("#mpv:not([hidden]),#axm:not([hidden]),#pvm:not([hidden])")){P.document.documentElement.style.overflow=P.__nmTrava==="-"?"":P.__nmTrava;P.__nmTrava=null}}
+ function busca(){["axm","pvm"].forEach(function(id){var el=document.getElementById(id);if(!el||el.__nmOlho)return;el.__nmOlho=1;
+  var f=function(){el.hidden?fechar(el):abrir(el)};new MutationObserver(f).observe(el,{attributes:true,attributeFilter:["hidden"]});if(!el.hidden)f()})}
  document.addEventListener("DOMContentLoaded",function(){busca();new MutationObserver(busca).observe(document.body,{childList:true})})
 })();
 </script>""")

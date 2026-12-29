@@ -150,7 +150,7 @@ button.pri:hover:not(:disabled){background:var(--btnh);border-color:var(--btnh);
 .fi b{background:var(--btn);color:#fff}
 .pkl{display:block;margin-top:6px}.pk{width:18px;height:18px;accent-color:var(--btn,var(--acc));cursor:pointer}
 .lvbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}.lvbar .hint{margin:0}.lvbar button{width:auto;flex:none}.lvbar a{font-weight:600}
-#pvc{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#pvm.qa #pvc{display:flex}#pvc .xw{flex:1 1 240px;min-width:0}#pvc .xw input{padding-right:10px}#pvc button{width:auto;flex:none}#pvcm{flex:1 1 100%;margin:0}
+#pvc{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin:8px auto 0;width:100%;max-width:780px;box-sizing:border-box;flex:none}#pvb{min-height:0}#pvb .pqfull+.pqfull{margin-top:12px!important}#pvcm:empty{display:none}#pvc #pvcm{color:#D5DAE2!important}:root[data-theme="light"] #pvx{background:#fff!important}@media(max-width:560px){#pvc #pvcb{flex:1 1 100%!important}#pvc .xw{flex:1 1 100%!important}}#pvm.qa #pvc{display:flex}#pvc .xw{flex:1 1 240px;min-width:0}#pvc .xw input{padding-right:10px}#pvc button{width:auto;flex:none}#pvcm{flex:1 1 100%;margin:0}
 #pvc{width:100%;max-width:780px;margin-left:auto;margin-right:auto}
 /* hover: cartões e botões se movem */
 .ln a,.svi,.lic,.itm,.hist,.pg,.chip,.tab,button.pri,button.sec{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease,background .15s ease}
@@ -271,7 +271,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <div id="pvm" hidden>
 <div id="pvh"><span id="pvt" hidden></span><button id="pvq" class="sec" type="button" style="background:var(--surf)" hidden>◀ Voltar à resposta</button><button id="pvpv" class="sec" type="button" style="background:var(--surf)" hidden>◀ Anterior</button><button id="pvnx" class="sec" type="button" style="background:var(--surf)" hidden>Próxima ▶</button><button id="pvd" class="pri" type="button">Baixar em PDF</button><button id="pvx" class="sec xclose" type="button" aria-label="Fechar" title="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="pvb"></div>
-<div id="pvc"><div class="xw"><input id="pvci" type="text" placeholder="Continuar perguntando… Ex.: e o prazo de entrega?" autocomplete="off"></div><button id="pvcb" class="pri" type="button">Perguntar</button><span id="pvcm" class="hint"></span></div>
+<div id="pvc"><div class="xw"><input id="pvci" type="text" placeholder="Pergunte de novo. Ex.: qual o prazo de entrega?" aria-label="Fazer outra pergunta ao edital" autocomplete="off"></div><button id="pvcb" class="pri" type="button">Perguntar</button><span id="pvcm" class="hint"></span></div>
 </div>
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -543,7 +543,7 @@ async function pdfPrev(bytes){var box=$("pvb");box.innerHTML="";await loadPdf();
 async function pdfRun(prev,btn){if(!R)return;var dl=null,t0=btn.textContent;if(!prev){try{dl=await claude.use("downloads")}catch(e){}if(!dl){$("msg2").textContent="Download indisponível aqui.";return}}
  btn.disabled=true;btn.textContent="Preparando…";
  try{await loadPdfLib();var bytes=await buildPdf();
-  if(prev){VW=null;$("pvt").hidden=true;$("pvpv").hidden=true;$("pvnx").hidden=true;$("pvd").hidden=false;$("pvm").classList.remove("qa");$("pvm").hidden=false;topo();await pdfPrev(bytes)}
+  if(prev){VW=null;$("pvt").hidden=true;$("pvpv").hidden=true;$("pvnx").hidden=true;$("pvd").hidden=false;$("pvm").classList.remove("qa");$("pvm").hidden=false;await pdfPrev(bytes)}
   else{await dl.save({filename:pdfName(),data:new Blob([bytes],{type:"application/pdf"})});$("msg2").textContent="PDF salvo."}}
  catch(e){$("msg2").textContent=e&&e.code==="declined"?"":"Não foi possível gerar o PDF ("+String((e&&(e.message||e.code))||"erro").slice(0,160)+")."}
  btn.textContent=t0;btn.disabled=false}
@@ -555,7 +555,7 @@ $("res").addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 var VW=null;
 async function verPag(d,p){var doc=DOCS[d-1];if(!doc){$("msg2").textContent="Os PDFs deste resumo não estão carregados aqui. Abra o resumo pela lista de salvos (se os PDFs foram guardados) ou anexe de novo.";return}
  try{await loadPdf();if(!doc.pdf)doc.pdf=await pdfjsLib.getDocument({data:await doc.file.arrayBuffer()}).promise;VW={d:d,p:Math.max(1,Math.min(p,doc.pdf.numPages))};
-  $("pvm").classList.remove("qa");$("pvm").hidden=false;topo();$("pvd").hidden=true;$("pvt").hidden=false;$("pvpv").hidden=false;$("pvnx").hidden=false;await vwDraw()}catch(e){$("msg2").textContent="Não consegui abrir a página."}}
+  $("pvm").classList.remove("qa");$("pvm").hidden=false;$("pvd").hidden=true;$("pvt").hidden=false;$("pvpv").hidden=false;$("pvnx").hidden=false;await vwDraw()}catch(e){$("msg2").textContent="Não consegui abrir a página."}}
 var VWO=null;
 function vwRender(w,doc){if(w._r)return;w._r=1;doc.pdf.getPage(+w.dataset.p).then(function(pg){var vp=pg.getViewport({scale:1.6}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;cv.style.cssText="display:block;width:100%;height:auto";return pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise.then(function(){if(w._r===1){w.innerHTML="";w.appendChild(cv)}})}).catch(function(){w._r=0})}
 function vwFree(w){w._r=0;w.innerHTML=""}
@@ -721,13 +721,12 @@ async function perguntar(q){q=(q||"").trim();var o=$("pqo");
    if(m[1]==="GERAL"){g+='<p>'+esc(m[2].trim())+'</p>';return}
    var ref=m[3]&&m[4]&&DOCS[+m[3]-1]&&+m[4]>=1&&+m[4]<=DOCS[+m[3]-1].pages.length?{d:+m[3],p:+m[4]}:null;a+='<p>'+esc(m[2].trim())+(ref?' '+rb(ref):"")+'</p>'});
   if(!a&&!g){var raw=String(r.text||'').replace(/^\s*(RESP|NAO)\s*\|/gmi,'').trim();a=raw?'<p>'+esc(raw).replace(/\n+/g,'</p><p>')+'</p><p class="hint">Resposta sem página indicada: confira no documento.</p>':'<p>Não consegui montar a resposta. Tente perguntar de outro jeito.</p>'}
-  o.innerHTML+=(a?'<div class="pqa"><b>O que o edital diz</b>'+a+'</div>':'')+(g?'<div class="pqa"><b>Explicação geral (não vem do edital)</b>'+g+'</div>':'');pm(g?"A explicação geral é orientação do Claude: confira no edital e, se for decidir algo importante, com o órgão.":"Confira sempre na página indicada antes de decidir.")}
+  o.innerHTML+=(a?'<div class="pqa"><b>O que o edital diz</b>'+a+'</div>':'')+(g?'<div class="pqa"><b>Explicação geral (não vem do edital)</b>'+g+'</div>':'');pm(g?"A explicação geral é orientação da IA: confira no edital e, se for decidir algo importante, com o órgão.":"Confira sempre na página indicada antes de decidir.")}
  catch(e){pm("Não consegui responder agora ("+String((e&&(e.message||e.code))||"erro").slice(0,80)+"). Tente de novo.",1)}
  $("pqb").disabled=false}
 function pqx(){var any=$("pqi").value||$("pqo").innerHTML;$("pqx").hidden=!any;$("pqv").hidden=!$("pqo").innerHTML}
 var QH=[];function curBlock(){return '<div class="pqfull"><h3>'+esc($("pqi").value||"")+'</h3>'+$("pqo").innerHTML+'</div>'}
-function topo(){try{var fe=window.frameElement;if(fe&&window.parent!==window){var y=fe.getBoundingClientRect().top+window.parent.scrollY-8;window.parent.scrollTo({top:Math.max(0,y),behavior:"smooth"})}}catch(e){}}
-function abrirResp(){var h=$("pqo").innerHTML;if(!h)return;VW=null;$("pvm").hidden=false;topo();$("pvd").hidden=true;$("pvpv").hidden=true;$("pvnx").hidden=true;$("pvq").hidden=true;$("pvt").hidden=false;$("pvt").textContent="Pergunte ao edital";$("pvm").classList.add("qa");$("pvcm").textContent="";$("pvb").innerHTML=QH.join("")+curBlock();$("pvb").scrollTop=0}
+function abrirResp(){var h=$("pqo").innerHTML;if(!h)return;VW=null;$("pvm").hidden=false;$("pvd").hidden=true;$("pvpv").hidden=true;$("pvnx").hidden=true;$("pvq").hidden=true;$("pvt").hidden=false;$("pvt").textContent="Pergunte ao edital";$("pvm").classList.add("qa");$("pvcm").textContent="";$("pvb").innerHTML=QH.join("")+curBlock();$("pvb").scrollTop=0}
 async function continuar(){var q=$("pvci").value.trim(),b=$("pvcb"),m=$("pvcm");if(!q||b.disabled)return;QH.push(curBlock());$("pqi").value=q;b.disabled=true;m.textContent="Procurando no edital…";
  try{await perguntar(q)}catch(e){}
  b.disabled=false;m.textContent=$("pqm").textContent;$("pvci").value="";$("pvb").innerHTML=QH.join("")+curBlock();var bl=$("pvb").querySelectorAll(".pqfull"),last=bl[bl.length-1];if(last)$("pvb").scrollTop=last.offsetTop-8;$("pvci").focus()}
