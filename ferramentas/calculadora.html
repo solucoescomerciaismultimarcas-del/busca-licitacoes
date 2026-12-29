@@ -478,7 +478,7 @@ var MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto
 var AM=new Date(),AS=null,CLN=true;AM.setDate(1);
 function iso(y,m,d){return y+"-"+("0"+(m+1)).slice(-2)+"-"+("0"+d).slice(-2)}
 function dfmt(x){var p=String(x).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:x}
-function openD(i){var it=list()[i];if(it){setTab("c");LCH=null;CLN=false;CURD=it.when;IDS.forEach(function(k){if(it.v[k]!=null)$(k).value=it.v[k]});render();lance();$("svm").textContent="Disputa aberta.";fdLoad(it.when);agenda();cd()}}
+function openD(i){var it=list()[i];if(it){setTab("c");LCH=null;mulOff();CLN=false;CURD=it.when;IDS.forEach(function(k){if(it.v[k]!=null)$(k).value=it.v[k]});render();lance();$("svm").textContent="Disputa aberta.";fdLoad(it.when);agenda();cd()}}
 function agenda(){var a=list(),by={},tn=new Date(),hoje=iso(tn.getFullYear(),tn.getMonth(),tn.getDate());if(!CLN)a.forEach(function(d,i){var k=d.v&&d.v.dt;if(k&&k>=hoje)(by[k]=by[k]||[]).push({d:d,i:i})});
  var dr=$("dt").value;
  var y=AM.getFullYear(),m=AM.getMonth(),f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=new Date(),ti=iso(t.getFullYear(),t.getMonth(),t.getDate()),sel=AS||"";
@@ -547,7 +547,9 @@ function hist(){var a=list(),h="";
  $("hl").innerHTML=h;tbcount();agenda();cd()}
 $("sv").onclick=function(){var v={};IDS.forEach(function(i){v[i]=$(i).value});var k=calc();var a=list().slice();
  var k0=-1;a.forEach(function(d,i){if(k0<0&&((CURD&&d.when===CURD)||(v.nro&&d.v.nro===v.nro&&(d.v.nm||"")===(v.nm||"")&&(d.v.org||"")===(v.org||""))))k0=i});
- if(k0>=0){var old=a[k0];a[k0]={v:v,when:old.when,min:money(k.minU),won:old.won}}else a.unshift({v:v,when:new Date().toLocaleDateString("pt-BR")+" "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),min:money(k.minU)});a=a.slice(0,30);put(a);fdSave((k0>=0?a[k0]:a[0]).when);CLN=false;if(v.dt){var pd=v.dt.split("-");AM=new Date(+pd[0],+pd[1]-1,1);AS=null}hist();$("nw").onclick();$("svm").textContent="Disputa salva. Os campos foram limpos para a próxima."};
+ if(k0>=0){var old=a[k0];a[k0]={v:v,when:old.when,min:money(k.minU),won:old.won}}else a.unshift({v:v,when:new Date().toLocaleDateString("pt-BR")+" "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),min:money(k.minU)});a=a.slice(0,30);put(a);fdSave((k0>=0?a[k0]:a[0]).when);CLN=false;if(v.dt){var pd=v.dt.split("-");AM=new Date(+pd[0],+pd[1]-1,1);AS=null}hist();var M=MUL,mi=ITS,mf=FL;$("nw").onclick();$("lcm").textContent="";$("svm").textContent="Disputa salva. Os campos foram limpos para a próxima.";
+ if(M){M.ok[M.cur]=1;var px=-1;mi.forEach(function(x,i){if(px<0&&!M.ok[i])px=i});if(px<0)$("svm").textContent="Pronto: os "+mi.length+" itens estão salvos.";
+  else{var sv=mi[M.cur].n||M.cur+1;MUL=M;ITS=mi;FL=mf;flist();["org","nro","uas","dt","hr","hf","das","nv","mg"].forEach(function(k){$(k).value=v[k]});mulIr(px);agenda();cd();$("svm").textContent="Item "+sv+" salvo. Agora coloque os custos do item "+(mi[px].n||px+1)+"."}}};
 $("wl").onclick=function(e){var d=e.target.closest("[data-wd]");if(d){var x=TS.w.splice(+d.dataset.wd,1)[0];var a=list().slice();a.forEach(function(z){if(z.when===x.id)z.won=0});put(a);tsave();hist();tren();render()}};
 $("hl").onclick=function(e){var g=e.target.closest("[data-g]");
  if(g){var a2=list().slice(),it2=a2[+g.dataset.g];if(it2&&!it2.won){var v=it2.v,lm=num(v.lm),val=(lm>0?lm:num(v.ve))*num(v.q);it2.won=1;TS.w.push({id:it2.when,nm:[v.nro,v.nm,v.org].filter(Boolean).join(" · ")||"Sem nome",when:new Date().toLocaleDateString("pt-BR"),val:r2(val)});put(a2);tsave();hist();tren();render();$("svm").textContent="Marcada como ganha e descontada do teto."}return}
@@ -555,9 +557,9 @@ $("hl").onclick=function(e){var g=e.target.closest("[data-g]");
   if(ds){fdDel(ds.when);var wi=-1;TS.w.forEach(function(x,j){if(x.id===ds.when)wi=j});if(wi>=0){TS.w.splice(wi,1);tsave();tren();render()}
    if(ds.v&&ds.v.dt&&$("dt").value===ds.v.dt&&$("hr").value===(ds.v.hr||"")&&$("nro").value===(ds.v.nro||"")){$("dt").value="";$("hr").value=""}}
   hist();return}
- var h=e.target.closest(".hist");if(h){var it=a[+h.dataset.i];if(it){CLN=false;CURD=it.when;IDS.forEach(function(i){if(it.v[i]!=null)$(i).value=it.v[i]});render();lance();$("svm").textContent="Disputa aberta.";fdLoad(it.when);hist()}}};
+ var h=e.target.closest(".hist");if(h){var it=a[+h.dataset.i];if(it){mulOff();CLN=false;CURD=it.when;IDS.forEach(function(i){if(it.v[i]!=null)$(i).value=it.v[i]});render();lance();$("svm").textContent="Disputa aberta.";fdLoad(it.when);hist()}}};
 $("lvp").onclick=lvSend;
-$("nw").onclick=function(){LCH=null;CURD=null;hist();IDS.forEach(function(i){var e=$(i);e.value=e.tagName==="SELECT"?"t":""});$("mg").value="25";$("nv").value="";$("das").value="0";$("lm").value="";$("svm").textContent="";$("edf").value="";FL=[];flist();$("edm").textContent="";ITS=[];itemSel();document.querySelectorAll(".ia-f").forEach(function(x){x.classList.remove("ia-f")});render();agenda();cd();$("nm").focus()};
+$("nw").onclick=function(){LCH=null;MUL=null;CURD=null;hist();IDS.forEach(function(i){var e=$(i);e.value=e.tagName==="SELECT"?"t":""});$("mg").value="25";$("nv").value="";$("das").value="0";$("lm").value="";$("svm").textContent="";$("edf").value="";FL=[];flist();$("edm").textContent="";ITS=[];itemSel();document.querySelectorAll(".ia-f").forEach(function(x){x.classList.remove("ia-f")});render();agenda();cd();$("nm").focus()};
 document.addEventListener("input",function(e){var t=e.target;if(t.classList&&t.isTrusted)t.classList.remove("ia-f");
  if(t.id==="dt"){var q=t.value.split("-");if(q.length===3){AM=new Date(+q[0],+q[1]-1,1)}agenda();cd()}else if(t.id==="hr"||t.id==="hf"||t.id==="nro"||t.id==="nm"){agenda();cd()}
  if(t.id==="tt"||t.id==="ac"){tsave();tren();render();return}
@@ -577,15 +579,21 @@ function pdate(t){t=String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""
 function ptime(t){var m=String(t||"").match(/(\d{1,2})\s*(?::|h|horas?)\s*(\d{2})?/i);if(!m||+m[1]>23)return"";return("0"+m[1]).slice(-2)+":"+(m[2]||"00")}
 function setF(id,v){var e=$(id);if(!e||v==null||v==="")return false;e.value=v;e.classList.add("ia-f");e.dispatchEvent(new Event("input",{bubbles:true}));return true}
 function lcFill(){var v=$("lcd").value.trim(),m=$("lcm");if(!v)return;var o=null;try{if(v.indexOf("SCCALC1:")===0)o=JSON.parse(decodeURIComponent(escape(atob(v.slice(8).replace(/\s/g,"")))))}catch(e){}
- if(!o){m.textContent="Esse código não é do Leitor de Edital. Copie de novo lá, com o botão \"Levar item marcado para a calculadora\".";m.style.color="var(--bad)";return}
- setF("org",o.org);setF("nro",o.nro);setF("uas",o.uas);setF("dt",o.dt);setF("hr",o.hr);$("itn").value=o.itn||"";$("iun").value=o.iun||"";setF("nm",o.nm);
+ if(!o){m.textContent="Esse código não é do Leitor de Edital. Copie de novo lá, com o botão \"Levar para a calculadora\".";m.style.color="var(--bad)";return}
+ mulOff();setF("org",o.org);setF("nro",o.nro);setF("uas",o.uas);setF("dt",o.dt);setF("hr",o.hr);$("itn").value=o.itn||"";$("iun").value=o.iun||"";setF("nm",o.nm);
  if(o.q)setF("q",String(o.q).replace(/\./g,"").replace(",","."));if(o.ve)setF("ve",String(o.ve).replace(/R\$/i,"").trim());
+ if(Array.isArray(o.its)&&o.its.length>1){LCH=null;CURD=null;ITS=o.its;MUL={cur:0,st:{},ok:{}};mulIr(0);hist();$("lcd").value="";m.textContent="Vieram "+o.its.length+" itens. Coloque os custos do item "+(o.its[0].n||1)+" e clique em Salvar disputa: o próximo entra sozinho.";m.style.color="var(--ok)";return}
  LCH={n:o.itn||"",d:o.nm||""};if(ITS.length>1)itemSel();if($("edm"))$("edm").textContent=$("edm").textContent.replace(" Escolha abaixo o item que vai disputar.","");$("lcd").value="";m.textContent="Preenchido com o item "+(o.itn||"")+": "+(o.nm||"")+". Agora é só colocar seus custos.";m.style.color="var(--ok)"}
 $("lcd").addEventListener("paste",function(){setTimeout(lcFill,0)});
+// vários itens marcados no Leitor: calcula um de cada vez; os custos de cada item ficam separados
+var MUL=null,MK=["c","fr","frm","ou","lm"];
+function mulOff(){if(MUL){MUL=null;ITS=[];itemSel()}}
+function mulIr(i,guarda){if(guarda){var g={};MK.forEach(function(k){g[k]=$(k).value});MUL.st[MUL.cur]=g}MUL.cur=i;var t=MUL.st[i]||{};["q","ve"].forEach(function(k){$(k).value=""});pickItem(i);MK.forEach(function(k){$(k).value=t[k]||(k==="frm"?"t":"")});render();lance();itemSel()}
 function pickItem(i){var it=ITS[i];if(!it)return;$("itn").value=it.n||"";$("iun").value=it.u||"";setF("nm",it.d);if(it.q)setF("q",it.q.replace(/\./g,"").replace(",","."));if(it.vu)setF("ve",it.vu.replace(/R\$/i,"").trim())}
 var LCH=null;function lcIdx(){if(!LCH)return -1;for(var i=0;i<ITS.length;i++){if(LCH.n&&ITS[i].n&&String(ITS[i].n)===String(LCH.n))return i}return -1}
-function itemSel(){var h="";if(ITS.length>1&&lcIdx()<0){h='<label for="isel">Itens do edital: escolha qual vai calcular</label><select id="isel">'+ITS.map(function(x,i){return'<option value="'+i+'">'+esc((x.n?x.n+" · ":"")+x.d.slice(0,70)+" ("+x.q+" "+x.u+(x.vu?" · R$ "+x.vu:"")+")")+'</option>'}).join("")+'</select>'}
- $("eit").innerHTML=h;var s=$("isel");if(s)s.onchange=function(){pickItem(+s.value)}}
+function itemSel(){var h="";if(MUL){h='<label for="isel">Itens que você marcou no Leitor: escolha qual vai calcular</label><select id="isel">'+ITS.map(function(x,i){return'<option value="'+i+'"'+(i===MUL.cur?" selected":"")+'>'+esc((MUL.ok[i]?"✔ ":"")+(x.n?x.n+" · ":"")+x.d.slice(0,70)+" ("+x.q+" "+x.u+(x.vu?" · R$ "+x.vu:"")+")"+(MUL.ok[i]?" · salvo":""))+'</option>'}).join("")+'</select>'}
+ else if(ITS.length>1&&lcIdx()<0){h='<label for="isel">Itens do edital: escolha qual vai calcular</label><select id="isel">'+ITS.map(function(x,i){return'<option value="'+i+'">'+esc((x.n?x.n+" · ":"")+x.d.slice(0,70)+" ("+x.q+" "+x.u+(x.vu?" · R$ "+x.vu:"")+")")+'</option>'}).join("")+'</select>'}
+ $("eit").innerHTML=h;var s=$("isel");if(s)s.onchange=function(){if(MUL)mulIr(+s.value,true);else pickItem(+s.value)}}
 var FL=[],FO=false;
 var NOAUTO=0;function fdAuto(){if(NOAUTO||!CURD)return;if(FL.length)fdSave(CURD);else fdDel(CURD)}
 function flist(){fdAuto();if(!FL.length&&$("fsm"))$("fsm").textContent="";AX.render($("efl"),FL.map(function(f){return{name:f.name,file:f.file,pages:f.pages,note:f.pend||f.len>0?"":"sem texto (pode ser imagem)"}}),{onRemove:function(i){FL.splice(i,1);flist();if(FL.length)lerEdital(true);else $("edm").textContent=""}});$("edf").title=FL.length?"Anexar mais arquivos":""}
@@ -617,10 +625,10 @@ async function lerEdital(rm){var m=$("edm"),novos=rm===true?[]:[].slice.call($("
   if(wm&&!hf2){var a1=+wm[1],b1=+wm[3];if(b1>a1&&b1<=23)hf2=ptime(wm[3]+":"+(wm[4]||"00"))}
   if(!hf2){var em=nt.match(/(?:disputa|lances|sessao)[^0-9]{0,100}?(?:encerr\w*|termin\w*|finaliz\w*|fim)[^0-9]{0,40}?(?:as|ate as|ate)?\s*(\d{1,2})\s*(?::|h|horas?)\s*(\d{2})?/i);if(em&&+em[1]<=23)hf2=ptime(em[1]+":"+(em[2]||"00"))}
   if(hf2&&setF("hf",hf2))got.push("encerramento "+hf2);
-  ITS=its;var li=lcIdx();if(its.length){pickItem(li>=0?li:0);got.push(its.length>1?its.length+" itens":"item")}else miss.push("item");itemSel();
+  if(MUL)its=ITS;ITS=its;var li=MUL?MUL.cur:lcIdx();if(its.length){pickItem(li>=0?li:0);got.push(its.length>1?its.length+" itens":"item")}else miss.push("item");itemSel();
   var dg="";if(miss.some(function(x){return x.indexOf("data")===0})){var ds=[],rx=/(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4}|\d{1,2} de [a-zçã]+ de \d{4})/gi,mm;while((mm=rx.exec(full))&&ds.length<5){ds.push("«"+full.slice(Math.max(0,mm.index-40),mm.index+mm[0].length+12).replace(/\s+/g," ").trim()+"»")}
    dg=" Li: "+nf.join(", ")+"."+(ds.length?" Datas que encontrei no arquivo: "+ds.join(" ")+".":" Não encontrei nenhuma data no texto (o PDF pode ser imagem escaneada).")}
-  var ms=miss.filter(function(x){return x.indexOf("data")!==0});m.textContent=(got.length?"Dados preenchidos. Confira antes de salvar.":"Não encontrei dados no arquivo.")+(ms.length?" Não achei: "+ms.join(", ")+".":"")+(its.length>1?(li>=0?" Mantive só o item "+its[li].n+", o que você levou do Leitor.":" Escolha abaixo o item que vai disputar."):"")+(dups.length?" Já estava anexado: "+dups.join(", ")+".":"")}
+  var ms=miss.filter(function(x){return x.indexOf("data")!==0});m.textContent=(got.length?"Dados preenchidos. Confira antes de salvar.":"Não encontrei dados no arquivo.")+(ms.length?" Não achei: "+ms.join(", ")+".":"")+(its.length>1?(MUL?" Mantive os itens que você marcou no Leitor.":li>=0?" Mantive só o item "+its[li].n+", o que você levou do Leitor.":" Escolha abaixo o item que vai disputar."):"")+(dups.length?" Já estava anexado: "+dups.join(", ")+".":"")}
  catch(e){var em=String((e&&e.message)||(e&&e.code)||"erro");m.textContent=/too often|rate/i.test(em)?"Muitas leituras seguidas. Espere cerca de 1 minuto e tente de novo.":"Não foi possível ler o arquivo ("+em.slice(0,80)+"). Preencha à mão."}
  $("edf").disabled=false}
 $("edf").onchange=function(){lerEdital(false)};$("efl").onclick=function(e){if(e.target.closest("[data-ft]")){FO=!FO;flist();return}var b=e.target.closest("[data-fr]");if(b){FL.splice(+b.dataset.fr,1);flist();if(FL.length)lerEdital(true);else{$("edm").textContent=""}}};
