@@ -8348,13 +8348,99 @@ def pagina_privacidade():
     ])
 
 
+# ===== Contador da página de apresentação: números oficiais do PNCP, contados aqui em segundo plano
+_pulso = {"abertas": 0, "quando": 0, "ate": "", "vistos": {}, "dia_ok": ""}
+
+
+def _pulso_pagina(n):
+    q = {"tipos_documento": "edital", "ordenacao": "-data", "pagina": n, "tam_pagina": 100, "status": "recebendo_proposta"}
+    for t in range(6):  # o PNCP recusa pedidos muito seguidos: espera e tenta de novo
+        try:
+            d = http_get(SEARCH + "?" + urllib.parse.urlencode(q), timeout=30) or {}
+            if d.get("items"):
+                return d
+        except Exception:
+            pass
+        time.sleep(2 + 2 * t)
+    return None
+
+
+def _pulso_util_antes(hoje):
+    d = date.fromisoformat(hoje) - timedelta(days=1)
+    while d.weekday() > 4:
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def _pulso_contar(max_pag=120):
+    """Lê as licitações mais recentes até o último dia útil (ou só as novidades desde a última leitura)."""
+    hoje, ini = time.strftime("%Y-%m-%d"), time.strftime("%Y-%m-%dT%H:%M:%S")
+    base = _pulso_util_antes(hoje)
+    parar = _pulso["ate"] if _pulso["ate"] > base else base
+    vistos = {k: v for k, v in _pulso["vistos"].items() if v[0] >= base}
+    for n in range(1, max_pag + 1):
+        d = _pulso_pagina(n)
+        if d is None:
+            return False  # leitura incompleta: mantém os números anteriores
+        if n == 1:
+            total = int(d.get("total") or 0)
+        for x in d["items"]:
+            dia = str(x.get("data_publicacao_pncp") or "")[:10]
+            if x.get("situacao_nome") in ("Anulada", "Revogada", "Suspensa") or x.get("cancelado"):
+                vistos.pop(x.get("id"), None)
+            elif dia >= base:
+                vistos[x.get("id")] = (dia, x.get("orgao_cnpj"), (x.get("uf"), x.get("municipio_nome")), x.get("valor_total_estimado") or 0)
+        if str(d["items"][-1].get("createdAt") or "") < parar:
+            break
+        time.sleep(1)
+    else:
+        return False
+    _pulso.update(abertas=total, quando=time.time(), ate=ini, vistos=vistos)
+    return True
+
+
+def _pulso_rodar():
+    while True:
+        try:
+            ok = _pulso_contar()
+        except Exception as e:
+            ok = False
+            print("contador:", erro_txt(e))
+        time.sleep(1800 if ok else 600)
+
+
+def _pulso_html():
+    """O quadro com os números. Sem leitura recente do PNCP, não aparece nada (nunca um número inventado)."""
+    if not _pulso["abertas"] or time.time() - _pulso["quando"] > 6 * 3600:
+        return ""
+    fmt = lambda n: f"{n:,}".replace(",", ".")
+    hoje, v = time.strftime("%Y-%m-%d"), list(_pulso["vistos"].values())
+    dia = [x for x in v if x[0] == hoje]
+    quando = "hoje"
+    if len(dia) < 300:  # começo da manhã, fim de semana e feriado: mostra o último dia com movimento
+        dias = Counter(x[0] for x in v if x[0] < hoje)
+        d = max((k for k, n in dias.items() if n >= 300), default="")
+        if d:
+            dia, quando = [x for x in v if x[0] == d], f"em {d[8:10]}/{d[5:7]}"
+    partes = []
+    if len(dia) >= 100:
+        partes = [(len(dia), "licitações"), (len({x[1] for x in dia}), "órgãos comprando"),
+                  (len({x[2] for x in dia}), "cidades"), (sum(0 < x[3] <= 80000 for x in dia), "de até R$ 80 mil")]
+    rodas = "".join(f'<i class="pl-d" style="--n:{c}"><b>0 1 2 3 4 5 6 7 8 9</b></i>' if c.isdigit() else '<i class="pl-p">.</i>' for c in fmt(_pulso["abertas"]))
+    quadros = "".join(f"<li><strong>{fmt(n)}</strong><span>{t}</span></li>" for n, t in partes)
+    hora = time.strftime("%d/%m às %H:%M", time.localtime(_pulso["quando"]))
+    return (f'<div class="pulso"><p class="pl-t"><i></i>Licitações abertas agora no Brasil</p>'
+            f'<div class="pl-n" role="img" aria-label="{fmt(_pulso["abertas"])}">{rodas}</div>'
+            + (f'<p class="pl-h">Publicadas {quando}</p><ul>{quadros}</ul>' if quadros else "") + f'<p class="pl-f">Fonte: PNCP, portal oficial do governo · atualizado em {hora}</p></div>')
+
+
 # ===== Página de apresentação (visitante sem login em sigalicita.com.br)
 _landing_cache = [0, ""]
 
 
 def pagina_landing():
     if time.time() - _landing_cache[0] < 600 and _landing_cache[1]:
-        return _landing_cache[1]
+        return _landing_cache[1].replace("{{PULSO}}", _pulso_html())
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html"), encoding="utf-8") as f:
         h = f.read()
     base = _pagina_entrar("/")
@@ -8374,7 +8460,7 @@ def pagina_landing():
          .replace("{{FITA}}", f'<div class="fita">🏷️ Valor especial para os primeiros assinantes</div>' if fundador else '<div class="fita">⭐ Mais completo</div>')
          .replace("{{DE}}", f"<s>{_brl(PRECO_MENSAL)}</s> · preço de fundador enquanto assinar · ou {_brl(PRECO_ANUAL_FUNDADOR)}/ano" if fundador else f"ou {_brl(PRECO_ANUAL)}/ano · cancele quando quiser"))
     _landing_cache[:] = [time.time(), h]
-    return h
+    return h.replace("{{PULSO}}", _pulso_html())
 
 
 def _tratar_contas(handler):
@@ -9315,6 +9401,7 @@ def main():
     print(f"Busca Licitações rodando na porta {PORT}")
     if na_nuvem or os.environ.get("AQUECER") == "1":
         threading.Thread(target=aquecedor, daemon=True).start()
+        threading.Thread(target=_pulso_rodar, daemon=True).start()
         try:
             _iniciar_mirascore()
         except Exception as e:
