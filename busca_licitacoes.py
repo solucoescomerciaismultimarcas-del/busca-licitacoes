@@ -683,7 +683,10 @@ IA_MODELOS = {
     "calculadora": "claude-haiku-5-5",
     "proposta": "claude-haiku-5-5",
     "fornecedor": "claude-haiku-5-5",
+    "pedido": "claude-haiku-5-5",
 }
+# Microfone e pedido por frase na busca: só no plano Black. True = só a CEO vê (fase de teste); False = todo assinante do Black.
+MIC_SO_CEO = True
 
 
 # ---- Limite mensal de uso da IA (plano Black) ----
@@ -727,7 +730,7 @@ NOMES_USO = {"leitura": ("leitura de edital", "leituras de edital"), "pergunta":
              "manifestacao": ("manifestação", "manifestações"), "total": ("uso da IA", "usos da IA"),
              "creditos": ("crédito de IA", "créditos de IA")}
 # Custo medido por uso (US$), para a estimativa no Admin. Manifestação: provisório até medir.
-CUSTO_IA_US = {"leitura": 0.08, "pergunta": 0.05, "manifestacao": 0.35, "outros": 0.015}
+CUSTO_IA_US = {"leitura": 0.08, "pergunta": 0.05, "manifestacao": 0.35, "busca": 0.002, "outros": 0.015}
 MESES_BR = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
 _uso_trava = threading.Lock()
 
@@ -1157,6 +1160,48 @@ def ia_perguntar(texto, imagens, nivel, ferramenta=None):
     texto = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
     return {"texto": texto, "cortado": resp.get("stop_reason") == "max_tokens", "modelo": resp.get("model") or modelo,
             "custo_us": ia_custo_us(resp, modelo) if resp.get("usage") else None}
+
+
+UFS_BR = ("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO")
+PEDIDO_IA = """Você transforma o pedido de um fornecedor do governo em filtros de busca de licitações. Responda só com um JSON, sem mais nada:
+{"produto": "", "uf": "", "vmin": null, "vmax": null, "tipo": "", "mei": false, "exigencias": [], "fora": []}
+
+- produto: o termo de busca mais curto do que a pessoa vende, no singular, sem verbo e sem estado (ex.: "papel higiênico"). Se pedir mais de um produto, use o primeiro e ponha os outros em "fora".
+- uf: sigla do estado pedido (se disser só a cidade, o estado dela, e a cidade vai em "fora"); "BR" se pedir o Brasil todo; "" se não disser.
+- vmin e vmax: valores em reais, só número. "até 5 mil" = vmax 5000. "mais ou menos 50 mil" = vmin 40000 e vmax 60000. null se não disser.
+- tipo: "Serviço" se for prestação de serviço, "Produto" se for venda de material, "" se não der para saber.
+- mei: true se a pessoa disser que é MEI, ME, EPP, micro ou pequena empresa.
+- exigencias: o que ela quer evitar ou exige de documentos, com poucas palavras (ex.: "sem balanço", "sem atestado técnico").
+- fora: outros pedidos que não cabem nos campos acima, com poucas palavras. Não invente nada que não esteja no pedido.
+
+O pedido foi digitado ou falado, então pode ter palavra trocada pelo ditado. Pedido:
+"""
+
+
+def pedido_ler(texto):
+    """Confere a resposta da IA: só passam valores possíveis (nada do que ela escrever vai direto para a tela ou para a busca)."""
+    m = re.search(r"\{.*\}", str(texto or ""), re.S)
+    try:
+        d = json.loads(m.group(0)) if m else None
+    except ValueError:
+        d = None
+    if not isinstance(d, dict):
+        raise ValueError("Não consegui entender o pedido. Tente com outras palavras ou escreva só o produto.")
+
+    def num(v):
+        return round(float(v), 2) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e12 else None
+
+    def curtos(v):
+        return [re.sub(r"\s+", " ", x).strip()[:60] for x in (v if isinstance(v, list) else []) if isinstance(x, str) and x.strip()][:4]
+    uf, tipo = str(d.get("uf") or "").upper().strip(), d.get("tipo")
+    r = {"produto": re.sub(r"[^\w\s-]", " ", str(d.get("produto") or "")).strip()[:60], "uf": uf if uf in UFS_BR + ("BR",) else "",
+         "vmin": num(d.get("vmin")), "vmax": num(d.get("vmax")), "tipo": tipo if tipo in ("Produto", "Serviço") else "", "mei": d.get("mei") is True,
+         "exigencias": curtos(d.get("exigencias")), "fora": curtos(d.get("fora"))}
+    if r["vmin"] and r["vmax"] and r["vmin"] > r["vmax"]:
+        r["vmin"], r["vmax"] = r["vmax"], r["vmin"]
+    if not (r["produto"] or r["uf"] or r["vmin"] or r["vmax"]):
+        raise ValueError("Não achei no pedido o que procurar. Diga o produto, por exemplo: papel higiênico no Distrito Federal até 5 mil reais.")
+    return r
 
 
 def enviar_video(h, nome):
@@ -1996,7 +2041,14 @@ button{font-family:inherit}
 .busca .q #limpa{flex:none;align-self:center;width:30px;height:30px;padding:0;border-radius:50%;background:transparent;color:var(--dim);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .busca .q #limpa svg{display:block}
 .busca .q #limpa:hover{background:var(--surf2);color:var(--ink)}
-.busca .q #limpa[hidden]{display:none}
+.busca .q #limpa[hidden],.busca .q #mic[hidden]{display:none}
+html .busca .q #mic#mic{flex:none;width:40px;height:40px;margin-right:-8px;padding:0;border-radius:50%!important;border:1px solid var(--line2);background:transparent;color:var(--muted);box-shadow:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+html .busca .q #mic#mic svg{color:inherit}html .busca .q #mic#mic:hover{color:var(--ink);border-color:var(--muted)}html .busca .q #mic#mic[hidden]{display:none}
+html .busca .q #mic#mic[aria-pressed="true"]{color:var(--gold);border-color:var(--gold);animation:mic 1.4s infinite}
+@keyframes mic{0%{box-shadow:0 0 0 0 var(--gold-soft)}70%,100%{box-shadow:0 0 0 11px transparent}}
+#ped{margin:14px 0 0;background:var(--surf);border:1px solid var(--line2);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.45;color:var(--muted)}#ped:empty{display:none}
+#ped b{color:var(--ink);font-weight:700}#ped .pd-l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#ped .pd-l i{font-style:normal;font-weight:600;color:var(--ink);background:var(--surf2);border:1px solid var(--line2);border-radius:9px;padding:5px 11px}
+#ped p{margin:9px 0 0}#ped .pd-x{margin-left:auto;font:600 14px var(--font);border:1px solid var(--line2);background:none;color:var(--muted);border-radius:9px;padding:6px 12px;cursor:pointer}#ped .pd-x:hover{color:var(--ink);border-color:var(--muted)}
 .busca input::placeholder{color:var(--dim)}
 .busca input:focus{outline:none}
 .busca select{border:0;border-left:1px solid var(--line2);background:var(--surf2);color:var(--ink);font:600 14px var(--font);padding:0 14px;max-width:250px}
@@ -2834,7 +2886,8 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
   <form class="busca" id="f" autocomplete="off">
     <label class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" placeholder="O que sua empresa vende? Ex.: material de escritório" aria-label="Palavra-chave">
-      <button type="button" id="limpa" title="Apagar o texto" aria-label="Apagar o texto" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
+      <button type="button" id="limpa" title="Apagar o texto" aria-label="Apagar o texto" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" id="mic" title="Falar em vez de digitar" aria-label="Falar em vez de digitar" aria-pressed="false" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button></label>
     <select id="uf" aria-label="Estado"></select>
     <button id="bt" type="submit">Buscar</button>
   </form>
@@ -2860,6 +2913,7 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
     </div>
   </nav>
 
+  <div id="ped" role="status" aria-live="polite"></div>
   <div class="grade">
     <aside id="filtros">
       <details open id="box-uf"><summary>Estado</summary>
@@ -3162,7 +3216,7 @@ function contar(lista, campo) { const c = {}; lista.forEach((x) => { c[x[campo]]
 
 function filtrar() {
   if (!DADOS) return [];
-  const q = semAcento($("#q").value).trim().split(/\s+/).filter(Boolean).map(raiz);
+  const q = frasePendente() ? [] : semAcento($("#q").value).trim().split(/\s+/).filter(Boolean).map(raiz);
   const nosItens = NOS_ITENS[chaveItens()] || null;
   const vmin = numero($("#vmin").value), vmax = numero($("#vmax").value);
   const lim = PRAZO ? parseFloat(PRAZO) : null;
@@ -3253,6 +3307,7 @@ function cartao(x, emSalvas) {
       ${seloPortal(x.portal)}
       ${(x.categorias || []).filter((k) => k !== "Outros").map((k) => `<span class="tag cat">${esc(k)}</span>`).join("")}
       ${x.tipo === "Serviço" ? `<span class="tag">Serviço</span>` : ""}
+      ${!emSalvas && PEDIDO && PEDIDO.mei && ME_ITENS[x.id] ? `<span class="tag" title="Participação exclusiva de microempresa e empresa de pequeno porte (o MEI entra aqui)">✓ ${ME_ITENS[x.id] === "tudo" ? "Só para ME/EPP" : "Tem itens só para ME/EPP"}</span>` : ""}
       ${!emSalvas && achadaSoNosItens(x) ? `<span class="tag nos-itens" title="O produto que você procurou está na lista de itens desta licitação">🔎 nos itens</span>` : ""}
     </div>
     <div class="corpo">
@@ -3475,6 +3530,7 @@ function desenhar() {
   $("#salva-slot").innerHTML = "";
   if (VER_SALVAS) return desenharSalvas();
   if (!DADOS) return;
+  if (PEDIDO) mostrarPedido();
   const lista = filtrar(), nome = ORGAO ? ORGAO.n : CIDADE ? CIDADE : DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
   $("#salva-slot").innerHTML = botaoSalvarTodas(lista);
   let h = `<div class="cab"><span><b>${lista.length.toLocaleString("pt-BR")}</b> licitaç${lista.length === 1 ? "ão encontrada" : "ões encontradas"} ${ORGAO ? "de" : "em"} <b>${esc(nome)}</b> com proposta em aberto${DIA ? ` · disputa ${MODO_DIA === "no" ? "no dia" : "a partir de"} <b>${DIA.split("-").reverse().join("/")}</b>` : ""}</span><span class="salva-cab">${botaoSalvarTodas(lista)}</span><span class="at">atualizado ${esc(DADOS.atualizado)}</span></div>`;
@@ -3500,6 +3556,7 @@ function desenhar() {
     if (vy && DADOS && !DADOS.progresso) { sessionStorage.removeItem("nm_volta_y"); requestAnimationFrame(() => scrollTo(0, +vy)); }
   } catch (e) {}
   pedirNotas();
+  if (PEDIDO && PEDIDO.mei && !DADOS.progresso) conferirMe(lista);
 }
 
 let pedido = 0;
@@ -3621,8 +3678,97 @@ async function buscar(forcar) {
   } finally { if (meu === pedido) $("#bt").disabled = false; }
 }
 
+// ===== Pedido por frase (Black) e microfone =====
+let PEDIDO = null, OUVINDO = null;
+const ME_ITENS = {};  // licitações do pedido "para MEI": "tudo" ou "parte" só para ME/EPP
+// parece uma frase ("papel higiênico no DF até 5 mil") e não só o nome do produto? só então a IA é chamada
+function pareceFrase(t) {
+  const s = " " + semAcento(t).replace(/[.,!?;:"]+(?=\s|$)/g, "").trim() + " ";
+  if (s.trim().split(/\s+/).length < 3) return false;
+  return /\s(procur\w*|busc\w*|ach[ae]|quero|queria|preciso|vendo|mostr\w*|reais|mil|mei|epp|ate|acima|abaixo|menos|maximo|minimo|sem|estado|distrito)\s|r\$|\d{3,}/.test(s)
+    || UFS.some(([u, n]) => new RegExp("\\s(no|na|em|do|da|de|para)\\s(" + u.toLowerCase() + "|" + semAcento(n) + ")\\s").test(s)) || /\s(no|em todo o) brasil\s/.test(s);
+}
+const frasePendente = () => window.NM_MIC && !PEDIDO && pareceFrase($("#q").value);
+function avisoPedido(t) { $("#ped").innerHTML = t ? `<div class="pd-l"><span>${t}</span></div>` : ""; }
+function mostrarPedido() {
+  if (!PEDIDO) return;
+  const uf = $("#uf").value, a = numero($("#vmin").value), b = numero($("#vmax").value), v = (n) => "R$ " + n.toLocaleString("pt-BR");
+  const l = [$("#q").value.trim(), uf === "BR" ? "Todo o Brasil" : (UFS.find((u) => u[0] === uf) || ["", uf])[1],
+    a != null && b != null ? `De ${v(a)} a ${v(b)}` : b != null ? "Até " + v(b) : a != null ? "A partir de " + v(a) : "", PREF.tipo === "Serviço" ? "Serviço" : "", PEDIDO.mei ? "Para MEI" : ""].filter(Boolean);
+  $("#ped").innerHTML = `<div class="pd-l"><span>Entendi assim:</span>${l.map((x) => `<i>${esc(x)}</i>`).join("")}<button type="button" class="pd-x">Limpar pedido</button></div>`
+    + (PEDIDO.mei ? `<p>O MEI pode participar como microempresa. Quando a licitação é só para ME/EPP, avisamos na lista.</p>` : "")
+    + (PEDIDO.exigencias.length ? `<p><b>${esc(PEDIDO.exigencias.join(", "))}:</b> isso só está escrito no edital. Abra a licitação e confira com o Leitor de Edital.</p>` : "")
+    + (PEDIDO.fora.length ? `<p>Não usei na busca: <b>${esc(PEDIDO.fora.join(", "))}</b>.</p>` : "");
+}
+function limparPedido() {
+  PEDIDO = null; avisoPedido(""); $("#vmin").value = $("#vmax").value = ""; $("#q").value = "";
+  $("#q").dispatchEvent(new Event("input"));
+}
+$("#ped").addEventListener("click", (e) => { if (e.target.closest(".pd-x")) limparPedido(); });
+async function fazerPedido() {
+  const frase = $("#q").value.trim();
+  $("#bt").disabled = true; $("#ped").innerHTML = `<div class="pd-l"><span class="mini-spin"></span><span>Entendendo o seu pedido…</span></div>`;
+  let d;
+  try {
+    const r = await fetch("/api/pedido", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({t: frase})});
+    d = await r.json(); if (!r.ok) throw new Error(d.erro || "");
+  } catch (e) { $("#bt").disabled = false; avisoPedido(esc(e instanceof TypeError || e instanceof SyntaxError || !e.message ? "Não consegui falar com o site agora. Tente de novo." : e.message)); return; }
+  $("#bt").disabled = false;
+  if ($("#q").value.trim() !== frase) { avisoPedido(""); return; }  // a pessoa mudou o texto enquanto a IA lia
+  PEDIDO = d;
+  $("#q").value = d.produto; mostraLimpa();
+  const n = (x) => x == null ? "" : x.toLocaleString("pt-BR");
+  $("#vmin").value = n(d.vmin); $("#vmax").value = n(d.vmax);
+  PREF.cats = []; PREF.todas = false; PREF.tipo = d.tipo || PREF.tipo; MOSTRAR = 40; VER_SALVAS = false; salvar();
+  document.querySelectorAll("#f-tipo button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.t === PREF.tipo));
+  const mudou = d.uf && d.uf !== $("#uf").value;
+  if (mudou) $("#uf").value = d.uf;
+  if (mudou || !DADOS || DADOS.uf !== $("#uf").value) buscar(); else desenhar();
+  mostrarPedido(); buscarNosItens();
+}
+async function conferirMe(lista) {  // pedido "para MEI": olha os itens das primeiras licitações e marca as que são só para ME/EPP
+  const falta = lista.slice(0, 10).filter((x) => !(x.id in ME_ITENS));
+  falta.forEach((x) => { ME_ITENS[x.id] = ""; });
+  for (const x of falta) {
+    try {
+      const r = await fetch(`/api/detalhes?id=${encodeURIComponent(x.id)}`), d = r.ok ? await r.json() : {}, it = d.itens || [];
+      const so = it.filter((i) => /exclusiva/i.test(i.me || "") && !/sem benef/i.test(i.me)).length;
+      if (so) { ME_ITENS[x.id] = so === it.length ? "tudo" : "parte"; if (PEDIDO && !VER_SALVAS) desenhar(); }
+    } catch (e) { delete ME_ITENS[x.id]; }
+  }
+}
+(function () {
+  const Fala = window.SpeechRecognition || window.webkitSpeechRecognition, bt = $("#mic");
+  if (!window.NM_MIC || !Fala) return;  // navegador sem esse recurso: fica só o campo de digitar
+  bt.hidden = false;
+  const dica = $("#q").placeholder;
+  const ERROS = {"not-allowed": "O microfone está bloqueado. Clique no cadeado ao lado do endereço do site e permita o <b>Microfone</b>.", "audio-capture": "Não achei nenhum microfone neste computador.",
+    "no-speech": "Não ouvi nada. Clique no microfone e fale de novo.", network: "O navegador não conseguiu ouvir agora. Confira a internet ou digite."};
+  ERROS["service-not-allowed"] = ERROS["not-allowed"];
+  bt.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (OUVINDO) { OUVINDO.stop(); return; }
+    const f = new Fala(); let erro = "", ouviu = false;
+    f.lang = "pt-BR"; f.interimResults = true; f.continuous = false; f.maxAlternatives = 1;
+    f.onresult = (ev) => {
+      const t = [...ev.results].map((r) => r[0].transcript).join(" ").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+      if (t) { ouviu = true; $("#q").value = t; mostraLimpa(); }
+    };
+    f.onerror = (ev) => { if (ev.error !== "aborted") erro = ERROS[ev.error] || "Não consegui ouvir. Tente de novo ou digite."; };
+    f.onend = () => {
+      OUVINDO = null; bt.setAttribute("aria-pressed", "false"); $("#q").placeholder = dica;
+      if (!ouviu) { avisoPedido(erro || ERROS["no-speech"]); return; }
+      avisoPedido("Confira o que eu ouvi. Se estiver certo, clique em <b>Buscar</b>.");
+      if (!frasePendente()) { $("#q").dispatchEvent(new Event("input", {bubbles: false})); avisoPedido(""); }
+    };
+    PEDIDO = null; avisoPedido("Diga o produto, o estado e o valor. Exemplo: <b>papel higiênico no Distrito Federal até cinco mil reais</b>."); $("#q").value = ""; mostraLimpa(); $("#q").placeholder = "Pode falar…";
+    try { f.start(); OUVINDO = f; bt.setAttribute("aria-pressed", "true"); } catch (er) { $("#q").placeholder = dica; avisoPedido("Não consegui ligar o microfone. Tente de novo."); }
+  });
+})();
 $("#f").addEventListener("submit", (e) => {
   e.preventDefault();
+  if (OUVINDO) { OUVINDO.stop(); return; }
+  if (frasePendente()) { fazerPedido(); return; }
   VER_SALVAS = false;
   if (!DADOS || DADOS.uf !== $("#uf").value) return buscar();
   // Brasil / meus estados: "Buscar" de novo tenta só os estados que falharam
@@ -3661,7 +3807,11 @@ function mostraLimpa() { $("#limpa").hidden = !$("#q").value; }
 $("#limpa").addEventListener("click", () => { $("#q").value = ""; $("#q").dispatchEvent(new Event("input")); $("#q").focus(); });
 $("#q").addEventListener("input", mostraLimpa);
 setTimeout(mostraLimpa, 0);
-$("#q").addEventListener("input", () => { MOSTRAR = 40; if (DADOS) desenhar(); clearTimeout(ESPERA_ITENS); ESPERA_ITENS = setTimeout(buscarNosItens, 700); });
+$("#q").addEventListener("input", () => {
+  if (PEDIDO) { PEDIDO = null; avisoPedido(""); $("#vmin").value = $("#vmax").value = ""; }  // mudou o texto: começa outra busca
+  if (frasePendente()) { clearTimeout(ESPERA_ITENS); return; }  // frase inteira: espera o Buscar
+  if (!OUVINDO) avisoPedido("");
+  MOSTRAR = 40; if (DADOS) desenhar(); clearTimeout(ESPERA_ITENS); ESPERA_ITENS = setTimeout(buscarNosItens, 700); });
 ["#vmin", "#vmax"].forEach((s) => $(s).addEventListener("input", () => { if (DADOS) desenhar(); }));
 function hojeMais(n) { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 $("#dia").min = hojeMais(0);
@@ -8400,7 +8550,7 @@ def tratar_api_suporte(handler, metodo):
 
 # ===== Termos de uso e Política de privacidade
 CONTATO_EMAIL = os.environ.get("CONTATO_EMAIL", "").strip()  # e-mail de contato dos Termos: definido no Render
-ATUALIZADO_TERMOS = "11/12/2026"
+ATUALIZADO_TERMOS = "30/12/2026"
 
 
 def _contato_html():
@@ -8457,12 +8607,13 @@ def pagina_privacidade():
                                       "<b>Login com Google:</b> se você entrar pelo Google, recebemos apenas seu nome e e-mail.",
                                       "<b>Uso do serviço:</b> os alertas que você cria (palavras, estados, categorias) e a data do último e-mail enviado.",
                                       "<b>Meus Documentos e foto:</b> os arquivos que você enviar (contrato social, certidões, atestados e outros), com as datas de validade que você informar, e a foto ou logo da conta. Ficam numa área privada: só você acessa pelo site, e servem apenas para você guardar, baixar e receber o aviso de vencimento. Ao remover um documento, o arquivo é apagado.",
-                                      "<b>Painel do Licitante (plano Black):</b> os editais, arquivos e textos que você envia às ferramentas de inteligência artificial e a contagem de usos de cada mês.",
+                                      "<b>Painel do Licitante (plano Black):</b> os editais, arquivos e textos que você envia às ferramentas de inteligência artificial e a contagem de usos de cada mês. Na busca, a frase do seu pedido também é lida pela inteligência artificial.",
+                                      "<b>Microfone da busca:</b> só funciona quando você clica nele e permite no navegador. Quem transforma a sua voz em texto é o próprio navegador (no Chrome, o serviço de voz do Google; no Edge, o da Microsoft). O NaMiraPregão não recebe nem guarda o som da sua voz, só o texto escrito no campo.",
                                       "<b>Pagamento:</b> CPF ou CNPJ de cobrança e a situação da assinatura. Os dados de pagamento (cartão, Pix, boleto) ficam com o Asaas; não recebemos nem guardamos dados de cartão.",
                                       "<b>No seu navegador:</b> as licitações salvas em Oportunidades e as mensagens lidas pela extensão do Chrome ficam guardadas no seu próprio computador, não nos nossos servidores."]),
         ("3. Para que usamos", ["Criar e manter sua conta; mandar os alertas diários e os e-mails da conta (boas-vindas, troca de senha, pagamento); cobrar e controlar a assinatura; dar suporte; cumprir obrigações legais; e proteger o site contra fraudes e abusos.",
                                 "Não vendemos seus dados e não usamos seus dados para propaganda de terceiros."]),
-        ("4. Com quem compartilhamos", ["Só com os serviços necessários para o NaMiraPregão funcionar: <b>Render</b> (hospedagem do site), <b>Supabase</b> (banco de dados), <b>Resend</b> (envio de e-mails), <b>Asaas</b> (cobranças), <b>Google</b> (login, se você escolher), <b>BrasilAPI</b> (consulta pública do CNPJ ao criar a conta) e <b>Anthropic</b> (inteligência artificial do Painel do Licitante, que recebe só o que você envia às ferramentas para gerar a resposta e, pelas regras dela, não usa esses dados para treinar seus modelos). Alguns desses serviços podem guardar dados fora do Brasil, com proteções adequadas.",
+        ("4. Com quem compartilhamos", ["Só com os serviços necessários para o NaMiraPregão funcionar: <b>Render</b> (hospedagem do site), <b>Supabase</b> (banco de dados), <b>Resend</b> (envio de e-mails), <b>Asaas</b> (cobranças), <b>Google</b> (login, se você escolher), <b>BrasilAPI</b> (consulta pública do CNPJ ao criar a conta) e <b>Anthropic</b> (inteligência artificial do Painel do Licitante e da busca por frase, que recebe só o que você envia às ferramentas para gerar a resposta e, pelas regras dela, não usa esses dados para treinar seus modelos). Alguns desses serviços podem guardar dados fora do Brasil, com proteções adequadas.",
                                         "Também podemos informar dados quando a lei ou uma autoridade exigir."]),
         ("5. Cookies", ["Usamos apenas os cookies necessários para manter você conectado. Não usamos cookies de propaganda nem de rastreamento."]),
         ("6. Por quanto tempo guardamos", ["Enquanto a sua conta existir. Se você pedir a exclusão, apagamos seus dados em até 30 dias, exceto os que a lei manda guardar (como registros de pagamento)."]),
@@ -9050,6 +9201,29 @@ class Handler(BaseHTTPRequestHandler):
                 if (_conta(self) or {}).get("dona"):  # só a dona vê o motivo técnico (sem chaves)
                     msg += " Motivo: " + det[:220]
                 return self._send(500, json.dumps({"erro": msg}, ensure_ascii=False), "application/json; charset=utf-8")
+        if caminho == "/api/pedido":  # busca por frase (Black): a IA separa produto, estado, valor e MEI
+            c = _conta(self)
+            manda = lambda cod, d: self._send(cod, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
+            if not pode_ferramentas_black(c) or (MIC_SO_CEO and not c.get("dona")):
+                return manda(403, {"erro": "Pedir com a frase inteira é do plano Black. Escreva só o produto."})
+            if not ia_ligada():
+                return manda(503, {"erro": "A IA ainda não está ligada. Escreva só o produto."})
+            try:
+                frase = re.sub(r"\s+", " ", str(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4000)).decode("utf-8") or "{}").get("t") or "")).strip()[:300]
+                if len(frase) < 3:
+                    raise ValueError("Escreva ou fale o que você procura.")
+                barra = uso_ia_conferir(c, "busca", "")
+                if barra:
+                    return manda(429, {"erro": barra})
+                res = ia_perguntar(PEDIDO_IA + json.dumps(frase, ensure_ascii=False), [], "rapido", "pedido")
+                uso_ia_somar(c, "busca", "", res.get("custo_us"))
+                sys.stderr.write(f"ia: pedido ok (US$ {res.get('custo_us') or 0:.5f})\n"); sys.stderr.flush()
+                return manda(200, pedido_ler(res["texto"]))
+            except ValueError as ex:
+                return manda(400, {"erro": str(ex) if not isinstance(ex, json.JSONDecodeError) else "Pedido inválido."})
+            except Exception as ex:
+                sys.stderr.write("pedido: " + erro_txt(ex) + "\n"); sys.stderr.flush()
+                return manda(502, {"erro": "A IA não respondeu agora. Escreva só o produto e use os filtros."})
         if caminho == "/api/ia":
             c = _conta(self)
             if not pode_ferramentas_black(c):
@@ -9506,6 +9680,8 @@ class Handler(BaseHTTPRequestHandler):
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.NM_ROBO=" + json.dumps(ver != "std" and _nivel(c) == "gold" and (not c.get("login") or bool(c.get("robo"))))  # MiraRobô: Premium e Black (usuário extra só se o titular liberou)
                                             + ";window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
+                if (c.get("dona") or not MIC_SO_CEO) and ia_ligada() and pode_ferramentas_black(c) and ver not in ("std", "gold"):  # microfone e pedido por frase: só Black
+                    pagina = pagina.replace("</head>", "<script>window.NM_MIC=1</script></head>", 1)
                 pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a><a class="aba" id="aba-cart" href="/carteira" title="Seus créditos de IA do mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 1.9-.1 2.7-.3"/><circle cx="16.5" cy="15.5" r="4.5"/><path d="M16.5 13.5v4"/></svg>Meus Créditos</a>' if pode_ferramentas_black(c) else '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (plano Black)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Painel do Licitante<span class="pl-trava">Black</span></a>', 1)
                 pagina = pagina.replace("<!--CONTA-LAT-->", f'<div class="lat-conta"><a class="quem" href="/minha-conta" title="Minha conta">{av}<b>{escape(nome)}</b></a>'
                                         + ('<a class="aba" id="aba-sup" href="/atendimento" title="Conversas com os assinantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg>MiraChat <b class="nmsg" id="n-sup" hidden>0</b></a>' if c.get("dona") and _sb_ligado() else '')
