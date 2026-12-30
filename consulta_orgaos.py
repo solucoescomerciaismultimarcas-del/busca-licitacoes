@@ -1765,7 +1765,7 @@ footer{font-size:12px;color:var(--dim)}footer .familia{display:inline-block;marg
 }
 /* mapa do Brasil */
 .modos{display:flex;gap:8px;flex-wrap:wrap}
-.modos button{font-weight:700;font-size:15px;padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
+.modos button{font-weight:700;font-size:15px;padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px}.modos svg{flex:none;width:19px;height:19px}
 .modos button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 html.no-mapa .wrap{max-width:1180px}
 html:is(.no-mapa,.no-feds) #volta-mapa{display:none!important}
@@ -1797,7 +1797,7 @@ html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
 #mapa input,#feds input{width:100%}#mapa input,#feds input{font-size:16px;font-weight:500;padding:11px 14px}
 @media (max-width:700px){.fd-f{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.mp2{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.modos button{flex:1;padding:11px 8px}.cid{grid-template-columns:44px minmax(0,1fr)}.cid .ac{grid-column:1/-1}.cid .ac a{flex:1}#mapa .ficha{padding:16px}}
+@media (max-width:560px){.modos button{flex:1;padding:10px 6px;flex-direction:column;gap:5px;font-size:14px;line-height:1.25}.cid{grid-template-columns:44px minmax(0,1fr)}.cid .ac{grid-column:1/-1}.cid .ac a{flex:1}#mapa .ficha{padding:16px}}
 @media (max-width:420px){.score-l{flex-direction:column;align-items:flex-start}}
 @media (max-width:560px){.top-t{border-left:0;padding-left:0}.marca{height:60px}}
 </style>
@@ -1810,7 +1810,7 @@ html:is(.no-mapa,.no-feds) :is(.busca,#out,.metodo){display:none!important}
     <button class="tema" id="tema" type="button" title="Versão clara / escura" aria-label="Trocar versão clara ou escura"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 
-  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true">Consultar um órgão</button><button type="button" data-modo="mapa" aria-pressed="false"><span style="white-space:nowrap">Raio-X</span> Brasil</button><button type="button" data-modo="federais" aria-pressed="false">Órgãos federais</button></div>
+  <div class="modos" id="modos" hidden><button type="button" data-modo="orgao" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Consultar um órgão</span></button><button type="button" data-modo="mapa" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span><span style="white-space:nowrap">Raio-X</span> Brasil</span></button><button type="button" data-modo="federais" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5z"/><path d="M5.5 13v4M10 13v4M14 13v4M18.5 13v4M3 20.5h18"/></svg><span>Órgãos federais</span></button></div>
   <section id="mapa" hidden></section>
   <section id="feds" class="ficha" hidden></section>
 
