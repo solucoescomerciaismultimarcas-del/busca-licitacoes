@@ -3766,21 +3766,27 @@ async function conferirMe(lista) {  // pedido "para MEI": olha os itens das prim
   bt.addEventListener("click", (e) => {
     e.preventDefault();
     if (OUVINDO) { OUVINDO.stop(); return; }
-    const f = new Fala(); let erro = "", ouviu = false;
-    f.lang = "pt-BR"; f.interimResults = true; f.continuous = false; f.maxAlternatives = 1;
+    const f = new Fala(); let erro = "", ouviu = false, calou = 0;
+    // no computador, uma pausa para respirar não corta a frase: só termina depois de 2 segundos de silêncio
+    const espera = (ms) => { clearTimeout(calou); if (f.continuous) calou = setTimeout(() => { if (OUVINDO === f) f.stop(); }, ms); };
+    f.lang = "pt-BR"; f.interimResults = true; f.continuous = !NO_CELULAR; f.maxAlternatives = 1;
     f.onresult = (ev) => {
+      espera(2000);
       const t = [...ev.results].map((r) => r[0].transcript).join(" ").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
       if (t) { ouviu = VOZ = true; $("#q").value = t; mostraLimpa(); }
     };
     f.onerror = (ev) => { if (ev.error !== "aborted") erro = ERROS[ev.error] || "Não consegui ouvir. Tente de novo ou digite."; };
     f.onend = () => {
-      OUVINDO = null; bt.setAttribute("aria-pressed", "false"); $("#q").placeholder = dica;
+      clearTimeout(calou); OUVINDO = null; bt.setAttribute("aria-pressed", "false"); $("#q").placeholder = dica;
       if (!ouviu) { avisoPedido(erro || ERROS["no-speech"]); return; }
-      avisoPedido("Confira o que eu ouvi. Se estiver certo, clique em <b>Buscar</b>.");
-      if (!frasePendente()) { $("#q").dispatchEvent(new Event("input", {bubbles: false})); avisoPedido(""); }
+      if (erro) { avisoPedido("Confira o que eu ouvi. Se estiver certo, clique em <b>Buscar</b>."); return; }  // a escuta falhou no meio
+      const dito = $("#q").value;
+      if (frasePendente()) avisoPedido("Buscando o que você pediu…"); else { $("#q").dispatchEvent(new Event("input", {bubbles: false})); avisoPedido(""); }
+      setTimeout(() => { if (!OUVINDO && $("#q").value === dito && !$("#bt").disabled) $("#f").requestSubmit(); }, 500);  // terminou de falar: busca sozinho
     };
+    if (PEDIDO) $("#vmin").value = $("#vmax").value = "";  // fala nova: o valor do pedido anterior não vale mais
     PEDIDO = null; VOZ = false; avisoPedido("Diga o produto, o estado e o valor. Exemplo: <b>papel higiênico no Distrito Federal até cinco mil reais</b>."); $("#q").value = ""; mostraLimpa(); $("#q").placeholder = "Pode falar…";
-    try { f.start(); OUVINDO = f; bt.setAttribute("aria-pressed", "true"); } catch (er) { $("#q").placeholder = dica; avisoPedido("Não consegui ligar o microfone. Tente de novo."); }
+    try { f.start(); OUVINDO = f; espera(10000); bt.setAttribute("aria-pressed", "true"); } catch (er) { $("#q").placeholder = dica; avisoPedido("Não consegui ligar o microfone. Tente de novo."); }
   });
 })();
 $("#f").addEventListener("submit", (e) => {
