@@ -7365,7 +7365,7 @@ def _admin_saldo_ant(us):
     bt = "width:260px;margin:0;padding:9px 12px;white-space:nowrap"
     h += (f'<div style="display:grid;grid-template-columns:max-content 140px 260px;gap:10px 12px;align-items:center;margin-top:6px">'
           f'<form method="post" action="/admin" style="display:contents"><span style="{rot}">Crédito novo US$</span><input name="valor" inputmode="decimal" placeholder="500" style="{inp}" required>'
-          f'<button name="acao" value="saldo_colocar" style="{bt}">Registrar crédito colocado</button></form>'
+          f'<button name="acao" value="saldo_colocar" class="sec" style="{bt};background:transparent;color:#D4AF37;border:1px solid rgba(212,175,55,.55)">Registrar crédito colocado</button></form>'
           + (f'<form method="post" action="/admin" style="display:contents" onsubmit="return confirm(\'Trocar o saldo estimado pelo valor que você viu no console da Anthropic?\')">'
              f'<span style="{rot}">Colocou no total US$</span><input name="total" inputmode="decimal" placeholder="opcional" style="{inp}">'
              f'<button name="acao" value="saldo_corrigir" class="sec" style="{bt};grid-row:span 2;align-self:center;background:transparent;color:#B0B8C4;border:1px solid #3A414B">Corrigir saldo</button>'
