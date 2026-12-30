@@ -1017,7 +1017,7 @@ html body #axm #axh button:not(#axx){display:none!important}
 html body #axm #axh #axx{background:transparent!important;color:#D4AF37!important;border:1px solid #D4AF37!important;border-radius:10px;flex:0 0 40px;width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;font-weight:700;box-shadow:none!important;transform:none!important;white-space:nowrap}
 html body #axm #axh #axx:hover,html body #axm #axh #axx:focus-visible{background:rgba(212,175,55,.14)!important}
 </style><script>
-/* As ferramentas abrem na mesma aba: se a pessoa sair no meio de uma leitura da IA, o navegador pergunta antes (o crédito já foi usado) */
+/* Se a pessoa sair no meio de uma leitura da IA, o navegador pergunta antes (o crédito já foi usado) */
 (function(){var n=0,f=window.fetch;window.fetch=function(u){var ia=String(u&&u.url||u)==="/api/ia",r=f.apply(this,arguments);if(ia){n++;var fim=function(){n--};r.then(fim,fim)}return r};
  window.addEventListener("beforeunload",function(e){if(n>0){e.preventDefault();e.returnValue=""}})})();
 /* As janelas de ver arquivos (#axm) e a do Leitor (#pvm) abrem na parte da tela que a pessoa está vendo, com o Fechar sempre à vista */
@@ -5280,13 +5280,14 @@ function paginaPainel() {
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
   document.title = "Painel do Licitante · NaMiraPregão";
+  if (/^nm-/.test(window.name)) window.name = "";  // voltou de uma ferramenta: o Painel fica nesta aba e a próxima ferramenta abre em outra
   document.documentElement.classList.add("nm-black", "nm-area");  // visual Black na área do Painel do Licitante
   const aba = $("#aba-painel"); if (aba) aba.setAttribute("aria-current", "page");
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const cartao = (f) => {
     const dentro = `<span class="pl-ico">${PAINEL_ICO[f.k]}</span><span class="pl-txt"><b>${f.nome}</b><small>${f.txt}</small></span>
       <span class="pl-pe">${f.href ? '<span class="pl-abrir">Abrir →</span>' : '<span class="pl-breve">Em breve</span>'}${f.ia ? '<span class="pl-ia" title="Usa inteligência artificial">✨ IA</span>' : ""}</span>`;
-    return f.href ? `<a class="pl-card" href="${f.href}">${dentro}</a>` : `<div class="pl-card off" aria-disabled="true">${dentro}</div>`;
+    return f.href ? `<a class="pl-card" href="${f.href}" target="nm-${f.k}" title="Abre em outra aba">${dentro}</a>` : `<div class="pl-card off" aria-disabled="true">${dentro}</div>`;
   };
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Painel do Licitante<span class="pl-selo">Plano Black</span></h2>
