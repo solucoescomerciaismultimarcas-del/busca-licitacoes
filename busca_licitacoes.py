@@ -2044,6 +2044,8 @@ button{font-family:inherit}
 .busca .q #limpa[hidden],.busca .q #mic[hidden]{display:none}
 html .busca .q #mic#mic{flex:none;width:40px;height:40px;margin-right:-8px;padding:0;border-radius:50%!important;border:1px solid var(--line2);background:transparent;color:var(--muted);box-shadow:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
 html .busca .q #mic#mic svg{color:inherit}html .busca .q #mic#mic:hover{color:var(--ink);border-color:var(--muted)}html .busca .q #mic#mic[hidden]{display:none}
+.onda{display:inline-flex;align-items:center;gap:3px;height:22px;vertical-align:middle}.onda i{width:3px;height:100%;border-radius:3px;background:var(--gold);transform:scaleY(.2);animation:onda 1.6s ease-in-out infinite}.onda i:nth-child(5n+2){animation-delay:-.5s}.onda i:nth-child(5n+3){animation-delay:-1.1s}.onda i:nth-child(5n+4){animation-delay:-.3s}.onda i:nth-child(5n){animation-delay:-.8s}.ouvi .onda i{animation-name:onda-f;animation-duration:.55s}@keyframes onda{50%{transform:scaleY(.38)}}@keyframes onda-f{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){.onda i{animation:none}.ouvi .onda i{transform:scaleY(.7)}}
+#mic .onda{display:none;gap:2px;height:18px}#mic[aria-pressed="true"] .onda{display:inline-flex}html .busca .q #mic#mic[aria-pressed="true"] svg{display:none}#ped .onda{margin-right:10px}#ped .pd-l .onda i{padding:0;border:0;border-radius:3px;background:var(--gold)}
 html .busca .q #mic#mic[aria-pressed="true"]{color:var(--gold);border-color:var(--gold);animation:mic 1.4s infinite}
 @keyframes mic{0%{box-shadow:0 0 0 0 var(--gold-soft)}70%,100%{box-shadow:0 0 0 11px transparent}}
 #ped{margin:14px 0 0;background:var(--surf);border:1px solid var(--line2);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.45;color:var(--muted)}#ped:empty{display:none}
@@ -2887,7 +2889,7 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
     <label class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" placeholder="O que sua empresa vende? Ex.: material de escritório" aria-label="Palavra-chave">
       <button type="button" id="limpa" title="Apagar o texto" aria-label="Apagar o texto" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <button type="button" id="mic" title="Falar em vez de digitar" aria-label="Falar em vez de digitar" aria-pressed="false" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button></label>
+      <button type="button" id="mic" title="Falar em vez de digitar" aria-label="Falar em vez de digitar" aria-pressed="false" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg><span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button></label>
     <select id="uf" aria-label="Estado"></select>
     <button id="bt" type="submit">Buscar</button>
   </form>
@@ -3771,13 +3773,16 @@ async function conferirMe(lista) {  // pedido "para MEI": olha os itens das prim
     const espera = (ms) => { clearTimeout(calou); if (f.continuous) calou = setTimeout(() => { if (OUVINDO === f) f.stop(); }, ms); };
     f.lang = "pt-BR"; f.interimResults = true; f.continuous = !NO_CELULAR; f.maxAlternatives = 1;
     f.onresult = (ev) => {
-      espera(2000);
+      espera(2000); mexe(true);
       const t = [...ev.results].map((r) => r[0].transcript).join(" ").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
       if (t) { ouviu = VOZ = true; $("#q").value = t; mostraLimpa(); }
     };
+    // as linhas ficam baixinhas enquanto espera e se agitam quando ouve a voz
+    let quieto = 0; const mexe = (sim) => { clearTimeout(quieto); [bt, $("#ped")].forEach((x) => x.classList.toggle("ouvi", sim)); if (sim) quieto = setTimeout(() => mexe(false), 1100); };
+    f.onspeechstart = () => mexe(true);
     f.onerror = (ev) => { if (ev.error !== "aborted") erro = ERROS[ev.error] || "Não consegui ouvir. Tente de novo ou digite."; };
     f.onend = () => {
-      clearTimeout(calou); OUVINDO = null; bt.setAttribute("aria-pressed", "false"); $("#q").placeholder = dica;
+      clearTimeout(calou); mexe(false); OUVINDO = null; bt.setAttribute("aria-pressed", "false"); $("#q").placeholder = dica;
       if (!ouviu) { avisoPedido(erro || ERROS["no-speech"]); return; }
       if (erro) { avisoPedido("Confira o que eu ouvi. Se estiver certo, clique em <b>Buscar</b>."); return; }  // a escuta falhou no meio
       const dito = $("#q").value;
@@ -3785,7 +3790,7 @@ async function conferirMe(lista) {  // pedido "para MEI": olha os itens das prim
       setTimeout(() => { if (!OUVINDO && $("#q").value === dito && !$("#bt").disabled) $("#f").requestSubmit(); }, 500);  // terminou de falar: busca sozinho
     };
     if (PEDIDO) $("#vmin").value = $("#vmax").value = "";  // fala nova: o valor do pedido anterior não vale mais
-    PEDIDO = null; VOZ = false; avisoPedido("Diga o produto, o estado e o valor. Exemplo: <b>papel higiênico no Distrito Federal até cinco mil reais</b>."); $("#q").value = ""; mostraLimpa(); $("#q").placeholder = "Pode falar…";
+    PEDIDO = null; VOZ = false; avisoPedido('<span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Ouvindo…</b> ' + "Diga o produto, o estado e o valor. Exemplo: <b>papel higiênico no Distrito Federal até cinco mil reais</b>."); $("#q").value = ""; mostraLimpa(); $("#q").placeholder = "Pode falar…";
     try { f.start(); OUVINDO = f; espera(10000); bt.setAttribute("aria-pressed", "true"); } catch (er) { $("#q").placeholder = dica; avisoPedido("Não consegui ligar o microfone. Tente de novo."); }
   });
 })();
