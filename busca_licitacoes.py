@@ -7032,7 +7032,7 @@ def pagina_criar_conta(erro="", dados=None):
 <label for="nome">Seu nome</label><input id="nome" name="nome" value="{e(d.get('nome', ''))}" placeholder="Ex.: Maria Souza" required>
 <label for="cpf" style="margin-top:12px">Seu CPF</label><input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" value="{e(d.get('cpf', ''))}" placeholder="000.000.000-00" required>
 <div class="achou" id="cpfm" style="min-height:0"></div>
-<p style="margin:7px 0 0;font-size:13.5px;line-height:1.45;text-align:left;color:#a9b4c6">🔒 <b style="color:#e8eef8">Cada CPF ou CNPJ só pode ter uma conta.</b> Usamos o seu CPF para identificar a conta e a cobrança. Não vendemos os seus dados.</p>
+<p style="margin:7px 0 0;font-size:13.5px;line-height:1.45;text-align:left;color:#a9b4c6">🔒 <b style="color:#e8eef8">Cada CPF ou CNPJ só pode ter uma conta.</b> O seu CPF serve só para identificar a sua conta e a cobrança.</p>
 <label for="cnpj" style="margin-top:12px">CNPJ da empresa <span style="font-weight:400">(se já tiver)</span></label><input id="cnpj" name="cnpj" inputmode="numeric" autocomplete="off" value="{e(d.get('cnpj', ''))}" placeholder="00.000.000/0000-00">
 <input type="hidden" id="empresa" name="empresa" value="{e(d.get('empresa', ''))}"><div class="achou" id="achou"></div>
 {f'<input type="hidden" name="g" value="{e(d.get("g"))}"><label style="margin-top:12px">E-mail do Google</label><input value="{e(g)}" readonly aria-label="E-mail do Google">' if g else f"""<label for="email" style="margin-top:12px">E-mail</label><input id="email" name="email" type="email" value="{e(d.get('email', ''))}" placeholder="seu@email.com" autocomplete="username" required>
