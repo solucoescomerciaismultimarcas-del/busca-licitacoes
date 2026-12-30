@@ -685,7 +685,7 @@ IA_MODELOS = {
     "fornecedor": "claude-haiku-5-5",
     "pedido": "claude-haiku-5-5",
 }
-# Microfone e pedido por frase na busca: só no plano Black. True = só a CEO vê (fase de teste); False = todo assinante do Black.
+# Microfone (busca e "Pergunte ao edital") e pedido por frase: só no plano Black. True = só a CEO vê (fase de teste); False = todo assinante do Black.
 MIC_SO_CEO = True
 
 
@@ -8608,7 +8608,7 @@ def pagina_privacidade():
                                       "<b>Uso do serviço:</b> os alertas que você cria (palavras, estados, categorias) e a data do último e-mail enviado.",
                                       "<b>Meus Documentos e foto:</b> os arquivos que você enviar (contrato social, certidões, atestados e outros), com as datas de validade que você informar, e a foto ou logo da conta. Ficam numa área privada: só você acessa pelo site, e servem apenas para você guardar, baixar e receber o aviso de vencimento. Ao remover um documento, o arquivo é apagado.",
                                       "<b>Painel do Licitante (plano Black):</b> os editais, arquivos e textos que você envia às ferramentas de inteligência artificial e a contagem de usos de cada mês. Na busca, a frase do seu pedido também é lida pela inteligência artificial.",
-                                      "<b>Microfone da busca:</b> só funciona quando você clica nele e permite no navegador. Quem transforma a sua voz em texto é o próprio navegador (no Chrome, o serviço de voz do Google; no Edge, o da Microsoft). O NaMiraPregão não recebe nem guarda o som da sua voz, só o texto escrito no campo.",
+                                      "<b>Microfone da busca e do Leitor de Edital:</b> só funciona quando você clica nele e permite no navegador. Quem transforma a sua voz em texto é o próprio navegador (no Chrome, o serviço de voz do Google; no Edge, o da Microsoft). O NaMiraPregão não recebe nem guarda o som da sua voz, só o texto escrito no campo.",
                                       "<b>Pagamento:</b> CPF ou CNPJ de cobrança e a situação da assinatura. Os dados de pagamento (cartão, Pix, boleto) ficam com o Asaas; não recebemos nem guardamos dados de cartão.",
                                       "<b>No seu navegador:</b> as licitações salvas em Oportunidades e as mensagens lidas pela extensão do Chrome ficam guardadas no seu próprio computador, não nos nossos servidores."]),
         ("3. Para que usamos", ["Criar e manter sua conta; mandar os alertas diários e os e-mails da conta (boas-vindas, troca de senha, pagamento); cobrar e controlar a assinatura; dar suporte; cumprir obrigações legais; e proteger o site contra fraudes e abusos.",
@@ -9309,7 +9309,7 @@ class Handler(BaseHTTPRequestHandler):
                 doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
             quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") or c.get("da_ceo") else str(c.get("titular") or c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
             with open(os.path.join(FERRAMENTAS_DIR, u.path.rsplit("/", 1)[1] + ".html"), "rb") as f:
-                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + "</script>" + FERR_CEDO + LOGO_JS).encode("utf-8"), 1)
+                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + (";window.NM_MIC=1" if c.get("dona") or not MIC_SO_CEO else "") + "</script>" + FERR_CEDO + LOGO_JS).encode("utf-8"), 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(dados)))

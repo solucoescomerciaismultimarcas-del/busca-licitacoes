@@ -221,7 +221,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 </section>
 <section id="pq">
 <h2>Pergunte ao edital</h2>
-<div class="xw"><input id="pqi" type="text" placeholder="Ex.: qual o e-mail do pregoeiro?" autocomplete="off"><button type="button" class="xv" id="pqv" hidden title="Abrir a resposta em tela cheia">Ver</button><button type="button" class="xb" id="pqx" hidden aria-label="Apagar pergunta e resposta" title="Apagar pergunta e resposta">×</button></div>
+<div class="xl"><div class="xw"><input id="pqi" type="text" placeholder="Ex.: qual o e-mail do pregoeiro?" autocomplete="off"><button type="button" class="xv" id="pqv" hidden title="Abrir a resposta em tela cheia">Ver</button><button type="button" class="xb" id="pqx" hidden aria-label="Apagar pergunta e resposta" title="Apagar pergunta e resposta">×</button></div><button type="button" class="mic" id="pqmic" title="Falar a pergunta" aria-label="Falar a pergunta" aria-pressed="false" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button></div>
 <button id="pqb" class="pri full" type="button" style="margin-top:8px">Perguntar</button>
 <div id="pqo"></div>
 <p id="pqm" class="hint">Anexe o edital e o TR acima e pergunte. A resposta vem só do que está escrito neles, com a página.</p>
@@ -271,7 +271,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <div id="pvm" hidden>
 <div id="pvh"><span id="pvt" hidden></span><button id="pvq" class="sec" type="button" style="background:var(--surf)" hidden>◀ Voltar à resposta</button><button id="pvpv" class="sec" type="button" style="background:var(--surf)" hidden>◀ Anterior</button><button id="pvnx" class="sec" type="button" style="background:var(--surf)" hidden>Próxima ▶</button><button id="pvd" class="pri" type="button">Baixar em PDF</button><button id="pvx" class="sec xclose" type="button" aria-label="Fechar" title="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="pvb"></div>
-<div id="pvc"><div class="xw"><input id="pvci" type="text" placeholder="Pergunte de novo. Ex.: qual o prazo de entrega?" aria-label="Fazer outra pergunta ao edital" autocomplete="off"></div><button id="pvcb" class="pri" type="button">Perguntar</button><span id="pvcm" class="hint"></span></div>
+<div id="pvc"><div class="xw"><input id="pvci" type="text" placeholder="Pergunte de novo. Ex.: qual o prazo de entrega?" aria-label="Fazer outra pergunta ao edital" autocomplete="off"></div><button type="button" class="mic" id="pvmic" title="Falar a pergunta" aria-label="Falar a pergunta" aria-pressed="false" hidden><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button><button id="pvcb" class="pri" type="button">Perguntar</button><span id="pvcm" class="hint"></span></div>
 </div>
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -704,7 +704,7 @@ function paginas(q){var tk=toks(q),all=[];DOCS.forEach(function(d,di){d.pages.fo
  return pick}
 function direto(){var out=[],seen={},re=/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+/g,rt=/\(?\b\d{2}\)?[\s.-]?9?\d{4}[\s.-]\d{4}\b/g;
  DOCS.forEach(function(d,di){d.pages.forEach(function(t,pi){var m;re.lastIndex=0;while((m=re.exec(t))){var v=m[0].replace(/[.,;]+$/,"").toLowerCase();if(seen[v])continue;seen[v]=1;out.push({v:v,ref:{d:di+1,p:pi+1}})}rt.lastIndex=0;while((m=rt.exec(t))){var w=m[0].trim();if(seen[w])continue;seen[w]=1;out.push({v:w,ref:{d:di+1,p:pi+1},tel:1})}})});return out}
-async function perguntar(q){q=(q||"").trim();var o=$("pqo");
+async function perguntar(q){if(OUV){OUV.stop();return}q=(q||"").trim();var o=$("pqo");
  if(!DOCS.length){pm("Anexe pelo menos um PDF (edital ou TR) em Documentos.",1);return}
  if(!q){pm("Digite a pergunta.",1);return}
  var sm=null;try{sm=await claude.use("sample")}catch(e){}
@@ -727,13 +727,28 @@ async function perguntar(q){q=(q||"").trim();var o=$("pqo");
 function pqx(){var any=$("pqi").value||$("pqo").innerHTML;$("pqx").hidden=!any;$("pqv").hidden=!$("pqo").innerHTML}
 var QH=[];function curBlock(){return '<div class="pqfull"><h3>'+esc($("pqi").value||"")+'</h3>'+$("pqo").innerHTML+'</div>'}
 function abrirResp(){var h=$("pqo").innerHTML;if(!h)return;VW=null;$("pvm").hidden=false;$("pvd").hidden=true;$("pvpv").hidden=true;$("pvnx").hidden=true;$("pvq").hidden=true;$("pvt").hidden=false;$("pvt").textContent="Pergunte ao edital";$("pvm").classList.add("qa");$("pvcm").textContent="";$("pvb").innerHTML=QH.join("")+curBlock();$("pvb").scrollTop=0}
-async function continuar(){var q=$("pvci").value.trim(),b=$("pvcb"),m=$("pvcm");if(!q||b.disabled)return;QH.push(curBlock());$("pqi").value=q;b.disabled=true;m.textContent="Procurando no edital…";
+async function continuar(){var q=$("pvci").value.trim(),b=$("pvcb"),m=$("pvcm");if(OUV){OUV.stop();return}if(!q||b.disabled)return;QH.push(curBlock());$("pqi").value=q;b.disabled=true;m.textContent="Procurando no edital…";
  try{await perguntar(q)}catch(e){}
  b.disabled=false;m.textContent=$("pqm").textContent;$("pvci").value="";$("pvb").innerHTML=QH.join("")+curBlock();var bl=$("pvb").querySelectorAll(".pqfull"),last=bl[bl.length-1];if(last)$("pvb").scrollTop=last.offsetTop-8;$("pvci").focus()}
 $("pvcb").onclick=continuar;$("pvci").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();continuar()}});
 $("pqv").onclick=abrirResp;$("pvq").onclick=abrirResp;$("pvx").addEventListener("click",function(){$("pvq").hidden=true});
 $("pvb").addEventListener("click",function(ev){var r=ev.target.closest&&ev.target.closest("[data-qd]");if(r&&!VW){verPag(+r.getAttribute("data-qd"),+r.getAttribute("data-qp")).then(function(){$("pvq").hidden=false})}});
 $("pqi").addEventListener("input",pqx);
+/* microfone: escreve a pergunta no campo; só envia quando a pessoa clica em Perguntar (cada pergunta usa crédito) */
+var OUV=null;
+(function(){var Fala=window.SpeechRecognition||window.webkitSpeechRecognition;if(!window.NM_MIC||!Fala)return;
+ var ER={"not-allowed":"O microfone está bloqueado. Clique no cadeado ao lado do endereço do site e permita o microfone.","audio-capture":"Não achei nenhum microfone neste aparelho.","no-speech":"Não ouvi nada. Clique no microfone e fale de novo.",network:"O navegador não conseguiu ouvir agora. Confira a internet ou digite."};ER["service-not-allowed"]=ER["not-allowed"];
+ function liga(bt,cp,av){bt.hidden=false;bt.onclick=function(){
+  if(OUV){OUV.stop();return}
+  if($("pqb").disabled)return;
+  var f=new Fala(),erro="",antes=cp.value,dica=cp.placeholder,ouviu="";f.lang="pt-BR";f.interimResults=true;f.continuous=false;f.maxAlternatives=1;
+  f.onresult=function(ev){var t=[].map.call(ev.results,function(r){return r[0].transcript}).join(" ").replace(/\s+/g," ").trim();if(t){ouviu=t.charAt(0).toUpperCase()+t.slice(1);cp.value=ouviu;pqx()}};
+  f.onerror=function(ev){if(ev.error!=="aborted")erro=ER[ev.error]||"Não consegui ouvir. Tente de novo ou digite."};
+  f.onend=function(){OUV=null;bt.setAttribute("aria-pressed","false");cp.placeholder=dica;if(!ouviu){cp.value=antes;pqx();av(erro||ER["no-speech"],1);return}av("Eu ouvi: “"+ouviu+"”. Se estiver certo, clique em Perguntar.")};
+  cp.value="";cp.placeholder="Pode falar…";pqx();av("Faça a sua pergunta em voz alta. Exemplo: precisa de balanço patrimonial?");
+  try{f.start();OUV=f;bt.setAttribute("aria-pressed","true")}catch(e){cp.placeholder=dica;cp.value=antes;pqx();av("Não consegui ligar o microfone. Tente de novo.",1)}}}
+ liga($("pqmic"),$("pqi"),pm);liga($("pvmic"),$("pvci"),function(t){$("pvcm").textContent=t});
+})();
 $("pqx").onclick=function(){QH=[];$("pqi").value="";$("pqo").innerHTML="";pm("Anexe o edital e o TR acima e pergunte. A resposta vem só do que está escrito neles, com a página.");pqx();$("pqi").focus()};
 new MutationObserver(pqx).observe($("pqo"),{childList:true});
 $("pqb").onclick=function(){QH=[];perguntar($("pqi").value)};
@@ -748,6 +763,12 @@ document.querySelectorAll("main h2").forEach(function(h){h.setAttribute("role","
 main h2{cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
 main h2::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
 main section.off>*:not(h2){display:none}main section.off>h2{margin-bottom:0}main section.off>h2::after{transform:rotate(-45deg);margin-top:0}
+.xl{display:flex;gap:8px;align-items:center}.xl .xw{flex:1;min-width:0}
+button.mic.mic{flex:none!important;width:44px!important;min-width:44px;height:44px;padding:0!important;border-radius:50%!important;border:1px solid var(--mut);background:var(--surf)!important;color:var(--ink)!important;cursor:pointer;display:flex;align-items:center;justify-content:center}button.mic.mic[hidden]{display:none}button.mic.mic:hover{border-color:var(--gold)}button.mic.mic[aria-pressed="true"]{color:var(--gold)!important;border-color:var(--gold);animation:mic 1.4s infinite}
+button.mic.mic svg{stroke:var(--ink)!important}button.mic.mic[aria-pressed="true"] svg{stroke:var(--gold)!important}
+.xl .xw input#pqi{padding-right:98px}.xl .xw:has(.xv[hidden]) input#pqi{padding-right:40px}
+@keyframes mic{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 45%,transparent)}70%,100%{box-shadow:0 0 0 11px transparent}}
+@media(max-width:560px){#pvm.qa #pvc .xw{flex:1 1 0!important}}
 .xw{position:relative}.xw input{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:4px;padding:9px 84px 9px 10px}.xv{position:absolute;right:40px;top:50%;transform:translateY(-50%);height:28px;padding:0 12px;border:1px solid var(--mut);background:transparent!important;color:var(--ink)!important;border-radius:999px!important;font:inherit;font-weight:700;cursor:pointer;border-radius:4px}.xv:hover{background:rgba(255,255,255,.06)!important}#pqv.xv{color:var(--ink)!important}#pqx.xb{color:var(--mut)!important}#pqx.xb:hover{color:var(--ink)!important}#pvb .pqfull{max-width:780px;margin:0 auto;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:16px 18px;font-size:16px;line-height:1.5}#pvb .pqfull h3{margin:0 0 10px;font-size:15px;color:var(--mut)}.xb{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--mut);font-size:20px;line-height:1;cursor:pointer;border-radius:4px}.xb:hover{color:var(--ink);background:var(--line)}
 .pqc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pqc button{font-size:12px;padding:4px 9px}
 #pqo{margin-top:10px}.pqa{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:8px;background:var(--field)}.pqa b{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}.pqa p{margin:4px 0;overflow-wrap:anywhere}
