@@ -1166,7 +1166,7 @@ UFS_BR = ("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS"
 PEDIDO_IA = """Você transforma o pedido de um fornecedor do governo em filtros de busca de licitações. Responda só com um JSON, sem mais nada:
 {"produto": "", "uf": "", "vmin": null, "vmax": null, "tipo": "", "mei": false, "exigencias": [], "fora": []}
 
-- produto: o termo de busca mais curto do que a pessoa vende, no singular, sem verbo e sem estado (ex.: "papel higiênico"). Se pedir mais de um produto, use o primeiro e ponha os outros em "fora".
+- produto: o nome do produto como a pessoa disse, inteiro, no singular, sem verbo e sem estado (ex.: "papel higiênico", "detergente líquido", "caneta azul"). Não corte palavras do nome. Se pedir mais de um produto, use o primeiro e ponha os outros em "fora".
 - uf: sigla do estado pedido (se disser só a cidade, o estado dela, e a cidade vai em "fora"); "BR" se pedir o Brasil todo; "" se não disser.
 - vmin e vmax: valores em reais, só número. "até 5 mil" = vmax 5000. "mais ou menos 50 mil" = vmin 40000 e vmax 60000. null se não disser.
 - tipo: "Serviço" se for prestação de serviço, "Produto" se for venda de material, "" se não der para saber.
@@ -1197,6 +1197,11 @@ def pedido_ler(texto):
     r = {"produto": re.sub(r"[^\w\s-]", " ", str(d.get("produto") or "")).strip()[:60], "uf": uf if uf in UFS_BR + ("BR",) else "",
          "vmin": num(d.get("vmin")), "vmax": num(d.get("vmax")), "tipo": tipo if tipo in ("Produto", "Serviço") else "", "mei": d.get("mei") is True,
          "exigencias": curtos(d.get("exigencias")), "fora": curtos(d.get("fora"))}
+    for x in list(r["fora"]):  # a IA encurtou o produto ("detergente") e deixou o nome inteiro de fora ("detergente líquido")
+        if r["produto"] and x.lower().startswith(r["produto"].lower() + " ") and len(x.split()) <= 4 and not re.search(r"\d|,| e | ou ", x):
+            r["produto"] = re.sub(r"[^\w\s-]", " ", x).strip()
+            r["fora"].remove(x)
+            break
     if r["vmin"] and r["vmax"] and r["vmin"] > r["vmax"]:
         r["vmin"], r["vmax"] = r["vmax"], r["vmin"]
     if not (r["produto"] or r["uf"] or r["vmin"] or r["vmax"]):
@@ -3550,6 +3555,7 @@ function desenhar() {
   $("#salva-slot").innerHTML = "";
   if (VER_SALVAS) return desenharSalvas();
   if (!DADOS) return;
+  if (AVISO_RES && DADOS.uf && DADOS.uf !== $("#uf").value) { $("#res").innerHTML = AVISO_RES; return; }  // o estado escolhido ainda está carregando: não mostra a lista do estado anterior
   if (PEDIDO) mostrarPedido();
   const lista = filtrar(), nome = ORGAO ? ORGAO.n : CIDADE ? CIDADE : DADOS.uf === "BR" ? "todo o Brasil" : (UFS.find((u) => u[0] === DADOS.uf) || ["", DADOS.uf])[1];
   $("#salva-slot").innerHTML = botaoSalvarTodas(lista);
@@ -3647,6 +3653,7 @@ async function buscarVarios(meu, lista, novo, modo) {
 }
 const FRESCA = 30 * 60 * 1000;  // lista buscada há menos de 30 min: recarregar a página não busca de novo
 const chaveVarios = (modo) => "busca_ultima_" + modo + "_" + PREF.mods.slice().sort().join(",");
+let AVISO_RES = "";  // o que fica na tela enquanto o estado escolhido carrega
 async function buscar(forcar) {
   const uf = $("#uf").value, meu = ++pedido;
   if (uf === "BR" || uf === "MEUS") {
@@ -3673,7 +3680,7 @@ async function buscar(forcar) {
   if (velha && Date.now() - velha.quando < 24 * 3600 * 1000 && velha.d && velha.d.uf === uf) {
     DADOS = Object.assign(velha.d, {guardada: true}); desenhar();
   } else {
-    $("#res").innerHTML = `<div class="carregando"><div class="spin"></div>Buscando licitações abertas de ${esc(uf)} no PNCP. Leva alguns segundos.</div>`;
+    $("#res").innerHTML = AVISO_RES = `<div class="carregando"><div class="spin"></div>Buscando licitações abertas de ${esc((UFS.find((u) => u[0] === uf) || ["", uf])[1])} no PNCP. Nos estados grandes demora um pouco mais.</div>`;
   }
   try {
     let d = await buscarEstado(uf, PREF.mods);
@@ -3694,7 +3701,7 @@ async function buscar(forcar) {
   } catch (e) {
     if (meu !== pedido) return;
     if (DADOS && DADOS.guardada) { DADOS.guardada = false; DADOS.erros = [e.message]; desenhar(); }
-    else $("#res").innerHTML = `<div class="erro"><b>Não deu para buscar.</b> ${esc(e.message)}</div>`;
+    else $("#res").innerHTML = AVISO_RES = `<div class="erro"><b>Não deu para buscar.</b> ${esc(e.message)}</div>`;
   } finally { if (meu === pedido) $("#bt").disabled = false; }
 }
 
