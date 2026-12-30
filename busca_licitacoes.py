@@ -2315,7 +2315,7 @@ html.std.nm-black.nm-grafite:not([data-theme="light"]) .fn-cat:not([aria-pressed
 #sup-cx{position:fixed;right:18px;bottom:74px;z-index:71;width:370px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--surf);border:1px solid var(--line2);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
 #sup-cx[hidden]{display:none}
 .sup-top{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surf2);border-bottom:1px solid var(--line)}
-.sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}.op-abas{display:flex;gap:8px;margin:0 0 14px}.op-abas button{font:700 13.5px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.op-abas button b{margin-left:4px;font-weight:800}.op-abas button[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}.op-nota{margin:-4px 0 12px;color:var(--dim);font-size:13px}
+.sup-top .av{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}.acoes .fav{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}.acoes .fav svg{width:16px;height:16px;fill:none;stroke:currentColor}.acoes .fav:hover{color:var(--ink);border-color:var(--muted)}.acoes .fav[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}.acoes .fav[aria-pressed="true"] svg{fill:var(--gold)}.ped-t{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:13.5px;color:var(--muted)}.ped-t svg,.ped-f svg{width:15px;height:15px;flex:none}.ped-t svg{color:var(--gold)}.ped-f{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.ped-f button{display:inline-flex;align-items:center;gap:7px;max-width:100%;text-align:left;font:600 13.5px/1.3 var(--font);padding:8px 13px;border-radius:11px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.ped-f button b{font-weight:800}.ped-f button:hover{color:var(--ink)}.ped-f button[aria-pressed="true"]{color:var(--ink);border-color:var(--gold)}.op-abas{display:flex;gap:8px;margin:0 0 14px}.op-abas button{font:700 13.5px var(--font);padding:7px 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}.op-abas button b{margin-left:4px;font-weight:800}.op-abas button[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}.op-nota{margin:-4px 0 12px;color:var(--dim);font-size:13px}
 .sup-top .av img{width:30px;height:30px;display:block}.sup-top .av:has(img){background:#0B0E11;box-shadow:0 0 0 1px rgba(212,175,55,.45)}
 .sup-top b{display:block;font-size:15px}.sup-top small{color:var(--muted);font-size:12px}
 .sup-top button{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px}.sup-top button:hover{background:var(--surf);color:var(--ink)}
@@ -3313,6 +3313,7 @@ function cartao(x, emSalvas) {
     <div class="corpo">
       <h3><a href="/licitacao?id=${encodeURIComponent(x.id)}${VER_SALVAS ? "&de=op" : ""}">${esc(x.orgao)}</a></h3>
       <p class="obj"><a href="/licitacao?id=${encodeURIComponent(x.id)}${VER_SALVAS ? "&de=op" : ""}" title="Abrir a página da licitação">${esc(x.objeto)}</a></p>
+      ${emSalvas && x.ped && x.ped.t ? `<p class="ped-t" title="${x.ped.voz ? "Você achou esta falando no microfone" : "A busca que achou esta licitação"}">${IC_PED(x.ped.voz)}<span>${esc(x.ped.t)}</span></p>` : ""}
       <div class="loc">${esc([x.municipio, x.uf].filter(Boolean).join(" · "))}${x.unidade ? " · " + esc(x.unidade) : ""}</div>
     </div>
     <div class="lado">
@@ -3324,7 +3325,7 @@ function cartao(x, emSalvas) {
       ${x.linkPncp ? `<a href="${esc(x.linkPncp)}" target="_blank" rel="noopener">Ver no PNCP</a>` : ""}
       ${x.cnpj ? htmlNota(x.cnpj) : ""}
       ${emSalvas ? `<button type="button" class="remover" data-salvar="${esc(x.id)}">🗑 Remover</button>`
-        : SALVAS[x.id] ? `<span class="ja-salva" title="Esta licitação está nos seus Favoritos">⭐ Salva</span>` : ""}
+        : `<button type="button" class="fav" data-salvar="${esc(x.id)}" aria-pressed="${!!SALVAS[x.id]}" title="${SALVAS[x.id] ? "Clique para tirar dos Favoritos" : "Guardar nos Favoritos"}"><svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>${SALVAS[x.id] ? "Nos Favoritos" : "Favoritar"}</button>`}
     </div>
     ${ABERTOS[x.id] ? `<div class="det">${painelDet(DET[x.id], x)}</div>` : ""}
   </article>`;
@@ -3334,6 +3335,17 @@ const ABERTOS = {}, DET = {};
 // ===== Oportunidades: licitações salvas (ficam guardadas neste navegador) =====
 let SALVAS = {}, VER_SALVAS = false;
 try { SALVAS = JSON.parse(localStorage.getItem("busca_salvas") || "{}") || {}; } catch (e) { SALVAS = {}; }
+// etiqueta do favorito: a busca que achou a licitação ("papel higiênico · Distrito Federal · até R$ 5.000") e se foi falada
+let VOZ = false, FILTRO_PED = "";
+const IC_PED = (voz) => voz ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Pedido por voz"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
+function etiquetaBusca() {
+  const q = $("#q").value.trim(); if (!q && !PEDIDO || frasePendente()) return null;
+  const uf = $("#uf").value, a = numero($("#vmin").value), b = numero($("#vmax").value), v = (n) => "R$ " + n.toLocaleString("pt-BR");
+  const t = [q.slice(0, 60), uf === "BR" ? "Brasil" : (UFS.find((u) => u[0] === uf) || ["", ""])[1], a != null && b != null ? `de ${v(a)} a ${v(b)}` : b != null ? "até " + v(b) : a != null ? "a partir de " + v(a) : ""].filter(Boolean).join(" · ");
+  return {t, voz: VOZ ? 1 : 0};
+}
+const comEtiqueta = (x, ped) => { const y = Object.assign({}, x, {salvaEm: Date.now()}); if (ped) y.ped = ped; return y; };
+const chavePed = (x) => x.ped && x.ped.t ? (x.ped.voz ? "v|" : "t|") + x.ped.t.toLowerCase() : "";
 function agoraLocal() { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
 function guardarSalvas() {
   try { localStorage.setItem("busca_salvas", JSON.stringify(SALVAS)); } catch (e) {}
@@ -3344,7 +3356,7 @@ function alternarSalva(id) {
   else {
     const x = DADOS && DADOS.itens.find((i) => i.id === id);
     if (!x) return;
-    SALVAS[id] = Object.assign({}, x, {salvaEm: Date.now()});
+    SALVAS[id] = comEtiqueta(x, etiquetaBusca());
   }
   guardarSalvas(); desenhar();
 }
@@ -3370,8 +3382,8 @@ function salvarTodas() {
   const novas = filtrar().filter((x) => !SALVAS[x.id]);
   if (!novas.length) return;
   if (novas.length > 30 && !confirm(`Salvar as ${novas.length.toLocaleString("pt-BR")} licitações desta busca nos Favoritos?`)) return;
-  const agora = Date.now();
-  novas.forEach((x) => { SALVAS[x.id] = Object.assign({}, x, {salvaEm: agora}); });
+  const ped = etiquetaBusca();
+  novas.forEach((x) => { SALVAS[x.id] = comEtiqueta(x, ped); });
   guardarSalvas(); desenhar();
 }
 // ===== procurar a palavra também dentro dos itens (busca do PNCP) =====
@@ -3402,6 +3414,7 @@ function achadaSoNosItens(x) {
 }
 let ENC_ABERTA = false;  // Oportunidades: false = aba Abertas, true = aba Encerradas
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-op-aba]"); if (b) { ENC_ABERTA = b.dataset.opAba === "1"; window.scrollTo(0, 0); desenharSalvas(); } });
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".ped-f [data-ped]"); if (b) { FILTRO_PED = b.dataset.ped; desenharSalvas(); } });
 function desenharSalvas() {
   // as que ainda estão abertas primeiro (a disputa mais próxima em cima); as encerradas vão para o fim
   const agora = agoraLocal(), fechou = (x) => !!(x.encerramento && x.encerramento < agora);
@@ -3410,7 +3423,12 @@ function desenharSalvas() {
   let h = `<div class="cab"><span>${lista.length ? "Favoritos" : "<b>0</b> licitações nos Favoritos"}</span><button type="button" class="mini-bt" id="voltar">← Voltar para a busca</button>${lista.length ? `<button type="button" class="remover-todas" id="remover-todas" title="Tirar todas dos Favoritos">🗑 Remover todas</button>` : ""}</div>`;
   if (!lista.length) h += `<div class="vazio"><b>Nenhum favorito ainda</b>Na busca, clique em ☆ Salvar na licitação que quer analisar depois.</div>`;
   if (lista.length) h += `<div class="op-abas"><button type="button" data-op-aba="0" aria-pressed="${!ENC_ABERTA}">Abertas <b>${abertas.length}</b></button><button type="button" data-op-aba="1" aria-pressed="${ENC_ABERTA}">Encerradas <b>${encerradas.length}</b></button></div>`;
-  const ver = ENC_ABERTA ? encerradas : abertas;
+  let ver = ENC_ABERTA ? encerradas : abertas;
+  const peds = new Map();
+  ver.slice().sort((a, b) => (b.salvaEm || 0) - (a.salvaEm || 0)).forEach((x) => { const k = chavePed(x); if (k) peds.set(k, {p: x.ped, n: (peds.get(k) || {n: 0}).n + 1}); });
+  if (!peds.has(FILTRO_PED)) FILTRO_PED = "";
+  if (peds.size && (peds.size > 1 || [...peds.values()][0].n < ver.length)) h += `<div class="ped-f"><button type="button" data-ped="" aria-pressed="${!FILTRO_PED}">Todas <b>${ver.length}</b></button>${[...peds].slice(0, 12).map(([k, g]) => `<button type="button" data-ped="${esc(k)}" aria-pressed="${k === FILTRO_PED}" title="Ver só as desta busca">${IC_PED(g.p.voz)}<span>${esc(g.p.t)}</span> <b>${g.n}</b></button>`).join("")}</div>`;
+  if (FILTRO_PED) ver = ver.filter((x) => chavePed(x) === FILTRO_PED);
   if (lista.length && !ver.length) h += ENC_ABERTA ? `<div class="vazio"><b>Nenhuma encerrada</b>Quando a disputa de uma licitação favorita acabar, ela vem para cá sozinha.</div>`
                                                    : `<div class="vazio"><b>Nenhuma favorita aberta</b>As que você salvou já encerraram: estão na aba Encerradas.</div>`;
   if (ENC_ABERTA && ver.length) h += `<p class="op-nota">A disputa destas já acabou. Elas vêm para cá sozinhas.</p>`;
@@ -3752,7 +3770,7 @@ async function conferirMe(lista) {  // pedido "para MEI": olha os itens das prim
     f.lang = "pt-BR"; f.interimResults = true; f.continuous = false; f.maxAlternatives = 1;
     f.onresult = (ev) => {
       const t = [...ev.results].map((r) => r[0].transcript).join(" ").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
-      if (t) { ouviu = true; $("#q").value = t; mostraLimpa(); }
+      if (t) { ouviu = VOZ = true; $("#q").value = t; mostraLimpa(); }
     };
     f.onerror = (ev) => { if (ev.error !== "aborted") erro = ERROS[ev.error] || "Não consegui ouvir. Tente de novo ou digite."; };
     f.onend = () => {
@@ -3761,7 +3779,7 @@ async function conferirMe(lista) {  // pedido "para MEI": olha os itens das prim
       avisoPedido("Confira o que eu ouvi. Se estiver certo, clique em <b>Buscar</b>.");
       if (!frasePendente()) { $("#q").dispatchEvent(new Event("input", {bubbles: false})); avisoPedido(""); }
     };
-    PEDIDO = null; avisoPedido("Diga o produto, o estado e o valor. Exemplo: <b>papel higiênico no Distrito Federal até cinco mil reais</b>."); $("#q").value = ""; mostraLimpa(); $("#q").placeholder = "Pode falar…";
+    PEDIDO = null; VOZ = false; avisoPedido("Diga o produto, o estado e o valor. Exemplo: <b>papel higiênico no Distrito Federal até cinco mil reais</b>."); $("#q").value = ""; mostraLimpa(); $("#q").placeholder = "Pode falar…";
     try { f.start(); OUVINDO = f; bt.setAttribute("aria-pressed", "true"); } catch (er) { $("#q").placeholder = dica; avisoPedido("Não consegui ligar o microfone. Tente de novo."); }
   });
 })();
@@ -3808,6 +3826,7 @@ $("#limpa").addEventListener("click", () => { $("#q").value = ""; $("#q").dispat
 $("#q").addEventListener("input", mostraLimpa);
 setTimeout(mostraLimpa, 0);
 $("#q").addEventListener("input", () => {
+  if (!$("#q").value.trim() || PEDIDO) VOZ = false;
   if (PEDIDO) { PEDIDO = null; avisoPedido(""); $("#vmin").value = $("#vmax").value = ""; }  // mudou o texto: começa outra busca
   if (frasePendente()) { clearTimeout(ESPERA_ITENS); return; }  // frase inteira: espera o Buscar
   if (!OUVINDO) avisoPedido("");
@@ -3978,7 +3997,7 @@ async function paginaLicitacao(id) {
         delete SALVAS[x.id];
         alvo.querySelectorAll(".marcar-item:checked").forEach((c) => { c.checked = false; c.closest("tr").classList.remove("escolhido"); });
         const si = alvo.querySelector("#sec-itens"); if (si && si.redesenhar) si.redesenhar(false);
-      } else { const y = Object.assign({}, x, {salvaEm: Date.now()}); delete y.complemento; SALVAS[x.id] = y; }
+      } else { const y = comEtiqueta(x, (licGuardada(x.id) || {}).ped); delete y.complemento; SALVAS[x.id] = y; }
       guardarSalvas();
       bs.outerHTML = botaoSalvarDet(x.id);
     }
@@ -4033,7 +4052,7 @@ async function paginaLicitacao(id) {
       if (!e.target.matches(".marcar-item")) return;
       e.target.closest("tr").classList.toggle("escolhido", e.target.checked);
       const marcados = [...sec.querySelectorAll(".marcar-item:checked")].map((c) => String(c.dataset.item));
-      if (!SALVAS[x.id]) { const y = Object.assign({}, x, {salvaEm: Date.now()}); delete y.complemento; SALVAS[x.id] = y; }
+      if (!SALVAS[x.id]) { const y = comEtiqueta(x, (licGuardada(x.id) || {}).ped); delete y.complemento; SALVAS[x.id] = y; }
       SALVAS[x.id].meusItens = d.itens.filter((i) => marcados.includes(String(i.n)))
         .map((i) => ({n: i.n, descricao: i.descricao, un: i.un, qtd: i.qtd, vu: i.vu, vt: i.vt}));
       guardarSalvas();
@@ -4272,6 +4291,7 @@ function paginaAlertas() {
 const EXT_ID = "cadkhbhmmbhikdklbifcggdiekpjpkfi";
 // guarda no navegador a licitação clicada na lista: a página dela (aba nova) abre na hora, sem esperar o PNCP
 function licGuardar(x) {
+  if (!x.ped && !SALVAS[x.id]) { const ped = etiquetaBusca(); if (ped) x = Object.assign({}, x, {ped}); }  // se salvar na página da licitação, a etiqueta da busca vai junto
   try { const m = JSON.parse(localStorage.getItem("siga_lic_rapido") || "{}"); m[x.id] = {t: Date.now(), x};
     const ks = Object.keys(m).sort((a, b) => m[b].t - m[a].t); ks.slice(30).forEach((k) => delete m[k]);
     localStorage.setItem("siga_lic_rapido", JSON.stringify(m)); } catch (e) {}
