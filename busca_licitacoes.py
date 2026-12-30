@@ -7461,7 +7461,7 @@ def pagina_admin(aviso=""):
     sits = [(u, _situacao(u)) for u in us]
     conta = lambda c: sum(1 for _, s in sits if s["cod"] == c)
     lin = "".join(f"""<tr><td><b>{e(u.get('nome') or '')}</b><br><small>{e(u.get('email'))}</small></td>
-<td><small>{e(_plano_txt(u))}</small></td><td>{e(u.get('empresa') or '—')}<br><small>{e(_cnpj_fmt(u.get('cnpj')))}</small></td>
+<td><small>{e(_plano_txt(u))}</small></td><td>{'<br>'.join(x for x in (e(u.get('empresa') or ''), f"<small>{e(_cnpj_fmt(u.get('cnpj')))}</small>" if u.get('cnpj') else '') if x) or '—'}</td>
 <td><span class="st {s['cod']}">{e(s['texto'])}</span></td><td><small>{e(str(u.get('criado') or '')[:10].split('-')[::-1] and '/'.join(str(u.get('criado') or '')[:10].split('-')[::-1]))}</small></td>
 <td><form method="post" action="/admin"><input type="hidden" name="email" value="{e(u.get('email'))}">
 <button name="acao" value="mais7" class="{_cor_bt(s, 'teste')}" title="Dar mais 7 dias grátis">+7 dias de teste</button><button name="acao" value="pago30" class="{_cor_bt(s, 'pago')}" title="Liberar 30 dias para quem pagou fora do site">Pagou 30 dias</button>
