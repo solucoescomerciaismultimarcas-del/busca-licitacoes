@@ -228,7 +228,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 </section>
 <section id="ops">
 <h2>Oportunidades</h2>
-<p class="hint" style="margin-top:0">Todo edital que você lê fica guardado aqui, com o resumo e os PDFs. <b>Abrir resumo</b> não gasta crédito. Também dá para guardar um edital para depois: aí o botão é <b>Analisar no Leitor</b>, que usa seus créditos.</p>
+<p class="hint" style="margin-top:0">Todo edital que você lê fica guardado aqui, com o resumo e os PDFs. <b>Abrir resumo</b> não gasta crédito. As licitações dos seus <b>Favoritos</b> (a estrela da busca) também aparecem aqui: clique em <b>Analisar no Leitor</b> e o site busca o edital e faz a leitura, que usa seus créditos.</p>
 <div class="bts"><button id="opnew" class="pri full" type="button">+ Nova oportunidade</button></div>
 <div id="opfm" hidden>
 <div class="opg"><div class="opw"><label for="opm">Modalidade e número</label><input id="opm" type="text" placeholder="Ex.: Pregão Eletrônico 61/2026" autocomplete="off"></div>
@@ -238,14 +238,14 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <div><label for="opdt">Encerramento (data)</label><input id="opdt" type="date"></div>
 <div><label for="oph">Hora</label><input id="oph" type="time"></div>
 <div class="opw"><label for="opc">Local (cidade / UF)</label><input id="opc" type="text" placeholder="Ex.: Juiz de Fora / MG" autocomplete="off"></div>
-<div class="opw"><label for="opk">Link da oportunidade</label><input id="opk" type="url" placeholder="https://" autocomplete="off"></div>
+<div class="opw"><label for="opk">Link da licitação</label><input id="opk" type="url" placeholder="https://" autocomplete="off"></div>
 <div class="opw"><label for="opn">Observações</label><textarea id="opn" rows="2" placeholder="O que chamou atenção, itens de interesse…"></textarea></div>
 <div class="opw"><label for="opf">Edital e TR (PDF)</label><input id="opf" type="file" accept="application/pdf,.pdf" multiple><div id="opfl" class="hint"></div><p id="opau" class="hint"></p></div></div>
 <div class="bts"><button id="opsv" class="pri full" type="button">Salvar oportunidade</button><button id="opcl" class="sec full" type="button">Cancelar</button></div>
 <p id="opm2" class="hint"></p>
 </div>
 <div id="opw"><div id="sv" class="sv"></div><div id="opl" class="sv"></div></div>
-<p id="opv" class="hint">Nenhuma oportunidade guardada ainda.</p>
+<p id="opv" class="hint">Nenhuma oportunidade ainda. Marque licitações com a estrela na busca ou anexe um edital.</p>
 </section>
 <section id="ens">
 <h2>Disputas Encerradas</h2>
@@ -626,19 +626,66 @@ $("opsv").onclick=async function(){if(OPBUSY){opMsg("Espere a leitura dos arquiv
  try{for(var i=0;i<OPNEW.length;i++){var k="op_"+o.id+"_"+Date.now().toString(36)+i;await idbPut(k,await OPNEW[i].arrayBuffer());o.files.push({n:OPNEW[i].name,k:k})}}catch(e){opMsg("Não consegui guardar os PDFs neste navegador.",1);return}
  if(isNew)a.unshift(o);if(!opSave(a)){opMsg("Não consegui salvar neste navegador.",1);return}
  opClear();opForm(false);opRender()};
-function opRender(){var a=opList(),h="",h1="",h2="",h3="",c3=0,now=new Date();
- a.forEach(function(o){var mm=/^(.*?)(?:\s*(?:n[º°o]\.?\s*)?\d)/i.exec(o.mod||""),mod=(mm&&mm[1].trim())||"Oportunidade",e=opEnd(o),st=o.enc===1?"off":o.enc===2?"on":e?(e>=now?"on":"off"):"",vt=o.val?"R$ "+String(o.val).replace(/^R\$\s*/,""):"—";
- var cx='<div class="svi svc'+(st==="on"?" aberta":"")+'" data-id="'+esc(o.id)+'">'+(NM_EMP?'<div class="svco"><i>'+esc(NM_SIGLA)+'</i>'+esc(NM_EMP)+'</div>':'')+'<div class="svt"><span class="chip2">'+esc(mod.toUpperCase().slice(0,32))+'</span>'+(st?'<span class="chip2 '+st+'">'+(st==="on"?"Aberta":"Encerrada")+'</span>':'')+(o.lv?'<span class="chip2">No Leitor</span>':'')+'<button class="lnk x ib" type="button" data-opx="'+esc(o.id)+'" aria-label="Excluir">✕</button></div>'+(o.uas?'<div class="svu">UASG '+esc(o.uas)+'</div>':'')+'<b class="svh">'+esc(o.mod)+'</b>'+(o.obs?'<p class="svd">'+esc(o.obs)+'</p>':'')+'<div class="svg"><div><small>Valor estimado</small><strong class="vv">'+esc(vt)+'</strong></div><div><small>Encerramento</small><strong>'+(o.dt?esc(opBR(o.dt))+(o.hr?", "+esc(o.hr):""):"—")+'</strong></div><div><small>Órgão</small><strong>'+esc(ogn(o.org)||"—")+'</strong></div><div><small>Local</small><strong>'+esc(lcn(o.loc)||"—")+'</strong></div></div>'+
- ((o.files||[]).length?'<details class="opd"><summary>'+o.files.length+(o.files.length>1?' anexos':' anexo')+'</summary><div class="opa">'+o.files.map(function(f,i){return'<div><span title="'+esc(f.n)+'">'+esc(f.n)+'</span><button class="lnk b" type="button" data-opv="'+esc(o.id)+'|'+i+'">Ver</button><button class="lnk b" type="button" data-opd="'+esc(o.id)+'|'+i+'">Baixar</button></div>'}).join("")+'</div></details>':'<div class="svp">Sem anexos</div>')+
- '<div class="opb">'+((o.files||[]).length?'<button class="pri" type="button" data-opa="'+esc(o.id)+'">Analisar no Leitor</button>':'')+(o.link&&/^https?:\/\//i.test(o.link)?'<a class="sec" href="'+esc(o.link)+'" target="_blank" rel="noopener">Abrir link</a>':'')+'<button class="sec" type="button" data-ope="'+esc(o.id)+'">Editar</button></div></div>';if(st==="off"){h3+=cx;c3++}else if(st==="on")h1+=cx;else h2+=cx});h=h1+h2;
+/* licitações marcadas com a estrela na busca: aparecem aqui sozinhas até serem lidas */
+var FORAK="leitor_estrela_fora",ESTMAX=60;
+function estNum(t){var m=/(\d{1,6})\/(20\d{2})/.exec(t||"");return m?(+m[1])+"/"+m[2]:""}
+function estFora(){try{return JSON.parse(localStorage.getItem(FORAK)||"[]")}catch(e){return[]}}
+function estTira(pn){if(!pn)return;var f=estFora();if(f.indexOf(pn)<0)f.push(pn);try{localStorage.setItem(FORAK,JSON.stringify(f.slice(-500)))}catch(e){}}
+function estList(){var b={};try{b=JSON.parse(localStorage.getItem("busca_salvas")||"{}")||{}}catch(e){}
+ var f0=estFora(),fora=f0.filter(function(k){return b[k]}),tem={},now=new Date();if(fora.length!==f0.length)try{localStorage.setItem(FORAK,JSON.stringify(fora))}catch(e){}
+ opList().forEach(function(o){if(o.pn)tem[o.pn]=1;if(o.uas)tem[estNum(o.mod)+"|"+(+o.uas)]=1});
+ svList().forEach(function(x){if(x.op&&x.op.pn)tem[x.op.pn]=1;var u=(cv(x.r,"UASG")||"").replace(/\D/g,"");if(u)tem[estNum(cv(x.r,"Modalidade e número"))+"|"+(+u)]=1});
+ return Object.keys(b).map(function(k){return b[k]}).filter(function(x){return x&&x.id&&fora.indexOf(x.id)<0&&!tem[x.id]&&!(x.uasg&&tem[estNum(x.numero)+"|"+(+x.uasg)])}).map(function(x){var q=String(x.encerramento||"");
+  return{id:"est:"+x.id,pn:x.id,est:1,mod:((x.modalidadeNome||"Licitação")+" "+(x.numero||"")).trim(),uas:String(x.uasg||""),val:x.valor?Number(x.valor).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"",org:x.orgao||"",dt:q.slice(0,10),hr:q.slice(11,16),loc:[x.municipio,x.uf].filter(Boolean).join(" / "),link:location.origin+"/licitacao?id="+encodeURIComponent(x.id),obs:String(x.objeto||"").slice(0,220),files:[]}})
+  .filter(function(o){var e=opEnd(o);return !e||e>=now}).sort(function(a,b){return(opEnd(a)||9e15)-(opEnd(b)||9e15)})}
+function estPeso(t){t=nm(t).replace(/_/g," ");if(/jornal|\bdo[eu]\b|diario oficial|parecer|portaria|\bport\b|cotac|publicac|pesquisa de preco/.test(t))return 3;return/edital|aviso/.test(t)?0:/termo de referencia|\btr\b|projeto basico/.test(t)?1:2}
+/* PDFs de um documento: o próprio, ou os que estão dentro do .zip (arquivo que não é PDF volta sem conteúdo) */
+async function estPdfs(nome,b,nv){var u=new Uint8Array(b),dv=new DataView(b);
+ if(String.fromCharCode.apply(null,u.subarray(0,1024)).indexOf("%PDF")>=0)return[{n:nome,b:b}];
+ if(b.byteLength<22||dv.getUint32(0,true)!==0x04034b50||nv>1||/\.(docx|xlsx|odt|ods|pptx)$/i.test(nome)||typeof DecompressionStream==="undefined")return[{n:nome}];
+ var e=b.byteLength-22,out=[];while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)return[{n:nome}];
+ var q=dv.getUint16(e+10,true),c=dv.getUint32(e+16,true);
+ for(var i=0;i<q&&i<200;i++){if(c+46>b.byteLength||dv.getUint32(c,true)!==0x02014b50)break;
+  var mt=dv.getUint16(c+10,true),cs=dv.getUint32(c+20,true),us=dv.getUint32(c+24,true),nl=dv.getUint16(c+28,true),ho=dv.getUint32(c+42,true),nb=u.subarray(c+46,c+46+nl),n="";
+  try{n=new TextDecoder("utf-8",{fatal:true}).decode(nb)}catch(x){n=new TextDecoder("latin1").decode(nb)}
+  c+=46+nl+dv.getUint16(c+30,true)+dv.getUint16(c+32,true);
+  if(/\/$/.test(n)||/__MACOSX/.test(n))continue;
+  if(!/\.(pdf|zip)$/i.test(n)||us>62914560){out.push({n:n});continue}
+  try{var st=ho+30+dv.getUint16(ho+26,true)+dv.getUint16(ho+28,true),raw=b.slice(st,st+cs);
+   if(mt===8)raw=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();else if(mt)throw 0;
+   out=out.concat(await estPdfs(n,raw,nv+1))}catch(x){out.push({n:n})}}
+ return out.length?out:[{n:nome}]}
+/* busca o edital no PNCP e guarda como edital salvo; devolve o id ou "" */
+async function estBaixa(pn){var o=estList().filter(function(q){return q.pn===pn})[0];if(!o)return"";
+ var nao=" Abra a licitação, baixe os documentos e anexe aqui em PDF.";
+ var r=await fetch("/api/detalhes?id="+encodeURIComponent(pn)),d=r.ok?await r.json():null;
+ if(!d||(!(d.arquivos||[]).length&&(d.erros||[]).length)){msg("O PNCP não respondeu agora. Tente de novo daqui a pouco.",1);return""}
+ if(!d.arquivos.length){msg("O órgão não publicou o edital no PNCP."+nao,1);return""}
+ var L=d.arquivos.map(function(a,i){return{i:i,p:estPeso((a.titulo||"")+" "+(a.tipo||"")),n:a.titulo||"documento"}}).sort(function(x,y){return x.p-y.p||x.i-y.i}).slice(0,6);
+ msg("Baixando "+(L.length>1?"os "+L.length+" documentos":"o documento")+" do edital…");
+ var bs=await Promise.all(L.map(async function(x){try{var q=await fetch("/api/edital/arquivo?id="+encodeURIComponent(pn)+"&n="+x.i);if(!q.ok)return[];return await estPdfs(x.n,await q.arrayBuffer(),0)}catch(e){return[]}}));
+ var tot=d.arquivos.length-L.length,P=[],visto={};
+ L.forEach(function(x,i){if(!bs[i].length)tot++;bs[i].forEach(function(f){if(!f.b){tot++;return}var k=f.b.byteLength+"|"+nm(f.n).replace(/^.*\//,"");if(visto[k])return;visto[k]=1;P.push({n:f.n,b:f.b,p:f.n===x.n?x.p:estPeso(f.n),o:P.length})})});
+ P.sort(function(x,y){return x.p-y.p||x.o-y.o});var bons=P.filter(function(x){return x.p<3});if(bons.length){tot+=P.length-bons.length;P=bons}tot+=Math.max(0,P.length-6);P=P.slice(0,6);
+ var id=Date.now().toString(36),fs=[],nome={};
+ for(var i=0;i<P.length;i++){var n=P[i].n.replace(/^.*\//,"").replace(/\.(pdf|zip)$/i,"").slice(0,80)||"documento",n0=n,k=2;while(nome[n])n=n0+" ("+(k++)+")";nome[n]=1;var ky="op_"+id+"_"+i;await idbPut(ky,P[i].b);fs.push({n:n+".pdf",k:ky})}
+ if(!fs.length){msg("Os documentos desta licitação não estão em PDF ou não baixaram agora."+nao,1);return""}
+ delete o.est;o.ob0=o.obs;o.id=id;o.files=fs;o.falta=tot;var a=opList();a.unshift(o);if(!opSave(a)){msg("Não consegui guardar o edital neste navegador.",1);return""}
+ opRender();return id}
+window.addEventListener("storage",function(e){if(e.key==="busca_salvas")opRender()});
+function opRender(){var est=estList(),mais=est.length-ESTMAX,a=opList().concat(est.slice(0,ESTMAX)),h="",h1="",h2="",h3="",c3=0,now=new Date();
+ a.forEach(function(o){var mm=/^(.*?)(?:\s*(?:n[º°o]\.?\s*)?\d)/i.exec(o.mod||""),mod=(mm&&mm[1].trim())||"Licitação",e=opEnd(o),st=o.enc===1?"off":o.enc===2?"on":e?(e>=now?"on":"off"):"",vt=o.val?"R$ "+String(o.val).replace(/^R\$\s*/,""):"—";
+ var cx='<div class="svi svc'+(st==="on"?" aberta":"")+'" data-id="'+esc(o.id)+'">'+(NM_EMP?'<div class="svco"><i>'+esc(NM_SIGLA)+'</i>'+esc(NM_EMP)+'</div>':'')+'<div class="svt"><span class="chip2">'+esc(mod.toUpperCase().slice(0,32))+'</span>'+(st?'<span class="chip2 '+st+'">'+(st==="on"?"Aberta":"Encerrada")+'</span>':'')+(o.lv?'<span class="chip2">No Leitor</span>':'')+(o.est?'<span class="chip2">★ Favorito</span>':'')+'<button class="lnk x ib" type="button" data-opx="'+esc(o.id)+'" aria-label="Excluir">✕</button></div>'+(o.uas?'<div class="svu">UASG '+esc(o.uas)+'</div>':'')+'<b class="svh">'+esc(o.mod)+'</b>'+(o.obs?'<p class="svd">'+esc(o.obs)+'</p>':'')+'<div class="svg"><div><small>Valor estimado</small><strong class="vv">'+esc(vt)+'</strong></div><div><small>Encerramento</small><strong>'+(o.dt?esc(opBR(o.dt))+(o.hr?", "+esc(o.hr):""):"—")+'</strong></div><div><small>Órgão</small><strong>'+esc(ogn(o.org)||"—")+'</strong></div><div><small>Local</small><strong>'+esc(lcn(o.loc)||"—")+'</strong></div></div>'+
+ ((o.files||[]).length?'<details class="opd"><summary>'+o.files.length+(o.files.length>1?' anexos':' anexo')+'</summary><div class="opa">'+o.files.map(function(f,i){return'<div><span title="'+esc(f.n)+'">'+esc(f.n)+'</span><button class="lnk b" type="button" data-opv="'+esc(o.id)+'|'+i+'">Ver</button><button class="lnk b" type="button" data-opd="'+esc(o.id)+'|'+i+'">Baixar</button></div>'}).join("")+'</div></details>':o.est?'':'<div class="svp">Sem anexos</div>')+
+ '<div class="opb">'+((o.files||[]).length||o.est?'<button class="pri" type="button" data-opa="'+esc(o.id)+'">Analisar no Leitor</button>':'')+(o.link&&/^https?:\/\//i.test(o.link)?'<a class="sec" href="'+esc(o.link)+'" target="_blank" rel="noopener">'+(o.pn?'Abrir licitação':'Abrir link')+'</a>':'')+(o.est?'':'<button class="sec" type="button" data-ope="'+esc(o.id)+'">Editar</button>')+'</div></div>';if(st==="off"){h3+=cx;c3++}else if(st==="on")h1+=cx;else h2+=cx});h=h1+h2+(mais>0?'<p class="hint">E mais '+mais+' nos Favoritos.</p>':"");
  $("opl").innerHTML=h;$("eno").innerHTML=h3;opCnt();enCnt()}
 async function opBuf(id,i){var o=opList().filter(function(x){return x.id===id})[0],f=o&&o.files[i];if(!f)return null;var b=await idbGet(f.k);return b?{name:f.n,buf:b}:null}
 $("opl").onclick=async function(ev){var b=ev.target.closest("button");if(!b)return;var oc=b.getAttribute("data-openc");if(oc){var al3=opList();al3.forEach(function(q){if(q.id===oc)q.enc=+b.getAttribute("data-to")});opSave(al3);opRender();return}
- var x=b.getAttribute("data-opx");if(x){if(b.dataset.ok){var a=opList(),r=a.filter(function(q){return q.id===x})[0];a=a.filter(function(q){return q.id!==x});opSave(a);if(r)for(var i=0;i<(r.files||[]).length;i++)await idbDel(r.files[i].k);opRender()}else{b.dataset.ok="1";b.textContent="Apagar?";b.style.width="auto"}return}
+ var x=b.getAttribute("data-opx");if(x){if(b.dataset.ok){var a=opList(),r=a.filter(function(q){return q.id===x})[0];estTira(/^est:/.test(x)?x.slice(4):r&&r.pn);a=a.filter(function(q){return q.id!==x});opSave(a);if(r)for(var i=0;i<(r.files||[]).length;i++)await idbDel(r.files[i].k);opRender()}else{b.dataset.ok="1";b.textContent="Apagar?";b.style.width="auto"}return}
  var e=b.getAttribute("data-ope");if(e){var o=opList().filter(function(q){return q.id===e})[0];if(!o)return;opClear();OPE=e;$("opm").value=o.mod||"";$("opu").value=o.uas||"";$("opval").value=o.val||"";$("opo").value=o.org||"";$("opdt").value=o.dt||"";$("oph").value=o.hr||"";$("opc").value=o.loc||"";$("opk").value=o.link||"";$("opn").value=o.obs||"";$("opsv").textContent="Salvar alterações";opFilesTxt();opForm(true);try{$("opfm").scrollIntoView({block:"center"})}catch(e2){}return}
  var v=b.getAttribute("data-opv");if(v){var p=v.split("|"),r2=await opBuf(p[0],+p[1]);if(!r2){opMsg("Não encontrei esse PDF neste navegador.",1);return}try{var d=await readDoc(new File([r2.buf],r2.name,{type:"application/pdf"})),prev=DOCS;DOCS=[d];var mo=new MutationObserver(function(){if($("pvm").hidden){DOCS=prev;mo.disconnect()}});mo.observe($("pvm"),{attributes:true,attributeFilter:["hidden"]});verPag(1,1)}catch(e3){opMsg("Não consegui abrir o PDF.",1)}return}
  var dd=b.getAttribute("data-opd");if(dd){var p2=dd.split("|"),r3=await opBuf(p2[0],+p2[1]);if(!r3)return;var dl=null;try{dl=await claude.use("downloads")}catch(e4){}if(!dl){opMsg("Download indisponível aqui.",1);return}try{await dl.save({filename:r3.name,data:new Blob([r3.buf],{type:"application/pdf"})})}catch(e5){}return}
- var an=b.getAttribute("data-opa");if(an){var o2=opList().filter(function(q){return q.id===an})[0];if(!o2)return;$("nw").onclick();setTab("l");OPFROM=an;if(!o2.lv){o2.lv=1;var al=opList();al.forEach(function(q){if(q.id===an)q.lv=1});opSave(al);opRender()}msg("Abrindo os arquivos da oportunidade…");for(var i2=0;i2<o2.files.length;i2++){var r4=await opBuf(an,i2);if(!r4)continue;try{DOCS.push(await readDoc(new File([r4.buf],r4.name,{type:"application/pdf"})))}catch(e6){msg("Não consegui abrir "+r4.name+".",1);return}}flist();if(DOCS.length){msg("Arquivos abertos. Lendo o edital…");$("go").click()}else msg("Os PDFs não foram encontrados neste navegador. Anexe de novo.",1)}};
+ var an=b.getAttribute("data-opa");if(an&&/^est:/.test(an)){b.disabled=true;$("nw").onclick();setTab("l");msg("Buscando o edital no PNCP…");try{an=await estBaixa(an.slice(4))}catch(e7){an="";msg("Não consegui buscar o edital agora. Tente de novo.",1)}b.disabled=false;if(!an)return}if(an){var o2=opList().filter(function(q){return q.id===an})[0];if(!o2)return;$("nw").onclick();setTab("l");OPFROM=an;if(!o2.lv){o2.lv=1;var al=opList();al.forEach(function(q){if(q.id===an)q.lv=1});opSave(al);opRender()}msg("Abrindo os arquivos do edital…");for(var i2=0;i2<o2.files.length;i2++){var r4=await opBuf(an,i2);if(!r4)continue;try{DOCS.push(await readDoc(new File([r4.buf],r4.name,{type:"application/pdf"})))}catch(e6){msg("Não consegui abrir "+r4.name+".",1);return}}flist();if(DOCS.length){msg("Arquivos abertos. Lendo o edital…");$("go").click()}else msg("Os PDFs não foram encontrados neste navegador. Anexe de novo.",1)}};
 $("eno").onclick=$("opl").onclick;opRender();
 
 var UFN={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
@@ -647,11 +694,11 @@ function ogn(t){t=String(t||"").replace(/\s+/g," ").trim();var m=/\s*(?:[,;.]\s*
 function svRender(){var a=svList(),h="",h1="",h2="",h3="",c3=0,now=new Date();a.forEach(function(x,i){var ed=cv(x.r,"Modalidade e número")||"Resumo",og=cv(x.r,"Órgão"),dt=cv(x.r,"Data da sessão"),hr=cv(x.r,"Horário"),lc=cv(x.r,"Local de entrega"),us=cv(x.r,"UASG"),mm=/^(.*?)(?:\s*(?:n[º°o]\.?\s*)?\d)/i.exec(ed),mod=(mm&&mm[1].trim())||"Resumo",dm=/(\d{2})\/(\d{2})\/(\d{4})/.exec(dt),st="",hm=(function(t){var r=/(\d{1,2})[:h](\d{2})/g,m,l=null;while(m=r.exec(t||""))l=m;return l})(hr);
  if(dm){var d0=new Date(+dm[3],+dm[2]-1,+dm[1],hm?+hm[1]:23,hm?+hm[2]:59);st=d0>=now?"on":"off"}if(x.enc===1)st="off";else if(x.enc===2)st="on";
  var it=(x.r.itens||[]),ds=it.length?(it.length+(it.length>1?" itens: ":" item: ")+it.slice(0,3).map(function(q){return q.nome}).filter(Boolean).join("; ")):"",vt=x.r.total||"";
- var cx='<div class="svi svc'+(st==="on"?" aberta":"")+'" data-i="'+i+'" role="button" tabindex="0">'+(NM_EMP?'<div class="svco"><i>'+esc(NM_SIGLA)+'</i>'+esc(NM_EMP)+'</div>':'')+'<div class="svt"><span class="chip2">'+esc(mod.toUpperCase().slice(0,32))+'</span>'+(st?'<span class="chip2 '+(st==="on"?"on":"off")+'">'+(st==="on"?"Aberta":"Encerrada")+'</span>':'')+'<button class="lnk x ib" type="button" data-x="'+i+'" aria-label="Excluir">✕</button></div>'+(us?'<div class="svu">UASG '+esc(us)+'</div>':'')+'<b class="svh">'+esc(ed)+'</b>'+(ds?'<p class="svd">'+esc(ds)+'</p>':'')+'<div class="svg"><div><small>Valor estimado</small><strong class="vv">'+(vt?'R$ '+esc(String(vt).replace(/^R\$\s*/,'')):'—')+'</strong></div><div><small>Encerramento</small><strong>'+(dt?esc(dt)+(hr?', '+esc(hr):''):'—')+'</strong></div><div><small>Órgão</small><strong>'+esc(ogn(og)||'—')+'</strong></div><div><small>Local</small><strong>'+esc(lcn(lc)||'—')+'</strong></div></div>'+(x.op&&x.op.obs?'<p class="svd">📝 '+esc(x.op.obs)+'</p>':'')+(x.pdfs?'<div class="svp">PDF guardado</div>':'')+'<div class="opb"><button class="pri" type="button">Abrir resumo</button>'+(x.op&&/^https?:\/\//i.test(x.op.link||"")?'<a class="sec" href="'+esc(x.op.link)+'" target="_blank" rel="noopener">Abrir link</a>':'')+'</div></div>';if(st==="off"){h3+=cx;c3++}else if(st==="on")h1+=cx;else h2+=cx});h=h1+h2;
+ var cx='<div class="svi svc'+(st==="on"?" aberta":"")+'" data-i="'+i+'" role="button" tabindex="0">'+(NM_EMP?'<div class="svco"><i>'+esc(NM_SIGLA)+'</i>'+esc(NM_EMP)+'</div>':'')+'<div class="svt"><span class="chip2">'+esc(mod.toUpperCase().slice(0,32))+'</span>'+(st?'<span class="chip2 '+(st==="on"?"on":"off")+'">'+(st==="on"?"Aberta":"Encerrada")+'</span>':'')+'<button class="lnk x ib" type="button" data-x="'+i+'" aria-label="Excluir">✕</button></div>'+(us?'<div class="svu">UASG '+esc(us)+'</div>':'')+'<b class="svh">'+esc(ed)+'</b>'+(ds?'<p class="svd">'+esc(ds)+'</p>':'')+'<div class="svg"><div><small>Valor estimado</small><strong class="vv">'+(vt?'R$ '+esc(String(vt).replace(/^R\$\s*/,'')):'—')+'</strong></div><div><small>Encerramento</small><strong>'+(dt?esc(dt)+(hr?', '+esc(hr):''):'—')+'</strong></div><div><small>Órgão</small><strong>'+esc(ogn(og)||'—')+'</strong></div><div><small>Local</small><strong>'+esc(lcn(lc)||'—')+'</strong></div></div>'+(x.op&&x.op.obs?'<p class="svd">📝 '+esc(x.op.obs)+'</p>':'')+(x.pdfs?'<div class="svp">PDF guardado</div>':'')+(x.op&&x.op.falta>0?'<p class="svd">'+(x.op.falta>1?x.op.falta+' documentos ficaram':'1 documento ficou')+' fora da leitura. Confira em Abrir licitação.</p>':'')+'<div class="opb"><button class="pri" type="button">Abrir resumo</button>'+(x.op&&/^https?:\/\//i.test(x.op.link||"")?'<a class="sec" href="'+esc(x.op.link)+'" target="_blank" rel="noopener">'+(x.op.pn?'Abrir licitação':'Abrir link')+'</a>':'')+'</div></div>';if(st==="off"){h3+=cx;c3++}else if(st==="on")h1+=cx;else h2+=cx});h=h1+h2;
  $("sv").innerHTML=h;$("env").innerHTML=h3;opCnt();enCnt();
  [].forEach.call(document.querySelectorAll("#sv .svi,#env .svi"),function(el){el.onclick=async function(ev){var ei=ev.target.getAttribute&&ev.target.getAttribute("data-enc");if(ei!==null&&ei!==undefined){ev.stopPropagation();var a3=svList(),it3=a3[+ei];if(it3){it3.enc=+ev.target.getAttribute("data-to");svPut(a3);svRender()}return}var xi=ev.target.getAttribute&&ev.target.getAttribute("data-x");var a2=svList();
   if(ev.target.closest("a"))return;
-  if(xi!==null&&xi!==undefined){var bx=ev.target;if(!bx.dataset.ok){bx.dataset.ok="1";bx.textContent="Apagar?";bx.style.width="auto";return}var rm=a2.splice(+xi,1)[0];svPut(a2);if(rm&&rm.pdfs)for(var k=0;k<rm.pdfs;k++)await idbDel(rm.id+"_"+k);svRender();return}
+  if(xi!==null&&xi!==undefined){var bx=ev.target;if(!bx.dataset.ok){bx.dataset.ok="1";bx.textContent="Apagar?";bx.style.width="auto";return}var rm=a2.splice(+xi,1)[0];if(rm&&rm.op)estTira(rm.op.pn);svPut(a2);if(rm&&rm.pdfs)for(var k=0;k<rm.pdfs;k++)await idbDel(rm.id+"_"+k);svRender();return}
   var x=a2[+el.getAttribute("data-i")];if(!x)return;setTab("l");R=x.r;R.id=x.id;DOCS=[];var falt=0;
   if(x.pdfs){msg("Abrindo os PDFs guardados…");for(var k=0;k<x.pdfs;k++){try{var buf=await idbGet(x.id+"_"+k);if(buf)DOCS.push(await readDoc(new File([buf],R.docs[k]||("documento"+(k+1)+".pdf"),{type:"application/pdf"})));else falt++}catch(e){falt++}}msg(falt?"Alguns PDFs guardados não foram encontrados neste navegador.":"",!!falt)}
   else msg("");
@@ -674,7 +721,7 @@ var _sr0=svRender;svRender=function(){var o=_sr0.apply(this,arguments);svMark();
 async function opJunta(fo,sid){try{var ol=opList(),sl=svList(),rm=[];
  var nm=function(t){var m=/(\d{1,5})\/(20\d{2})/.exec(t||"");return m?(+m[1])+"/"+m[2]:""};
  ol.forEach(function(o){var n=nm(o.mod),x=sl.filter(function(x){if(!(x.pdfs>0))return false;if(fo&&o.id===fo)return x.id===sid;var sn=nm(cv(x.r,"Modalidade e número")),su=(cv(x.r,"UASG")||"").replace(/\D/g,""),ou=(o.uas||"").replace(/\D/g,"");return n&&sn===n&&(!su||!ou||su===ou)})[0];
-  if(!x)return;var ob=/^Adicionada sozinha/.test(o.obs||"")?"":o.obs||"";if(o.link||ob)x.op={link:o.link||"",obs:ob};rm.push(o)});
+  if(!x)return;var ob=/^Adicionada sozinha/.test(o.obs||"")||(o.pn&&o.obs===o.ob0)?"":o.obs||"";if(o.link||ob||o.pn)x.op={link:o.link||"",obs:ob,pn:o.pn,falta:o.falta};rm.push(o)});
  if(!rm.length||!svPut(sl))return;
  opSave(ol.filter(function(q){return rm.indexOf(q)<0}));
  for(var i=0;i<rm.length;i++)for(var j=0;j<(rm[i].files||[]).length;j++)await idbDel(rm[i].files[j].k);
