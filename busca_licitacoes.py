@@ -8878,6 +8878,20 @@ def _pulso_html():
 _landing_cache = [0, ""]
 
 
+def _icone_site():
+    """O ícone do site como arquivo PNG (180 x 180), para o Google e para quem compartilha o link."""
+    m = re.search(r'<link rel="apple-touch-icon" href="data:image/png;base64,([^"]+)"', _pagina_entrar("/"))
+    return base64.b64decode(m.group(1)) if m else b""
+
+
+# marcas que o Google, o Facebook e afins colam no fim do endereço de quem vem de um link ou anúncio
+_MARCAS_LINK = re.compile(r"^(utm_\w+|gclid|gbraid|wbraid|gad_\w+|fbclid|msclkid|srsltid)$")
+
+
+def _so_marcas(query):
+    return all(_MARCAS_LINK.match(k) for k, _ in urllib.parse.parse_qsl(query, keep_blank_values=True))
+
+
 def pagina_landing():
     if time.time() - _landing_cache[0] < 600 and _landing_cache[1]:
         return _landing_cache[1].replace("{{PULSO}}", _pulso_html())
@@ -8886,6 +8900,10 @@ def pagina_landing():
     base = _pagina_entrar("/")
     i = base.find('<link rel="icon"')
     icones = base[i:base.index("<style>")] if i != -1 else ""
+    # esta é a única página que o Google deve mostrar: sem o "noindex" da tela de login e com o ícone em arquivo (o Google não lê ícone embutido)
+    icones = re.sub(r'<meta name="robots"[^>]*>', "", icones)
+    icones = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/png" sizes="180x180" href="/icone.png">', icones)
+    icones = re.sub(r'<link rel="apple-touch-icon"[^>]*>', '<link rel="apple-touch-icon" href="/icone.png">', icones)
     fundador = _sb_ligado() and _vaga_fundador()
     blk_f = _sb_ligado() and _vaga_black()
     mensal = PRECO_FUNDADOR if fundador else PRECO_MENSAL
@@ -9466,6 +9484,18 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
+        if u.path == "/robots.txt":
+            return self._send(200, f"User-agent: *\nDisallow: /api/\n\nSitemap: https://{DOMINIO}/sitemap.xml\n", "text/plain; charset=utf-8")
+        if u.path == "/sitemap.xml":  # mapa do site para o Google: só a página de apresentação é pública
+            return self._send(200, f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://{DOMINIO}/</loc></url>\n</urlset>\n', "application/xml; charset=utf-8")
+        if u.path in ("/icone.png", "/favicon.ico"):
+            dados = _icone_site()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(dados)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            return self.wfile.write(dados)
         if u.path in ("/lp-busca.jpg", "/lp-robo.jpg", "/lp-estados.jpg"):
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), u.path[1:].replace("-", "_")), "rb") as f:
                 dados = f.read()
@@ -9475,7 +9505,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "public, max-age=86400")
             self.end_headers()
             return self.wfile.write(dados)
-        if u.path in ("/", "/index.html") and not u.query and _senha_site() and not _conta(self):
+        if u.path in ("/", "/index.html") and _so_marcas(u.query) and _senha_site() and not _conta(self):
             return self._send(200, pagina_landing(), "text/html; charset=utf-8")  # visitante: página de apresentação
         if _tratar_entrar_sair(self) or _tratar_contas(self) or _barrar_sem_senha(self, u.path):
             return
