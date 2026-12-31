@@ -2519,7 +2519,7 @@ html.nm-black:not([data-theme="light"]) .lado>div:first-child b{color:#D4AF37}
 .tut-vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .tut-vid{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start}.tut-vid h4{margin:0;font-size:15px}.tut-vid p{margin:0;font-size:13px;color:var(--muted)}
 .tut-yt{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}.tut-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.tut-breve{aspect-ratio:16/9;border-radius:10px;background:var(--surf2);border:1px dashed var(--line2);display:grid;place-content:center;justify-items:center;gap:6px;color:var(--dim);font-size:22px}.tut-breve span{font-size:13px}
+.tut-filme{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;margin:0 0 14px}.tut-breve{aspect-ratio:16/9;border-radius:10px;background:var(--surf2);border:1px dashed var(--line2);display:grid;place-content:center;justify-items:center;gap:6px;color:var(--dim);font-size:22px}.tut-breve span{font-size:13px}
 .tut-grade{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}@media (max-width:900px){.tut-grade{grid-template-columns:1fr}}
 .tut-lado{display:grid;gap:12px}.tut-grade h3{margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px}.tut-grade h3 small{font:600 11px var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
 .tut-passos{list-style:none;margin:0;padding:0;display:grid;gap:14px}.tut-passos li{display:flex;gap:14px;align-items:flex-start}
@@ -5295,7 +5295,6 @@ function paginaComoUsar() {
     <section class="secao uso-mais"><div><h3>Baixar e instalar a extensão</h3><p class="g-nota">O download e o passo a passo escrito, para acompanhar enquanto instala.</p></div><a class="tut-bt" href="/tutorial">Abrir passo a passo →</a></section>`;
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
-const VIDEOS_TUT = {instalar: "", mensagens: "", robo: ""};  // links do YouTube (quando gravados)
 const PAINEL_ICO = {
   leitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v3"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="M19 19l2.5 2.5"/></svg>',
   fornecedor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg>',
@@ -5405,24 +5404,21 @@ async function paginaTutorial() {
   const alvo = document.createElement("main");
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
-  document.title = "Tutorial da extensão · NaMiraPregão";
+  document.title = "Instalar a extensão · NaMiraPregão";
   const aba = $("#aba-uso"); if (aba) aba.setAttribute("aria-current", "page");
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const ver = "__EXT_VER__";
   const instalada = await pedirExtensao({pedido: "dados"}).catch(() => null);
-  const yt = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m ? m[1] : ""; };
-  const video = (k, tit, txt) => `<div class="tut-vid"><h4>${tit}</h4>${yt(VIDEOS_TUT[k]) ? `<div class="tut-yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt(VIDEOS_TUT[k])}" title="${tit}" allowfullscreen loading="lazy"></iframe></div>` : k !== "robo" ? `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=3" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block"><source src="/videos/${k}.mp4?v=3" type="video/mp4"></video>` : `<div class="tut-breve">▶<span>Vídeo em breve</span></div>`}<p>${txt}</p></div>`;
   const passo = (n, tit, txt) => `<li><b class="tut-n">${String(n).padStart(2, "0")}</b><div><h4>${tit}</h4><p>${txt}</p></div></li>`;
   alvo.innerHTML = `<a class="voltar" href="/como-usar">← Voltar para os Tutoriais</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Tutorial da extensão</h2>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Instalar a extensão</h2>
     <p class="g-nota" style="margin:6px 0 0">A extensão do NaMiraPregão funciona no seu Chrome: lê as mensagens do pregoeiro e faz o MiraRobô dar os lances, na tela do Compras.gov.br que você já abriu.</p></div>
     <section class="secao tut-baixar"><div><h3>Extensão NaMiraPregão <span class="tut-ver">versão ${ver}</span></h3>
       <p class="tut-uma">🧩 <b>Uma extensão só</b> para as <b>Mensagens do pregoeiro</b> e o <b>MiraRobô</b>. Instale uma vez e as duas já funcionam.</p>
       <p class="g-nota">${instalada ? "✅ A extensão já está instalada neste Chrome." : "A extensão ainda não está instalada neste Chrome."}</p></div>
       <a class="tut-bt" href="/extensao/baixar">⬇ Baixar extensão v${ver}</a></section>
-    <div class="tut-vids">${video("instalar", "Como instalar (uma vez só)", "Do download até a extensão fixada no Chrome. Serve para as Mensagens e para o MiraRobô.")}${video("mensagens", "Como usar as Mensagens do pregoeiro", "Como acompanhar as mensagens e receber os avisos.")}${video("robo", "Como usar o MiraRobô", "Como configurar o Stop e deixar o robô dar os lances.")}</div>
     <div class="tut-grade">
-      <section class="secao"><h3>Como instalar <small>6 passos</small></h3><ol class="tut-passos">
+      <section class="secao"><h3>Como instalar <small>6 passos</small></h3><video class="tut-filme" controls playsinline preload="none" poster="/videos/instalar.jpg?v=3"><source src="/videos/instalar.mp4?v=3" type="video/mp4"></video><ol class="tut-passos">
         ${passo(1, "Baixe e descompacte", "Clique em <b>Baixar extensão</b>, abra o arquivo .zip e extraia a pasta. Guarde a pasta num lugar fixo (por exemplo, em Documentos): o Chrome usa essa pasta, então não apague nem mude de lugar.")}
         ${passo(2, "Abra as extensões do Chrome", `Copie e cole na barra de endereço do Chrome: <code>chrome://extensions</code> <button type="button" class="tut-copiar" data-t="chrome://extensions">Copiar</button>`)}
         ${passo(3, "Ligue o Modo do desenvolvedor", "No canto de cima, à direita, ative a chave <b>Modo do desenvolvedor</b>.")}
