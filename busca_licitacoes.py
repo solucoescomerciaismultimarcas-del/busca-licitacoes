@@ -8884,6 +8884,7 @@ def _icone_site():
     return base64.b64decode(m.group(1)) if m else b""
 
 
+GOOGLE_PROVA = "googlee110d78dbe05e54d.html"
 # marcas que o Google, o Facebook e afins colam no fim do endereço de quem vem de um link ou anúncio
 _MARCAS_LINK = re.compile(r"^(utm_\w+|gclid|gbraid|wbraid|gad_\w+|fbclid|msclkid|srsltid)$")
 
@@ -9484,6 +9485,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(dados)
             return
+        if u.path == "/" + GOOGLE_PROVA:  # prova para o Google Search Console de que o site é nosso (não apagar)
+            return self._send(200, "google-site-verification: " + GOOGLE_PROVA, "text/html; charset=utf-8")
         if u.path == "/robots.txt":
             return self._send(200, f"User-agent: *\nDisallow: /api/\n\nSitemap: https://{DOMINIO}/sitemap.xml\n", "text/plain; charset=utf-8")
         if u.path == "/sitemap.xml":  # mapa do site para o Google: só a página de apresentação é pública
