@@ -1002,6 +1002,8 @@ function nmNome(s){s=String(s==null?"":s);
 </script>"""
 
 
+with open(os.path.join(FERRAMENTAS_DIR, "pdfs.js"), encoding="utf-8") as _f:  # guarda os PDFs das licitações favoritadas (busca e Leitor)
+    PDFS_JS = "<script>" + _f.read() + "</script>"
 FERR_CEDO = ('<script>try{var t=parent.document.documentElement.getAttribute("data-theme");'
              'document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark")}catch(e){}</script>'
              '<style id="nm-cedo">html:root:not([data-theme="light"]){--bg:#0B0E11!important;--surf:#12161B!important;--field:#0E1216!important;'
@@ -3358,6 +3360,7 @@ function guardarSalvas() {
   try { localStorage.setItem("busca_salvas", JSON.stringify(SALVAS)); } catch (e) {}
   $("#n-salvas").textContent = Object.keys(SALVAS).length;
 }
+const pdfsFav = (id) => { if (window.NMPdf) SALVAS[id] ? NMPdf.fila(id) : NMPdf.apaga(id); };  // Black: os PDFs do edital vêm junto com o Favorito
 function alternarSalva(id) {
   if (SALVAS[id]) delete SALVAS[id];
   else {
@@ -3365,7 +3368,7 @@ function alternarSalva(id) {
     if (!x) return;
     SALVAS[id] = comEtiqueta(x, etiquetaBusca());
   }
-  guardarSalvas(); desenhar();
+  guardarSalvas(); desenhar(); pdfsFav(id);
 }
 function botaoSalvarDet(id) {
   return SALVAS[id]
@@ -4016,7 +4019,7 @@ async function paginaLicitacao(id) {
         alvo.querySelectorAll(".marcar-item:checked").forEach((c) => { c.checked = false; c.closest("tr").classList.remove("escolhido"); });
         const si = alvo.querySelector("#sec-itens"); if (si && si.redesenhar) si.redesenhar(false);
       } else { const y = comEtiqueta(x, (licGuardada(x.id) || {}).ped); delete y.complemento; SALVAS[x.id] = y; }
-      guardarSalvas();
+      guardarSalvas(); pdfsFav(x.id);
       bs.outerHTML = botaoSalvarDet(x.id);
     }
     if (bc) {
@@ -4073,7 +4076,7 @@ async function paginaLicitacao(id) {
       if (!SALVAS[x.id]) { const y = comEtiqueta(x, (licGuardada(x.id) || {}).ped); delete y.complemento; SALVAS[x.id] = y; }
       SALVAS[x.id].meusItens = d.itens.filter((i) => marcados.includes(String(i.n)))
         .map((i) => ({n: i.n, descricao: i.descricao, un: i.un, qtd: i.qtd, vu: i.vu, vt: i.vt}));
-      guardarSalvas();
+      guardarSalvas(); pdfsFav(x.id);
       sec.redesenhar(false);
       const b = alvo.querySelector("[data-salvar-det]"); if (b) b.outerHTML = botaoSalvarDet(x.id);
     });
@@ -9477,7 +9480,7 @@ class Handler(BaseHTTPRequestHandler):
                 doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
             quem = json.dumps({"me": str(c.get("empresa") or ""), "mn": "" if c.get("dona") or c.get("da_ceo") else str(c.get("titular") or c.get("nome") or ""), "mc": doc}, ensure_ascii=False).replace("<", "\\u003c")
             with open(os.path.join(FERRAMENTAS_DIR, u.path.rsplit("/", 1)[1] + ".html"), "rb") as f:
-                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + (";window.NM_MIC=1" if c.get("dona") or not MIC_SO_CEO else "") + "</script>" + FERR_CEDO + LOGO_JS).encode("utf-8"), 1)
+                dados = f.read().replace(b"<head>", ("<head>\n<script>window.NM_ASSINANTE=" + quem + (";window.NM_MIC=1" if c.get("dona") or not MIC_SO_CEO else "") + "</script>" + (PDFS_JS if u.path.endswith("/leitor") else "") + FERR_CEDO + LOGO_JS).encode("utf-8"), 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(dados)))
@@ -9862,6 +9865,8 @@ class Handler(BaseHTTPRequestHandler):
                     pagina = pagina.replace("<!--CHAT-->", "<script>window.NM_ROBO=" + json.dumps(ver != "std" and _nivel(c) == "gold" and (not c.get("login") or bool(c.get("robo"))))  # MiraRobô: Premium e Black (usuário extra só se o titular liberou)
                                             + ";window.SL_PAPEL=" + json.dumps("dona" if c.get("dona") else "assinante")
                                             + ";window.SL_DONA=" + json.dumps((os.environ.get("SITE_NOME", "").strip() or "Rute Silva").split(" ")[0]) + ";</script>", 1)
+                if pode_ferramentas_black(c) and ver not in ("std", "gold"):  # favoritou: os PDFs já ficam guardados para o Leitor (Black)
+                    pagina = pagina.replace("</head>", PDFS_JS + "</head>", 1)
                 if (c.get("dona") or not MIC_SO_CEO) and ia_ligada() and pode_ferramentas_black(c) and ver not in ("std", "gold"):  # microfone e pedido por frase: só Black
                     pagina = pagina.replace("</head>", "<script>window.NM_MIC=1</script></head>", 1)
                 pagina = pagina.replace("<!--PAINEL-->", '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18"/><path d="M11 12v2h2v-2"/></svg>Painel do Licitante</a><a class="aba" id="aba-cart" href="/carteira" title="Seus créditos de IA do mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 1.9-.1 2.7-.3"/><circle cx="16.5" cy="15.5" r="4.5"/><path d="M16.5 13.5v4"/></svg>Meus Créditos</a>' if pode_ferramentas_black(c) else '<a class="aba" id="aba-painel" href="/painel" title="Painel do Licitante (plano Black)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Painel do Licitante<span class="pl-trava">Black</span></a>', 1)
