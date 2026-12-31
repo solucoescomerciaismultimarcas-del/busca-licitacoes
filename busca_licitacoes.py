@@ -2547,6 +2547,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .uso-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 .uso-vid{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
 .uso-cab{display:flex;gap:12px;align-items:flex-start}.uso-cab h3{margin:4px 0 3px;font-size:16px}.uso-cab p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.uso-gr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 -2px}.uso-gr h3{margin:0;font-size:18px}.uso-gr span{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
 .uso-vid video{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
 .uso-mais{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.uso-mais>div{flex:1 1 300px}.uso-mais h3{margin:0 0 4px}.uso-mais p{margin:0}
 .tut-uma{margin:8px 0 6px;font-size:14px;color:var(--ink)}.tut-uma b{color:#F5B70A}:root[data-theme="light"] .tut-uma b{color:#B45309}
@@ -5256,11 +5257,22 @@ async function paginaRobo() {
 
 // ===== Tutorial da extensão: baixar, instalar e atualizar =====
 // ===== página Como usar: vídeos curtos com legenda, guardados no próprio site (pasta videos/) =====
-const VIDEOS_USO = [
-  ["busca", "Como buscar licitações", "Digite o que você vende, escolha o estado e abra os detalhes da licitação."],
-  ["alertas", "Como criar alertas", "Receba todo dia de manhã, no e-mail, só as licitações novas do seu ramo."],
-  ["documentos", "Meus Documentos", "Guarde certidões e documentos, veja o que está vencendo e baixe tudo de uma vez."],
-  ["gastos", "Quanto o governo comprou", "Descubra quem compra o seu produto e o preço que o governo pagou."],
+const VIDEOS_USO = [  // vídeos da pasta videos/ (os mesmos do YouTube, mais leves)
+  ["Para começar", "Todos os planos", [
+    ["busca", "Como buscar licitações", "Digite o que você vende, escolha o estado e abra os detalhes da licitação."],
+    ["alertas", "Como criar alertas", "Receba todo dia de manhã, no e-mail, só as licitações novas do seu ramo."],
+    ["organizar", "Como organizar suas licitações", "Guarde nos Favoritos, acompanhe os prazos e não perca nenhuma data."],
+    ["fornecedores", "Meus Fornecedores", "Telefone, e-mail e site de cada fábrica e distribuidor num lugar só."]]],
+  ["Para disputar melhor", "Premium e Black", [
+    ["documentos", "Meus Documentos", "Guarde as certidões, veja o que está vencendo e baixe tudo de uma vez."],
+    ["mensagens", "Mensagens do pregoeiro", "Acompanhe as mensagens da disputa e o prazo que o pregoeiro deu."],
+    ["gastos", "Quanto o governo comprou", "Descubra quem compra o seu produto e o preço que o governo pagou."],
+    ["mirascore", "MiraScore", "Veja se o órgão costuma pagar em dia antes de disputar."]]],
+  ["Painel do Licitante", "Black", [
+    ["leitor", "Leitor de Edital", "A IA lê o edital inteiro e mostra o que importa, com a página de cada informação."],
+    ["buscador", "Buscador de Fornecedor", "Encontre onde comprar o que o edital pede, com as buscas já prontas."],
+    ["calculadora", "Calculadora de Lances", "Saiba até onde baixar o lance sem ter prejuízo."],
+    ["proposta", "Gerador de Proposta", "Monte a proposta comercial com os dados do edital, para revisar e assinar."]]],
 ];
 function paginaComoUsar() {
   document.querySelector("#f").hidden = true;
@@ -5274,8 +5286,9 @@ function paginaComoUsar() {
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Como usar</h2>
     <p class="g-nota" style="margin:6px 0 0">Vídeos curtos, com legenda, mostrando passo a passo cada parte do NaMiraPregão. Não precisa de som.</p></div>
-    <div class="uso-grade">${VIDEOS_USO.map(([k, tit, txt], i) => `<section class="uso-vid"><div class="uso-cab"><b class="tut-n">${String(i + 1).padStart(2, "0")}</b><div><h3>${tit}</h3><p>${txt}</p></div></div>
-      <video controls playsinline preload="none" poster="/videos/${k}.jpg?v=2"><source src="/videos/${k}.mp4?v=1" type="video/mp4"></video></section>`).join("")}</div>
+    ${VIDEOS_USO.map(([g, plano, vs]) => `<div class="uso-gr"><h3>${g}</h3><span>${plano}</span></div>
+    <div class="uso-grade">${vs.map(([k, tit, txt]) => `<section class="uso-vid"><div class="uso-cab"><div><h3>${tit}</h3><p>${txt}</p></div></div>
+      <video controls playsinline preload="none" poster="/videos/${k}.jpg?v=3"><source src="/videos/${k}.mp4?v=3" type="video/mp4"></video></section>`).join("")}</div>`).join("")}
     <section class="secao uso-mais"><div><h3>Extensão, Mensagens e MiraRobô</h3><p class="g-nota">Como instalar a extensão no Chrome e usar as Mensagens do pregoeiro e o MiraRobô.</p></div><a class="tut-bt" href="/tutorial">Ver tutorial da extensão →</a></section>`;
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
@@ -5395,7 +5408,7 @@ async function paginaTutorial() {
   const ver = "__EXT_VER__";
   const instalada = await pedirExtensao({pedido: "dados"}).catch(() => null);
   const yt = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m ? m[1] : ""; };
-  const video = (k, tit, txt) => `<div class="tut-vid"><h4>${tit}</h4>${yt(VIDEOS_TUT[k]) ? `<div class="tut-yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt(VIDEOS_TUT[k])}" title="${tit}" allowfullscreen loading="lazy"></iframe></div>` : `<div class="tut-breve">▶<span>Vídeo em breve</span></div>`}<p>${txt}</p></div>`;
+  const video = (k, tit, txt) => `<div class="tut-vid"><h4>${tit}</h4>${yt(VIDEOS_TUT[k]) ? `<div class="tut-yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt(VIDEOS_TUT[k])}" title="${tit}" allowfullscreen loading="lazy"></iframe></div>` : k === "mensagens" ? `<video controls playsinline preload="none" poster="/videos/mensagens.jpg?v=3" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block"><source src="/videos/mensagens.mp4?v=3" type="video/mp4"></video>` : `<div class="tut-breve">▶<span>Vídeo em breve</span></div>`}<p>${txt}</p></div>`;
   const passo = (n, tit, txt) => `<li><b class="tut-n">${String(n).padStart(2, "0")}</b><div><h4>${tit}</h4><p>${txt}</p></div></li>`;
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Tutorial da extensão</h2>
