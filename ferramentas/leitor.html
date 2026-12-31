@@ -772,22 +772,24 @@ $("pvcb").onclick=continuar;$("pvci").addEventListener("keydown",function(e){if(
 $("pqv").onclick=abrirResp;$("pvq").onclick=abrirResp;$("pvx").addEventListener("click",function(){$("pvq").hidden=true});
 $("pvb").addEventListener("click",function(ev){var r=ev.target.closest&&ev.target.closest("[data-qd]");if(r&&!VW){verPag(+r.getAttribute("data-qd"),+r.getAttribute("data-qp")).then(function(){$("pvq").hidden=false})}});
 $("pqi").addEventListener("input",pqx);
-/* microfone: escreve a pergunta no campo; só envia quando a pessoa clica em Perguntar (cada pergunta usa crédito) */
+/* microfone: escreve a pergunta no campo e, quando a pessoa termina de falar, pergunta sozinho (se a escuta falhar no meio, não envia: cada pergunta usa crédito) */
 var OUV=null;
 (function(){var Fala=window.SpeechRecognition||window.webkitSpeechRecognition;if(!window.NM_MIC||!Fala)return;
  var ER={"not-allowed":"O microfone está bloqueado. Clique no cadeado ao lado do endereço do site e permita o microfone.","audio-capture":"Não achei nenhum microfone neste aparelho.","no-speech":"Não ouvi nada. Clique no microfone e fale de novo.",network:"O navegador não conseguiu ouvir agora. Confira a internet ou digite."};ER["service-not-allowed"]=ER["not-allowed"];
- function liga(bt,cp,av){bt.hidden=false;bt.onclick=function(){
+ function liga(bt,cp,av,vai){bt.hidden=false;bt.onclick=function(){
   if(OUV){OUV.stop();return}
   if($("pqb").disabled)return;
-  var f=new Fala(),erro="",antes=cp.value,dica=cp.placeholder,ouviu="";f.lang="pt-BR";f.interimResults=true;f.continuous=false;f.maxAlternatives=1;
+  var f=new Fala(),erro="",antes=cp.value,dica=cp.placeholder,ouviu="";f.lang="pt-BR";f.interimResults=true;f.continuous=!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);f.maxAlternatives=1;
+  var calou=0;function espera(ms){clearTimeout(calou);if(f.continuous)calou=setTimeout(function(){if(OUV===f)f.stop()},ms)}
   var qt=0;function mexe(s){clearTimeout(qt);bt.classList.toggle("ouvi",s);if(s)qt=setTimeout(function(){mexe(false)},1100)}
   f.onspeechstart=function(){mexe(true)};
-  f.onresult=function(ev){mexe(true);var t=[].map.call(ev.results,function(r){return r[0].transcript}).join(" ").replace(/\s+/g," ").trim();if(t){ouviu=t.charAt(0).toUpperCase()+t.slice(1);cp.value=ouviu;pqx()}};
+  f.onresult=function(ev){espera(2000);mexe(true);var t=[].map.call(ev.results,function(r){return r[0].transcript}).join(" ").replace(/\s+/g," ").trim();if(t){ouviu=t.charAt(0).toUpperCase()+t.slice(1);cp.value=ouviu;pqx()}};
   f.onerror=function(ev){if(ev.error!=="aborted")erro=ER[ev.error]||"Não consegui ouvir. Tente de novo ou digite."};
-  f.onend=function(){mexe(false);OUV=null;bt.setAttribute("aria-pressed","false");cp.placeholder=dica;if(!ouviu){cp.value=antes;pqx();av(erro||ER["no-speech"],1);return}av("Eu ouvi: “"+ouviu+"”. Se estiver certo, clique em Perguntar.")};
-  cp.value="";cp.placeholder="Pode falar…";pqx();av("Ouvindo… Faça a sua pergunta em voz alta. Exemplo: precisa de balanço patrimonial?");
-  try{f.start();OUV=f;bt.setAttribute("aria-pressed","true")}catch(e){cp.placeholder=dica;cp.value=antes;pqx();av("Não consegui ligar o microfone. Tente de novo.",1)}}}
- liga($("pqmic"),$("pqi"),pm);liga($("pvmic"),$("pvci"),function(t){$("pvcm").textContent=t});
+  f.onend=function(){clearTimeout(calou);mexe(false);OUV=null;bt.setAttribute("aria-pressed","false");cp.placeholder=dica;if(!ouviu){cp.value=antes;pqx();av(erro||ER["no-speech"],1);return}if(erro){av("Confira o que eu ouvi. Se estiver certo, clique em Perguntar.");return}
+   av("Perguntando o que você falou…");var dito=ouviu;setTimeout(function(){if(!OUV&&cp.value===dito&&cp.offsetParent&&!$("pqb").disabled)vai()},500)};
+  cp.value="";cp.placeholder="Pode falar…";pqx();av("Ouvindo… A pergunta é automática.");
+  try{f.start();OUV=f;espera(10000);bt.setAttribute("aria-pressed","true")}catch(e){cp.placeholder=dica;cp.value=antes;pqx();av("Não consegui ligar o microfone. Tente de novo.",1)}}}
+ liga($("pqmic"),$("pqi"),pm,function(){$("pqb").click()});liga($("pvmic"),$("pvci"),function(t){$("pvcm").textContent=t},continuar);
 })();
 $("pqx").onclick=function(){QH=[];$("pqi").value="";$("pqo").innerHTML="";pm("Anexe o edital e o TR acima e pergunte. A resposta vem só do que está escrito neles, com a página.");pqx();$("pqi").focus()};
 new MutationObserver(pqx).observe($("pqo"),{childList:true});
