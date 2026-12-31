@@ -2915,8 +2915,8 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
     <a class="aba" id="aba-robo" href="/robo" hidden title="MiraRobô: lances automáticos nas suas disputas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3"/><circle cx="15" cy="14" r="1.3"/><path d="M2 13v3M22 13v3"/></svg>MiraRobô</a>
     <a class="aba" id="aba-part" href="/participacoes" title="Histórico das disputas em que você participou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M16 6h3v1.5A3.5 3.5 0 0 1 15.6 11M8 6H5v1.5A3.5 3.5 0 0 0 8.4 11"/><path d="M12 13v4M8.5 20.5h7M10 17h4l.5 3.5h-5z"/></svg>Minhas participações</a>
     <a class="aba" id="aba-cert" style="white-space:normal;line-height:1.2" href="/certificado" title="Compre o certificado digital A1 da sua empresa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg><span>Certificado Digital<br>e&#8209;CNPJ&nbsp;A1</span></a>
-    <!--PAINEL--><a class="aba" id="aba-tut" href="/tutorial" title="Como instalar e atualizar a extensão do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3a2 2 0 1 0 4 0V3"/><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M10 11.5l4 2.5-4 2.5z"/></svg>Tutorial da extensão</a>
-    <a class="aba" id="aba-uso" href="/como-usar" title="Vídeos curtos ensinando a usar cada parte do NaMiraPregão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>Como usar</a>
+    <!--PAINEL-->
+    <a class="aba" id="aba-uso" href="/como-usar" title="Tutoriais: vídeos curtos ensinando a usar cada parte do NaMiraPregão e a instalar a extensão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>Tutoriais</a>
     <span id="salva-slot"></span>
     <div class="lat-pe">
       <!--CONTA-LAT-->
@@ -5256,7 +5256,7 @@ async function paginaRobo() {
 }
 
 // ===== Tutorial da extensão: baixar, instalar e atualizar =====
-// ===== página Como usar: vídeos curtos com legenda, guardados no próprio site (pasta videos/) =====
+// ===== página Tutoriais (/como-usar): vídeos curtos com legenda, guardados no próprio site (pasta videos/) =====
 const VIDEOS_USO = [  // vídeos da pasta videos/ (os mesmos do YouTube, mais leves)
   ["Para começar", "Todos os planos", [
     ["busca", "Como buscar licitações", "Digite o que você vende, escolha o estado e abra os detalhes da licitação."],
@@ -5273,6 +5273,9 @@ const VIDEOS_USO = [  // vídeos da pasta videos/ (os mesmos do YouTube, mais le
     ["buscador", "Buscador de Fornecedor", "Encontre onde comprar o que o edital pede, com as buscas já prontas."],
     ["calculadora", "Calculadora de Lances", "Saiba até onde baixar o lance sem ter prejuízo."],
     ["proposta", "Gerador de Proposta", "Monte a proposta comercial com os dados do edital, para revisar e assinar."]]],
+  ["Extensão e MiraRobô", "Premium e Black", [
+    ["instalar", "Como instalar a extensão", "Do download até o ícone no Chrome. Serve para as Mensagens e o MiraRobô."],
+    ["robo", "Como usar o MiraRobô", "Como configurar o Stop e deixar o robô dar os lances.", "breve"]]],
 ];
 function paginaComoUsar() {
   document.querySelector("#f").hidden = true;
@@ -5280,16 +5283,16 @@ function paginaComoUsar() {
   const alvo = document.createElement("main");
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
-  document.title = "Como usar · NaMiraPregão";
+  document.title = "Tutoriais · NaMiraPregão";
   const aba = $("#aba-uso"); if (aba) aba.setAttribute("aria-current", "page");
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
-    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Como usar</h2>
+    <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Tutoriais</h2>
     <p class="g-nota" style="margin:6px 0 0">Vídeos curtos, com legenda, mostrando passo a passo cada parte do NaMiraPregão. Não precisa de som.</p></div>
     ${VIDEOS_USO.map(([g, plano, vs]) => `<div class="uso-gr"><h3>${g}</h3><span>${plano}</span></div>
-    <div class="uso-grade">${vs.map(([k, tit, txt]) => `<section class="uso-vid"><div class="uso-cab"><div><h3>${tit}</h3><p>${txt}</p></div></div>
-      <video controls playsinline preload="none" poster="/videos/${k}.jpg?v=3"><source src="/videos/${k}.mp4?v=3" type="video/mp4"></video></section>`).join("")}</div>`).join("")}
-    <section class="secao uso-mais"><div><h3>Extensão, Mensagens e MiraRobô</h3><p class="g-nota">Como instalar a extensão no Chrome e usar as Mensagens do pregoeiro e o MiraRobô.</p></div><a class="tut-bt" href="/tutorial">Ver tutorial da extensão →</a></section>`;
+    <div class="uso-grade">${vs.map(([k, tit, txt, breve]) => `<section class="uso-vid"><div class="uso-cab"><div><h3>${tit}</h3><p>${txt}</p></div></div>
+      ${breve ? '<div class="tut-breve">▶<span>Vídeo em breve</span></div>' : `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=3"><source src="/videos/${k}.mp4?v=3" type="video/mp4"></video>`}</section>`).join("")}</div>`).join("")}
+    <section class="secao uso-mais"><div><h3>Baixar e instalar a extensão</h3><p class="g-nota">O download e o passo a passo escrito, para acompanhar enquanto instala.</p></div><a class="tut-bt" href="/tutorial">Abrir passo a passo →</a></section>`;
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
 const VIDEOS_TUT = {instalar: "", mensagens: "", robo: ""};  // links do YouTube (quando gravados)
@@ -5403,14 +5406,14 @@ async function paginaTutorial() {
   alvo.className = "pg"; alvo.id = "pg";
   document.querySelector(".grade").after(alvo);
   document.title = "Tutorial da extensão · NaMiraPregão";
-  const aba = $("#aba-tut"); if (aba) aba.setAttribute("aria-current", "page");
+  const aba = $("#aba-uso"); if (aba) aba.setAttribute("aria-current", "page");
   const icone = aba ? aba.querySelector("svg").outerHTML : "";
   const ver = "__EXT_VER__";
   const instalada = await pedirExtensao({pedido: "dados"}).catch(() => null);
   const yt = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m ? m[1] : ""; };
-  const video = (k, tit, txt) => `<div class="tut-vid"><h4>${tit}</h4>${yt(VIDEOS_TUT[k]) ? `<div class="tut-yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt(VIDEOS_TUT[k])}" title="${tit}" allowfullscreen loading="lazy"></iframe></div>` : k === "mensagens" ? `<video controls playsinline preload="none" poster="/videos/mensagens.jpg?v=3" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block"><source src="/videos/mensagens.mp4?v=3" type="video/mp4"></video>` : `<div class="tut-breve">▶<span>Vídeo em breve</span></div>`}<p>${txt}</p></div>`;
+  const video = (k, tit, txt) => `<div class="tut-vid"><h4>${tit}</h4>${yt(VIDEOS_TUT[k]) ? `<div class="tut-yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt(VIDEOS_TUT[k])}" title="${tit}" allowfullscreen loading="lazy"></iframe></div>` : k !== "robo" ? `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=3" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block"><source src="/videos/${k}.mp4?v=3" type="video/mp4"></video>` : `<div class="tut-breve">▶<span>Vídeo em breve</span></div>`}<p>${txt}</p></div>`;
   const passo = (n, tit, txt) => `<li><b class="tut-n">${String(n).padStart(2, "0")}</b><div><h4>${tit}</h4><p>${txt}</p></div></li>`;
-  alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
+  alvo.innerHTML = `<a class="voltar" href="/como-usar">← Voltar para os Tutoriais</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Tutorial da extensão</h2>
     <p class="g-nota" style="margin:6px 0 0">A extensão do NaMiraPregão funciona no seu Chrome: lê as mensagens do pregoeiro e faz o MiraRobô dar os lances, na tela do Compras.gov.br que você já abriu.</p></div>
     <section class="secao tut-baixar"><div><h3>Extensão NaMiraPregão <span class="tut-ver">versão ${ver}</span></h3>
