@@ -185,6 +185,11 @@ body.vop #ops{max-width:none}body.vop #opfm{max-width:820px}
 .opa{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px}
 .svc .opa div{display:flex;align-items:center;gap:8px;font-size:12.5px}.svc .opa span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .svc .opb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}.svc .opb .pri{flex:1 1 100%}.svc .opb a.sec{display:inline-flex;align-items:center;border:1px solid var(--acc);border-radius:var(--r2,8px);color:var(--acc);font-weight:600;background:transparent}.svc .opb .pri,.svc .opb .sec{padding:7px 12px;font-size:13px;width:auto;text-decoration:none}
+/* Oportunidades: botões vazados. Dourado só no contorno do principal, cinza no segundo */
+body #ops #opnew.pri,body #ops .svc .opb button.pri{background:transparent!important;color:var(--acc)!important;border:1px solid var(--acc)!important;box-shadow:none!important}
+body #ops #opnew.pri:hover,body #ops .svc .opb button.pri:hover{background:rgba(212,175,55,.12)!important}
+body #ops .svc .opb .sec{background:transparent!important;color:var(--mut,#8b93a0)!important;border:1px solid var(--line2,rgba(139,147,160,.45))!important}
+body #ops .svc .opb .sec:hover{border-color:var(--acc)!important;color:var(--acc)!important}
 .svco{display:flex;align-items:center;gap:7px;margin:0 0 10px;font-size:11px;font-weight:700;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.svco i{font-style:normal;font-weight:800;font-size:11px;letter-spacing:.02em;background:#2f5fd8;color:#fff;border-radius:5px;padding:4px 6px}
 /*fundo-pontos*/
 :root{--dot:rgba(37,99,235,.13)}
