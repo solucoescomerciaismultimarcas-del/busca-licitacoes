@@ -2757,6 +2757,7 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-top .dc-ico{grid-row:1 / span 2}.dc-top .dc-st{grid-column:2;grid-row:1;justify-self:start;white-space:normal}.dc-top .dc-tit{grid-column:2;grid-row:2}
 /* Meus Documentos: painel do que resolver + cartões iguais, com os botões alinhados embaixo */
 .dc-pn{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px}
+.dc-emp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:600 14.5px var(--font);color:var(--muted)}.dc-emp button,html.nm-black:not([data-theme="light"]) .dc-emp button{font:700 14.5px var(--font);min-height:42px;padding:8px 18px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;box-shadow:none}.dc-emp button[aria-pressed=true],html.nm-black:not([data-theme="light"]) .dc-emp button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}:root[data-theme="light"] .dc-emp button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .dc-pr{font:500 15px var(--font);color:var(--muted)}.dc-pr b{font-weight:800;font-size:19px;color:var(--ink);margin-right:3px}
 .dc-barra{height:5px;border-radius:99px;background:var(--surf2);overflow:hidden}.dc-barra i{display:block;height:100%;border-radius:99px;background:#D4AF37}
 .dc-urg{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:11px;border:1px solid var(--line2)}.dc-urg.aviso{background:none;color:var(--ink)}.dc.falta .dc-ico{font-size:22px;font-weight:600}
@@ -5503,7 +5504,7 @@ async function paginaDocumentos() {
   const dbr = (iso) => iso ? dt(iso).toLocaleDateString("pt-BR") : "";
   const tam = (b) => b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
   function situ(t, d) {
-    if (!d) return {c: "falta", txt: "Falta enviar"};
+    if (!d) return {c: "falta", txt: t.opc || "Falta enviar"};
     if (!t.validade || !d.validade) return {c: "ok", txt: "Guardado"};  // sem validade no documento: fica só guardado
     const n = Math.round((dt(d.validade) - dt(D.hoje)) / dia);
     if (n < 0) return {c: "venc", txt: `Vencida há ${-n} dia${n === -1 ? "" : "s"}`};
@@ -5528,23 +5529,34 @@ async function paginaDocumentos() {
       <div class="dc-lks">${d ? `<button type="button" class="troca">Trocar</button><button type="button" class="tira">Remover</button>` : ""}
         ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">${d ? "Emitir de novo" : "Emitir no site oficial"}${t.so ? ` (${t.so})` : ""} ↗</a>` : ""}</div></div></div>`;
   }
+  // MEI ou outra empresa: muda os nomes e o que é pedido. Vem do CNPJ (Receita) e a pessoa pode trocar; a escolha fica no aparelho.
+  const kEmp = () => "nm_emp_" + (D.cnpj || "");
+  const empresa = () => { let v = ""; try { v = localStorage.getItem(kEmp()) || localStorage.getItem(kEmp() + "_auto") || ""; } catch (e) {} return v === "mei" ? "mei" : "outra"; };
+  const POR_EMPRESA = {
+    mei: {contrato: {titulo: "CCMEI (certificado do MEI)", dica: "Sai no Portal do Empreendedor"}, socio: {titulo: "Documento do titular (RG ou CNH)", dica: "Do dono do MEI"},
+      balanco: {opc: "Se o edital pedir"}},
+    outra: {contrato: {titulo: "Contrato Social", dica: "Com a última alteração, registrado na Junta Comercial", link: ""}, conjuge: {opc: "Se for o caso"}, socio: {dica: "De cada sócio da empresa"}},
+  };
+  const MAIS = {atestado: "+ Adicionar outro atestado", socio: "+ Adicionar outro sócio", conjuge: "+ Adicionar outro documento do cônjuge"};
   function desenhar() {
     const porTipo = {}; D.docs.forEach((d) => (porTipo[d.tipo] = porTipo[d.tipo] || []).push(d));
-    const itens = D.tipos.map((t) => { const d = (porTipo[t.id] || [null])[0]; return {t, d, st: situ(t, d)}; });
+    const emp = empresa(), tipos = D.tipos.filter((t) => emp !== "mei" || t.id !== "conjuge" || porTipo.conjuge).map((t) => ({...t, ...(POR_EMPRESA[emp][t.id] || {})}));
+    const itens = tipos.filter((t) => !t.opc && t.id !== "conjuge").map((t) => { const d = (porTipo[t.id] || [null])[0]; return {t, d, st: situ(t, d)}; });
     const urg = itens.filter((x) => x.st.c === "venc" || x.st.c === "aviso").sort((a, b) => a.d.validade < b.d.validade ? -1 : 1);
     const prontos = itens.filter((x) => x.st.c === "ok" || x.st.c === "aviso").length, total = itens.length;
-    const grupos = [...new Set(D.tipos.map((t) => t.grupo))];
+    const grupos = [...new Set(tipos.map((t) => t.grupo))];
     alvo.innerHTML = `<a class="voltar" href="/">← Voltar para a busca</a>
       <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Documentos</h2>
       <p class="g-nota" style="margin:6px 0 0">Tudo o que o pregoeiro pode pedir, num lugar só. Avisamos por e-mail 7 dias antes de uma certidão vencer.</p></div>
       ${D.docs.length ? `<a class="dc-zip" href="/api/docs/zip">${I_BAIXA}Baixar todos (.zip)</a>` : ""}</div>
+      <div class="dc-emp" role="group" aria-label="Tipo da sua empresa"><span>Sua empresa é:</span><button type="button" data-emp="mei" aria-pressed="${emp === "mei"}">MEI</button><button type="button" data-emp="outra" aria-pressed="${emp !== "mei"}">Outra empresa</button></div>
       <section class="dc-pn"><div class="dc-pr"><b>${prontos} de ${total}</b> documentos prontos para usar</div>
         <div class="dc-barra" role="img" aria-label="${prontos} de ${total} documentos prontos"><i style="width:${Math.round(prontos / total * 100)}%"></i></div>
         ${urg.map((x) => `<div class="dc-urg ${x.st.c}" data-tipo="${esc(x.t.id)}"><span class="dc-ut"><b>${esc(x.t.titulo)}</b><small>${esc(x.st.txt)}</small></span>
           <span class="dc-ub">${x.t.link ? `<a class="dc-bt" href="${esc(x.t.link)}" target="_blank" rel="noopener">1. Emitir nova${x.t.so ? ` (${x.t.so})` : ""} ↗</a>` : ""}<button type="button" class="dc-bt renova">${x.t.link ? "2. " : ""}Enviar a nova</button></span></div>`).join("")}</section>
       ${grupos.map((g) => `<section class="dc-grupo"><h3>${esc(g)}</h3><div class="dc-grade">
-        ${D.tipos.filter((t) => t.grupo === g).map((t) => (porTipo[t.id] || [null]).map((d) => cartao(t, d)).join("")
-          + (t.id === "atestado" && porTipo.atestado ? `<button type="button" class="dc-mais" data-tipo="atestado">+ Adicionar outro atestado</button>` : "")).join("")}
+        ${tipos.filter((t) => t.grupo === g).map((t) => (porTipo[t.id] || [null]).map((d) => cartao(t, d)).join("")
+          + (MAIS[t.id] && porTipo[t.id] && (emp !== "mei" || t.id === "atestado") ? `<button type="button" class="dc-mais" data-tipo="${t.id}">${MAIS[t.id]}</button>` : "")).join("")}
       </div></section>`).join("")}
       <section class="dc-grupo"><h3>Outros documentos</h3><div class="dc-grade">
         ${(porTipo.outro || []).map((d) => cartao({id: "outro", titulo: d.titulo, dica: "", validade: false}, d, true)).join("")}
@@ -5649,11 +5661,12 @@ async function paginaDocumentos() {
     let uf = ""; try { uf = (c && localStorage.getItem(k)) || ""; } catch (e) {}
     D.tipos.forEach((t) => { const m = LINK_UF[t.id]; if (!m) return;
       const u = uf || Object.keys(m)[0]; t.link = m[u] || ""; t.so = uf ? "" : u; });
-    if (uf || !c || ufPedida) return;
+    let mei = ""; try { mei = localStorage.getItem(kEmp() + "_auto") || ""; } catch (e) {}
+    if ((uf && mei) || !c || ufPedida) return;
     ufPedida = true;
     fetch("https://brasilapi.com.br/api/cnpj/v1/" + c).then((r) => r.ok ? r.json() : null).then((j) => {
       if (!j || !/^[A-Z]{2}$/.test(j.uf || "")) return;
-      try { localStorage.setItem(k, j.uf); } catch (e) { return; }
+      try { localStorage.setItem(k, j.uf); localStorage.setItem(kEmp() + "_auto", j.opcao_pelo_mei === true ? "mei" : "outra"); } catch (e) { return; }
       linkEstado(); if (!alvo.querySelector(".ocupado")) desenhar();
     }).catch(() => {});
   }
@@ -5671,6 +5684,7 @@ async function paginaDocumentos() {
   }
   alvo.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.emp) { try { localStorage.setItem(kEmp(), b.dataset.emp); } catch (e) {} desenhar(); alvo.querySelector(`[data-emp="${b.dataset.emp}"]`).focus(); return; }
     const cx = b.closest(".dc"), tipo = b.dataset.tipo || (cx && cx.dataset.tipo);
     if (b.classList.contains("ver")) { const d = D.docs.find((x) => String(x.id) === cx.dataset.id); if (d) verDoc(d); return; }
     if (b.classList.contains("renova")) { const c = b.closest(".dc-urg"); envio = {tipo: c.dataset.tipo, titulo: "", cx: c}; const a = $("#dc-arq"); a.value = ""; a.click(); return; }
@@ -5678,7 +5692,7 @@ async function paginaDocumentos() {
     if (b.classList.contains("envia") || b.classList.contains("troca") || b.classList.contains("dc-mais")) {
       let titulo = "";
       if (tipo === "outro") { titulo = prompt("Nome do documento (ex.: Alvará de funcionamento):", ""); if (!titulo) return; }
-      envio = {tipo, titulo, cx}; const a = $("#dc-arq"); a.value = ""; a.click();
+      envio = {tipo, titulo, cx, troca: b.classList.contains("troca") ? cx.dataset.id : ""}; const a = $("#dc-arq"); a.value = ""; a.click();
     }
   });
   alvo.addEventListener("change", (ev) => {
@@ -5697,7 +5711,7 @@ async function paginaDocumentos() {
         if (ida.cx) ida.cx.classList.add("ocupado");
         try { validade = await Promise.race([lerValidade(f), new Promise((_, n) => setTimeout(n, 60000))]); } catch (e) {}
       }
-      const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade}, ida.cx);
+      const ok = await mandar("/api/docs", {tipo: ida.tipo, titulo: ida.titulo, nome: f.name, dados: String(fr.result).split(",")[1], validade, troca: ida.troca || ""}, ida.cx);
     };
     fr.readAsDataURL(f);
   });
@@ -6420,6 +6434,7 @@ DOC_TIPOS = [  # (id, título, grupo, tem validade, link para emitir, dica)
     ("contrato", "Contrato Social ou CCMEI", "Empresa", False, "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor/servicos-para-mei/emissao-de-comprovante-ccmei", "MEI: o CCMEI sai no Portal do Empreendedor"),
     ("cnpj", "Cartão CNPJ", "Empresa", False, "https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp", "Comprovante de inscrição na Receita"),
     ("socio", "Documento do sócio (RG ou CNH)", "Empresa", False, "", "Do responsável pela empresa"),
+    ("conjuge", "Certidão de casamento e documentos do cônjuge", "Empresa", False, "", "Para o SICAF de empresas com sócios casados ou em união estável"),
     ("federal", "Certidão Federal (Receita e PGFN)", "Certidões", True, "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir", "Vale 180 dias"),
     ("fgts", "Certidão do FGTS (CRF)", "Certidões", True, "https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf", "Vale 30 dias"),
     ("trabalhista", "Certidão Trabalhista (CNDT)", "Certidões", True, "https://cndt-certidao.tst.jus.br/inicio.faces", "Vale 180 dias"),
@@ -6429,7 +6444,7 @@ DOC_TIPOS = [  # (id, título, grupo, tem validade, link para emitir, dica)
     ("balanco", "Balanço Patrimonial", "Qualificação", False, "", "Do último exercício, assinado pelo contador"),
     ("atestado", "Atestado de Capacidade Técnica", "Qualificação", False, "", "Pode guardar vários"),
 ]
-DOC_VARIOS = ("atestado", "outro")  # podem ter mais de um arquivo
+DOC_VARIOS = ("atestado", "outro", "socio", "conjuge")  # podem ter mais de um arquivo
 DOC_MAX = 10 * 1024 * 1024
 _DOC_BUCKET = "documentos"
 
@@ -6481,7 +6496,12 @@ def doc_salvar(email, d):
     pasta = hashlib.sha256(email.encode()).hexdigest()[:20]
     caminho = f"{pasta}/{secrets.token_hex(8)}.{ext}"
     _st("POST", caminho, dados, ctype)
-    antigos = [] if tipo in DOC_VARIOS else _sb("GET", "documentos?email=eq." + urllib.parse.quote(email) + "&tipo=eq." + tipo + "&select=id,caminho,validade") or []
+    troca = str(d.get("troca") or "")
+    if tipo in DOC_VARIOS:  # guarda vários: o botão Trocar diz qual arquivo sai
+        um = _sb("GET", "documentos?email=eq." + urllib.parse.quote(email) + "&id=eq." + troca + "&select=id,caminho,tipo") if troca.isdigit() else []
+        antigos = [x for x in um or [] if x.get("tipo") == tipo]
+    else:
+        antigos = _sb("GET", "documentos?email=eq." + urllib.parse.quote(email) + "&tipo=eq." + tipo + "&select=id,caminho,validade") or []
     _sb("POST", "documentos", {"email": email, "tipo": tipo, "titulo": titulo, "arquivo": nome, "tamanho": len(dados), "validade": validade, "caminho": caminho}, "return=minimal")
     for a in antigos:  # troca: apaga o arquivo antigo
         try:
