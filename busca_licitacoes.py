@@ -280,7 +280,9 @@ PORTAIS_CONHECIDOS = [
     ("Portal de Compras Públicas", ("ecustomize", "portal de compras publicas"), ("portaldecompraspublicas.com.br",)),
     ("BNC Compras", ("bolsa nacional de compras",), ("bnccompras.com",)),
     ("Banrisul (RS)", ("procergs",), ("pregaobanrisul.com.br", "compras.rs.gov.br")),
+    ("BBMNET", ("bbmnet",), ("bbmnet.com.br",)),
 ]
+OUTROS_PORTAIS = "Outros portais"  # filtro que junta os portais e sistemas fora da lista acima
 
 
 def sem_acento(s):
@@ -1835,7 +1837,8 @@ def _bate_alerta(x, a):
         return False
     if a.get("tipo") and (x.get("tipo") or "Produto") != a["tipo"]:
         return False
-    if a.get("portais") and x.get("portal") not in a["portais"]:
+    if a.get("portais") and x.get("portal") not in a["portais"] and not (
+            OUTROS_PORTAIS in a["portais"] and x.get("portal") not in {p[0] for p in PORTAIS_CONHECIDOS}):
         return False
     if a.get("modalidades") and x.get("modalidade") not in a["modalidades"]:
         return False
@@ -3168,7 +3171,8 @@ function raiz(w) {
   return w;
 }
 const CONSULTA = "/score?cnpj=";  // passa pelo site para entrar no MiraScore já logado
-const MEUS = ["Compras.gov.br", "ComprasMG", "SISLOG", "Licitar Digital", "Portal de Compras Públicas", "Licitações-e", "Licitanet", "BLL Compras", "BNC Compras"];
+const MEUS = ["Compras.gov.br", "ComprasMG", "Compras RJ", "Banrisul (RS)", "SISLOG", "Licitar Digital", "Portal de Compras Públicas", "Licitações-e", "Licitanet", "BLL Compras", "BNC Compras", "BBMNET"];
+const OUTROS = "Outros portais", grupoPortal = (x) => MEUS.includes(x.portal) ? x.portal : OUTROS;  // os demais portais do PNCP ficam juntos num filtro só
 const UFS = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 const MODS = [[6,"Pregão Eletrônico"],[8,"Dispensa"],[4,"Concorrência Eletrônica"],[7,"Pregão Presencial"],[5,"Concorrência Presencial"],[12,"Credenciamento"],[9,"Inexigibilidade"],[1,"Leilão Eletrônico"]];
 const PRAZOS = [["", "Qualquer prazo"], ["2", "Encerra em até 2 dias"], ["7", "Encerra em até 7 dias"], ["30", "Encerra em até 30 dias"]];
@@ -3235,7 +3239,7 @@ function filtrar() {
     (!x.encerramento || x.encerramento.slice(0, 10) > hoje) &&
     (!CIDADE || (x.esfera === "Municipal" && nomeCid(x.municipio) === nomeCid(CIDADE))) &&
     (!ORGAO || doOrgao(x)) &&
-    (!PREF.portais.length || PREF.portais.includes(x.portal)) &&
+    (!PREF.portais.length || PREF.portais.includes(grupoPortal(x))) &&
     (!PREF.tipo || (x.tipo || "Produto") === PREF.tipo) &&
     (DADOS.uf !== "BR" || !UFSEL.length || UFSEL.includes(x.uf)) &&
     (!PREF.cats.length || (x.categorias || []).some((c) => PREF.cats.includes(c))) &&
@@ -3253,13 +3257,13 @@ function filtrar() {
 
 // portais grátis e pagos para o fornecedor (os que o site não conhece ficam sem etiqueta)
 const CUSTO_PORTAL = {"Compras.gov.br": "gratis", "ComprasMG": "gratis", "SISLOG": "gratis", "Compras RJ": "gratis", "Banrisul (RS)": "gratis", "Licitações-e": "gratis",
-  "Licitar Digital": "pago", "Portal de Compras Públicas": "pago", "BLL Compras": "pago", "Licitanet": "pago", "BNC Compras": "pago"};
+  "Licitar Digital": "pago", "Portal de Compras Públicas": "pago", "BLL Compras": "pago", "Licitanet": "pago", "BNC Compras": "pago", "BBMNET": "pago"};
 function etiquetaCusto(p) {
   const c = CUSTO_PORTAL[p];
   return c ? `<span class="custo ${c}" title="${c === "pago" ? "Portal cobra do fornecedor para participar" : "Portal gratuito para o fornecedor"}">${c === "pago" ? "Pago" : "Grátis"}</span>` : "";
 }
 function desenharPortais() {
-  const c = DADOS ? contar(DADOS.itens, "portal") : {};
+  const c = {}; if (DADOS) DADOS.itens.forEach((x) => { const k = grupoPortal(x); c[k] = (c[k] || 0) + 1; });
   const todos = !PREF.portais.length;
   const linha = (p, meu) => `<label class="opc${meu ? " meu" : ""}"><input type="checkbox" data-portal="${esc(p)}"${todos || PREF.portais.includes(p) ? " checked" : ""}><span>${esc(p)}</span><span class="n">${c[p] || 0}</span></label>`;
   const gr = MEUS.filter((p) => CUSTO_PORTAL[p] !== "pago"), pg = MEUS.filter((p) => CUSTO_PORTAL[p] === "pago");
@@ -3267,11 +3271,12 @@ function desenharPortais() {
   const todosDe = (g, k) => `<label class="opc opc-todos"><input type="checkbox" data-todosgrupo="${k}"${tudo(g) ? " checked" : ""}><span><b>Todos</b></span></label>`;
   $("#f-portal").innerHTML =
     `<div class="sub">Portais gratuitos</div>` + gr.map((p) => linha(p, true)).join("") + todosDe(gr, "gratis") +
-    `<div class="sub sub-2">Portais pagos</div>` + pg.map((p) => linha(p, true)).join("") + todosDe(pg, "pago");
+    `<div class="sub sub-2">Portais pagos</div>` + pg.map((p) => linha(p, true)).join("") + todosDe(pg, "pago") +
+    `<div class="sub sub-2">Demais portais</div>` + linha(OUTROS, true).replace('<label class="opc', '<label title="Portais de estados, prefeituras e empresas menores que também publicam no PNCP" class="opc');
 }
 function desenharCats() {
   const c = {};
-  if (DADOS) DADOS.itens.filter((x) => (!PREF.portais.length || PREF.portais.includes(x.portal)) && (!PREF.tipo || (x.tipo || "Produto") === PREF.tipo))
+  if (DADOS) DADOS.itens.filter((x) => (!PREF.portais.length || PREF.portais.includes(grupoPortal(x))) && (!PREF.tipo || (x.tipo || "Produto") === PREF.tipo))
     .forEach((x) => (x.categorias || []).forEach((k) => { c[k] = (c[k] || 0) + 1; }));
   const nomes = Object.keys(c).sort((a, b) => (a === "Outros") - (b === "Outros") || c[b] - c[a]);
   // a lista fica sempre completa: dá para escolher a categoria antes ou durante a busca
@@ -3456,7 +3461,7 @@ function seloPortal(p) {
   if (p === "Portal de Compras Públicas") return `<span class="selo-cg selo-cpp" title="Licitação do Portal de Compras Públicas">${CARRINHO}<span>Portal de Compras Públicas</span></span>`;
   if (p === "Licitações-e") return `<span class="selo-cg selo-cbb" title="Licitação do Licitações-e (Banco do Brasil)">${CARRINHO}<span>Licitações-e</span></span>`;
   if (p === "Licitanet") return `<span class="selo-cg selo-cln" title="Licitação do Licitanet">${CARRINHO}<span>Licitanet</span></span>`;
-  if (p === "BLL Compras" || p === "BNC Compras") return `<span class="selo-cg selo-cnt" title="Licitação da ${p}">${CARRINHO}<span>${p}</span></span>`;
+  if (["BLL Compras", "BNC Compras", "BBMNET", "Compras RJ", "Banrisul (RS)"].includes(p)) return `<span class="selo-cg selo-cnt" title="Licitação do portal ${p}">${CARRINHO}<span>${p}</span></span>`;
   if (p === "SISLOG") return `<span class="selo-cg selo-csl" title="Licitação do SISLOG">${CARRINHO}<span>SISLOG</span></span>`;
   const cor = {"ComprasMG": "selo-mg", "SISLOG": "selo-go", "Licitar Digital": "selo-ld"}[p];
   if (cor) return `<span class="selo-p ${cor}" title="Licitação do ${esc(p)}">${esc(p)}</span>`;
@@ -4268,7 +4273,7 @@ function paginaAlertas() {
     finally { desenhar(); }
   }
   function formulario(a) {
-    const portais = CFG.portais.map((p) => p[0]);
+    const portais = MEUS.concat(OUTROS);
     return `<section class="secao"><h3>${editando >= 0 ? "Editar alerta" : "Novo alerta"}</h3><form class="al-form" id="al-f">
       <label>Nome do alerta<input type="text" name="nome" value="${esc(a.nome || "")}" placeholder="Ex.: Limpeza no DF"></label>
       <label>Palavras <span class="dica">(opcional se escolher categorias)</span><input type="text" name="palavras" value="${esc((a.palavras || []).join(", "))}" placeholder="Ex.: detergente, desinfetante, água sanitária"><span class="dica">Separe por vírgula. Basta uma delas aparecer na licitação.</span></label>
