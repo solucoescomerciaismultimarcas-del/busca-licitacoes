@@ -366,13 +366,14 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <textarea id="lvc" rows="3" readonly hidden style="width:100%;margin-top:6px"></textarea>
 </section>
 <section id="tet">
-<h2>Teto do MEI</h2>
+<h2 class="t-ano">Teto do MEI</h2>
 <div class="g2">
 <div><label for="tt">Teto anual (R$)</label><input id="tt" inputmode="decimal" value="110000"></div>
-<div><label for="ac">Já faturado antes (R$)</label><input id="ac" inputmode="decimal" value="0"></div>
+<div><label for="ac">Outras vendas (R$)</label><input id="ac" inputmode="decimal" value="0"></div>
 </div>
 <div id="tsum"></div>
 <div id="wl"></div>
+<div id="wa"></div>
 </section>
 <section>
 <h2>Teste um lance</h2>
@@ -403,13 +404,23 @@ function r2(v){return Math.round(v*100)/100}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 var IDS=["org","nro","uas","dt","hr","hf","nm","itn","iun","q","ve","c","fr","frm","ou","das","nv","mg","lm"];
 var TK="calc_lances_teto_v1",TS={w:[]};
-function winSum(){return TS.w.reduce(function(a,x){return a+(+x.val||0)},0)}
-function tsave(){TS.tt=$("tt").value;TS.ac=$("ac").value;try{localStorage.setItem(TK,JSON.stringify(TS))}catch(e){}}
-function tload(){try{var o=JSON.parse(localStorage.getItem(TK)||"null");if(o&&Array.isArray(o.w)){TS=o;if(o.tt!=null&&num(o.tt)!==81000)$("tt").value=o.tt;if(o.ac!=null)$("ac").value=o.ac}}catch(e){}}
+/* o teto vale por ano: só contam as vendas do ano atual; as outras ficam guardadas em TS.anos e na lista */
+var ANO=new Date().getFullYear();
+function tetoAno(y){return y>=2028?140000:y===2027?110000:81000}
+function anoDe(x){if(x.ano)return +x.ano;var m=/\d{2}\/\d{2}\/(\d{4})/.exec(x.when||"");return m?+m[1]:ANO}
+function winSum(y){y=y||ANO;return TS.w.reduce(function(a,x){return a+(anoDe(x)===y?(+x.val||0):0)},0)}
+function tsave(){TS.ano=ANO;TS.tt=$("tt").value;TS.ac=$("ac").value;try{localStorage.setItem(TK,JSON.stringify(TS))}catch(e){}}
+function tload(){document.querySelectorAll(".t-ano").forEach(function(e){e.textContent="Teto do MEI em "+ANO});$("tt").value=tetoAno(ANO);
+ try{var o=JSON.parse(localStorage.getItem(TK)||"null");if(!o||!Array.isArray(o.w))return;TS=o;var de=+o.ano||2026; /* sem ano: foi salvo até 2026 */
+  if(de<ANO){var v=num(o.ac);TS.anos=TS.anos||{};if(v>0)TS.anos[de]=v;if(num(o.tt)>tetoAno(ANO))$("tt").value=o.tt;$("ac").value="0";tsave()}
+  else{if(o.tt!=null)$("tt").value=o.tt;if(o.ac!=null)$("ac").value=o.ac}}catch(e){}}
 function tren(){var tt=num($("tt").value),fat=num($("ac").value)+winSum(),sal=tt-fat;
- $("tsum").innerHTML='<div class="cards" style="margin-top:10px"><div class="card"><small>Já faturado</small><b>'+money(fat)+'</b><span>'+(tt>0?pct(fat/tt*100)+" do teto":"")+'</span></div><div class="card main"><small>Pode vender ainda</small><b>'+money(sal)+'</b><span>Saldo do teto</span></div></div>'+(sal<0?'<div class="msg bad">Você já passou do teto em '+money(-sal)+'. Fale com o seu contador.</div>':"");
- var h="";TS.w.forEach(function(x,i){h+='<div class="hist" style="cursor:default"><div><strong>'+esc(x.nm)+'</strong><small>Ganha em '+esc(x.when)+'</small></div><input data-wv="'+i+'" value="'+esc(String(x.val).replace(".",","))+'" inputmode="decimal" style="width:120px;margin:0 8px"><button class="lnk ib" data-wd="'+i+'" type="button" title="Remover" aria-label="Remover">✕</button></div>'});
- $("wl").innerHTML=h?'<label style="margin-top:14px">Licitações ganhas</label>'+h:""}
+ $("tsum").innerHTML='<div class="cards" style="margin-top:10px"><div class="card"><small>Já faturado em '+ANO+'</small><b>'+money(fat)+'</b><span>'+(tt>0?pct(fat/tt*100)+" do teto":"")+'</span></div><div class="card main"><small>Pode vender ainda</small><b>'+money(sal)+'</b><span>Saldo do teto</span></div></div>'+(sal<0?'<div class="msg bad">Você já passou do teto em '+money(-sal)+'. Fale com o seu contador.</div>':"");
+ var h="",pas={};Object.keys(TS.anos||{}).forEach(function(y){pas[y]=""});TS.w.forEach(function(x,i){var y=anoDe(x);if(y!==ANO){pas[y]=(pas[y]||"")+'<div class="hist" style="cursor:default"><div><strong>'+esc(x.nm)+'</strong><small>Ganha em '+esc(x.when)+" · "+money(+x.val||0)+'</small></div><button class="lnk" data-wy="'+i+'" type="button">Contar em '+ANO+'</button></div>';return}
+  h+='<div class="hist" style="cursor:default"><div><strong>'+esc(x.nm)+'</strong><small>Ganha em '+esc(x.when)+(x.ano?' · <button class="lnk" data-wy="'+i+'" type="button">Voltar para o ano da venda</button>':"")+'</small></div><input data-wv="'+i+'" value="'+esc(String(x.val).replace(".",","))+'" inputmode="decimal" style="width:120px;margin:0 8px"><button class="lnk ib" data-wd="'+i+'" type="button" title="Remover" aria-label="Remover">✕</button></div>'});
+ $("wl").innerHTML=h?'<label style="margin-top:14px">Licitações ganhas</label>'+h:"";
+ var ab=[].map.call(document.querySelectorAll("#wa details[open]"),function(d){return d.dataset.y});
+ $("wa").innerHTML=Object.keys(pas).sort().reverse().map(function(y){var o=+((TS.anos||{})[y])||0;return'<details class="t-pas" data-y="'+y+'"'+(ab.indexOf(y)>=0?" open":"")+'><summary>Vendas de '+y+': '+money(o+winSum(+y))+'</summary><p class="t-nt">Guardadas. Não contam no teto de '+ANO+'. Se a nota fiscal saiu em '+ANO+', clique em Contar em '+ANO+'.</p>'+(o>0?'<div class="hist" style="cursor:default"><div><strong>Outras vendas</strong><small>'+money(o)+'</small></div></div>':"")+pas[y]+'</details>'}).join("")}
 function calc(){
  var q=num($("q").value),ve=num($("ve").value),c=num($("c").value),fr=num($("fr").value),ou=num($("ou").value),das=num($("das").value),nv=num($("nv").value),mg=num($("mg").value),tt=num($("tt").value),ac=num($("ac").value)+winSum();
  var frT=$("frm").value==="g"?0:($("frm").value==="u"?fr*q:fr), rat=nv>0?das/nv:das;
@@ -550,6 +561,7 @@ $("sv").onclick=function(){var v={};IDS.forEach(function(i){v[i]=$(i).value});va
  if(k0>=0){var old=a[k0];a[k0]={v:v,when:old.when,min:money(k.minU),won:old.won}}else a.unshift({v:v,when:new Date().toLocaleDateString("pt-BR")+" "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),min:money(k.minU)});a=a.slice(0,30);put(a);fdSave((k0>=0?a[k0]:a[0]).when);CLN=false;if(v.dt){var pd=v.dt.split("-");AM=new Date(+pd[0],+pd[1]-1,1);AS=null}hist();var M=MUL,mi=ITS,mf=FL;$("nw").onclick();$("lcm").textContent="";$("svm").textContent="Disputa salva. Os campos foram limpos para a próxima.";
  if(M){M.ok[M.cur]=1;var px=-1;mi.forEach(function(x,i){if(px<0&&!M.ok[i])px=i});if(px<0)$("svm").textContent="Pronto: os "+mi.length+" itens estão salvos.";
   else{var sv=mi[M.cur].n||M.cur+1;MUL=M;ITS=mi;FL=mf;flist();["org","nro","uas","dt","hr","hf","das","nv","mg"].forEach(function(k){$(k).value=v[k]});mulIr(px);agenda();cd();$("svm").textContent="Item "+sv+" salvo. Agora coloque os custos do item "+(mi[px].n||px+1)+"."}}};
+$("tet").addEventListener("click",function(e){var b=e.target.closest("[data-wy]");if(!b)return;var x=TS.w[+b.dataset.wy];if(x.ano)delete x.ano;else x.ano=ANO;tsave();tren();render()});
 $("wl").onclick=function(e){var d=e.target.closest("[data-wd]");if(d){var x=TS.w.splice(+d.dataset.wd,1)[0];var a=list().slice();a.forEach(function(z){if(z.when===x.id)z.won=0});put(a);tsave();hist();tren();render()}};
 $("hl").onclick=function(e){var g=e.target.closest("[data-g]");
  if(g){var a2=list().slice(),it2=a2[+g.dataset.g];if(it2&&!it2.won){var v=it2.v,lm=num(v.lm),val=(lm>0?lm:num(v.ve))*num(v.q);it2.won=1;TS.w.push({id:it2.when,nm:[v.nro,v.nm,v.org].filter(Boolean).join(" · ")||"Sem nome",when:new Date().toLocaleDateString("pt-BR"),val:r2(val)});put(a2);tsave();hist();tren();render();$("svm").textContent="Marcada como ganha e descontada do teto."}return}
@@ -563,7 +575,7 @@ $("nw").onclick=function(){LCH=null;MUL=null;CURD=null;hist();IDS.forEach(functi
 document.addEventListener("input",function(e){var t=e.target;if(t.classList&&t.isTrusted)t.classList.remove("ia-f");
  if(t.id==="dt"){var q=t.value.split("-");if(q.length===3){AM=new Date(+q[0],+q[1]-1,1)}agenda();cd()}else if(t.id==="hr"||t.id==="hf"||t.id==="nro"||t.id==="nm"){agenda();cd()}
  if(t.id==="tt"||t.id==="ac"){tsave();tren();render();return}
- if(t.dataset&&t.dataset.wv!=null){TS.w[+t.dataset.wv].val=num(t.value);tsave();render();var s2=$("tsum");var tt=num($("tt").value),fat=num($("ac").value)+winSum();s2.querySelectorAll("b")[0].textContent=money(fat);s2.querySelectorAll("b")[1].textContent=money(tt-fat);s2.querySelector("span").textContent=tt>0?pct(fat/tt*100)+" do teto":"";return}
+ if(t.dataset&&t.dataset.wv!=null){TS.w[+t.dataset.wv].val=num(t.value);tsave();var s2=$("tsum"),tt=num($("tt").value),fat=num($("ac").value)+winSum();s2.querySelector(".card:not(.main)").dataset.f=fat;s2.querySelectorAll("b")[0].textContent=money(fat);s2.querySelectorAll("b")[1].textContent=money(tt-fat);s2.querySelector("span").textContent=tt>0?pct(fat/tt*100)+" do teto":"";render();return}
  if(t.id==="lm"){lance();render()}else if(IDS.indexOf(e.target.id)>=0)render()});
 document.addEventListener("change",function(e){if(e.target.id==="frm")render()});
 // ---------- ler edital / TR ----------
@@ -748,6 +760,8 @@ th,td{padding:6px 10px!important;font-size:12.5px!important}
 .msg{padding:8px 12px 8px 34px!important;position:relative;border:1px solid color-mix(in srgb,currentColor 35%,transparent);border-radius:8px!important;font-size:12.5px!important}
 .msg::before{content:"✓";position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;line-height:1}
 .msg.bad::before{content:"!";background:var(--bad)}.msg.warn::before{content:"!";background:var(--warn)}
+#wl .hist,#wa .hist{flex-wrap:wrap;gap:8px}#wl .hist>div,#wa .hist>div{flex:1 1 100%;min-width:0}#wl .hist>input{flex:1;margin:0!important}#wl small .lnk{padding:0;min-height:32px}
+.t-pas{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.t-pas summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;display:list-item}.t-nt{font-size:13px;color:var(--mut);margin:4px 0 8px}#wa .hist>.lnk{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
 /* teto do MEI: cartões um embaixo do outro, com ícone */
 #tsum .cards,#nm-lado #tsum .cards{grid-template-columns:minmax(0,1fr)!important}
 #tsum .card{padding:10px 12px 10px 52px!important;position:relative}
@@ -862,7 +876,7 @@ main.appendChild(grade);
 /* "+ Nova disputa" também limpa o código colado do Leitor e a mensagem dele */
 $("nw").addEventListener("click",function(){$("lcd").value="";$("lcm").textContent=""});
 /* nomes curtos para caberem inteiros (o nome completo aparece ao parar o mouse) */
-[["ve","Valor órgão/un."],["hf","Encerra às"],["nm","Item"],["ac","Já faturado (R$)"],["das","DAS do mês (R$)"],["ou","Outras desp. (R$)"],["frm","Tipo de frete"],["fr","Valor do frete"],["c","Compra (R$/un.)"],["nv","Vendas no mês"],["mg","Lucro mín. (%)"],["dt","Data"],["nro","Contratação"]].forEach(function(p){var l=document.querySelector('label[for="'+p[0]+'"]');if(l){l.title=l.textContent;l.textContent=p[1]}});
+[["ve","Valor órgão/un."],["hf","Encerra às"],["nm","Item"],["ac","Outras vendas (R$)"],["das","DAS do mês (R$)"],["ou","Outras desp. (R$)"],["frm","Tipo de frete"],["fr","Valor do frete"],["c","Compra (R$/un.)"],["nv","Vendas no mês"],["mg","Lucro mín. (%)"],["dt","Data"],["nro","Contratação"]].forEach(function(p){var l=document.querySelector('label[for="'+p[0]+'"]');if(l){l.title=l.textContent;l.textContent=p[1]}});
 /* o "fechar tudo" do quadro 2 continua valendo para os quadros no novo lugar */
 window.todas=function(f){document.querySelectorAll("main section").forEach(function(sc){sc.classList.toggle("off",f);var h=sc.querySelector("h2");if(h)h.setAttribute("aria-expanded",!f)})};if(meio&&!meio.children.length)meio.style.display="none";
 })();</script>
