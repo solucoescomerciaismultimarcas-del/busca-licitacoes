@@ -273,12 +273,12 @@ PORTAIS_CONHECIDOS = [
     ("ComprasMG", ("compras do estado de minas gerais", "comprasmg"), ("compras.mg.gov.br",)),
     ("Licitar Digital", ("licitar digital", "libre solucoes em tecnologia"), ("licitardigital.com.br",)),
     ("SISLOG", ("sislog", "estado de goias", "administracao de goias", "governo de goias"), ("sislog", "comprasnet.go.gov.br", ".go.gov.br")),
-    ("Licitações-e", ("licitacoes-e", "licitacoes e", "banco do brasil"), ("licitacoes-e", "bb.com.br")),
+    ("Licitanet", ("licitanet",), ("licitanet.com.br",)),  # antes do Licitações-e: no PNCP o nome é "Licitanet Licitações Eletrônicas"
+    ("Compras RJ", ("compras publicas do estado do rio de janeiro",), ("compras.rj.gov.br",)),
+    ("Licitações-e", ("licitacoes-e", "banco do brasil"), ("licitacoes-e", "bb.com.br")),
     ("BLL Compras", ("bll compras",), ("bllcompras.com",)),
-    ("Licitanet", ("licitanet",), ("licitanet.com.br",)),
     ("Portal de Compras Públicas", ("ecustomize", "portal de compras publicas"), ("portaldecompraspublicas.com.br",)),
     ("BNC Compras", ("bolsa nacional de compras",), ("bnccompras.com",)),
-    ("Compras RJ", ("compras publicas do estado do rio de janeiro",), ("compras.rj.gov.br",)),
     ("Banrisul (RS)", ("procergs",), ("pregaobanrisul.com.br", "compras.rs.gov.br")),
 ]
 
