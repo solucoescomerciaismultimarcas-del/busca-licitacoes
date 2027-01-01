@@ -5297,7 +5297,7 @@ function paginaComoUsar() {
     <p class="g-nota" style="margin:6px 0 0">Vídeos curtos, com legenda, mostrando passo a passo cada parte do NaMiraPregão. Não precisa de som.</p></div>
     ${VIDEOS_USO.map(([g, plano, vs]) => `<div class="uso-gr"><h3>${g}</h3><span>${plano}</span></div>
     <div class="uso-grade">${vs.map(([k, tit, txt, breve]) => `<section class="uso-vid"><div class="uso-cab"><div><h3>${tit}</h3><p>${txt}</p></div></div>
-      ${breve ? '<div class="tut-breve">▶<span>Vídeo em breve</span></div>' : `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=5"><source src="/videos/${k}.mp4?v=5" type="video/mp4"></video>`}</section>`).join("")}</div>`).join("")}
+      ${breve ? '<div class="tut-breve">▶<span>Vídeo em breve</span></div>' : `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=6"><source src="/videos/${k}.mp4?v=6" type="video/mp4"></video>`}</section>`).join("")}</div>`).join("")}
     <section class="secao uso-mais"><div><h3>Baixar e instalar a extensão</h3><p class="g-nota">O download e o passo a passo escrito, para acompanhar enquanto instala.</p></div><a class="tut-bt" href="/tutorial">Abrir passo a passo →</a></section>`;
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
