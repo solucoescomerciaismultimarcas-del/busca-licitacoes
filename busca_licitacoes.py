@@ -5297,7 +5297,7 @@ function paginaComoUsar() {
     <p class="g-nota" style="margin:6px 0 0">Vídeos curtos, com legenda, mostrando passo a passo cada parte do NaMiraPregão. Não precisa de som.</p></div>
     ${VIDEOS_USO.map(([g, plano, vs]) => `<div class="uso-gr"><h3>${g}</h3><span>${plano}</span></div>
     <div class="uso-grade">${vs.map(([k, tit, txt, breve]) => `<section class="uso-vid"><div class="uso-cab"><div><h3>${tit}</h3><p>${txt}</p></div></div>
-      ${breve ? '<div class="tut-breve">▶<span>Vídeo em breve</span></div>' : `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=4"><source src="/videos/${k}.mp4?v=4" type="video/mp4"></video>`}</section>`).join("")}</div>`).join("")}
+      ${breve ? '<div class="tut-breve">▶<span>Vídeo em breve</span></div>' : `<video controls playsinline preload="none" poster="/videos/${k}.jpg?v=5"><source src="/videos/${k}.mp4?v=5" type="video/mp4"></video>`}</section>`).join("")}</div>`).join("")}
     <section class="secao uso-mais"><div><h3>Baixar e instalar a extensão</h3><p class="g-nota">O download e o passo a passo escrito, para acompanhar enquanto instala.</p></div><a class="tut-bt" href="/tutorial">Abrir passo a passo →</a></section>`;
   alvo.querySelectorAll("video").forEach((v) => v.addEventListener("play", () => alvo.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); })));
 }
@@ -5549,7 +5549,7 @@ async function paginaDocumentos() {
       <div class="dc-cab"><div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meus Documentos</h2>
       <p class="g-nota" style="margin:6px 0 0">Tudo o que o pregoeiro pode pedir, num lugar só. Avisamos por e-mail 7 dias antes de uma certidão vencer.</p></div>
       ${D.docs.length ? `<a class="dc-zip" href="/api/docs/zip">${I_BAIXA}Baixar todos (.zip)</a>` : ""}</div>
-      <div class="dc-emp" role="group" aria-label="Tipo da sua empresa"><span>Sua empresa é:</span><button type="button" data-emp="mei" aria-pressed="${emp === "mei"}">MEI</button><button type="button" data-emp="outra" aria-pressed="${emp !== "mei"}">Outra empresa</button></div>
+      <div class="dc-emp" role="group" aria-label="Tipo da sua empresa"><span>Sua empresa é:</span><button type="button" data-emp="mei" aria-pressed="${emp === "mei"}">MEI</button><button type="button" data-emp="outra" aria-pressed="${emp !== "mei"}">ME / EPP</button></div>
       <section class="dc-pn"><div class="dc-pr"><b>${prontos} de ${total}</b> documentos prontos para usar</div>
         <div class="dc-barra" role="img" aria-label="${prontos} de ${total} documentos prontos"><i style="width:${Math.round(prontos / total * 100)}%"></i></div>
         ${urg.map((x) => `<div class="dc-urg ${x.st.c}" data-tipo="${esc(x.t.id)}"><span class="dc-ut"><b>${esc(x.t.titulo)}</b><small>${esc(x.st.txt)}</small></span>
