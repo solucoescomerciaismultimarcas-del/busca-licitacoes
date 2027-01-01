@@ -5535,7 +5535,7 @@ async function paginaDocumentos() {
   const POR_EMPRESA = {
     mei: {contrato: {titulo: "CCMEI (certificado do MEI)", dica: "Sai no Portal do Empreendedor"}, socio: {titulo: "Documento do titular (RG ou CNH)", dica: "Do dono do MEI"},
       balanco: {opc: "Se o edital pedir"}},
-    outra: {contrato: {titulo: "Contrato Social", dica: "Com a última alteração, registrado na Junta Comercial", link: ""}, conjuge: {opc: "Se for o caso"}, socio: {dica: "De cada sócio da empresa"}},
+    outra: {contrato: {titulo: "Contrato Social", dica: "Com a última alteração. Empresário individual: Requerimento de Empresário", link: ""}, conjuge: {opc: "Se for o caso"}, socio: {dica: "De cada sócio da empresa"}},
   };
   const MAIS = {atestado: "+ Adicionar outro atestado", socio: "+ Adicionar outro sócio", conjuge: "+ Adicionar outro documento do cônjuge"};
   function desenhar() {

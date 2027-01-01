@@ -368,7 +368,7 @@ h1{font-size:clamp(19px,2.4vw,24px)!important}
 <section id="tet">
 <h2>Teto do MEI</h2>
 <div class="g2">
-<div><label for="tt">Teto anual (R$)</label><input id="tt" inputmode="decimal" value="81000"></div>
+<div><label for="tt">Teto anual (R$)</label><input id="tt" inputmode="decimal" value="110000"></div>
 <div><label for="ac">Já faturado antes (R$)</label><input id="ac" inputmode="decimal" value="0"></div>
 </div>
 <div id="tsum"></div>
@@ -405,7 +405,7 @@ var IDS=["org","nro","uas","dt","hr","hf","nm","itn","iun","q","ve","c","fr","fr
 var TK="calc_lances_teto_v1",TS={w:[]};
 function winSum(){return TS.w.reduce(function(a,x){return a+(+x.val||0)},0)}
 function tsave(){TS.tt=$("tt").value;TS.ac=$("ac").value;try{localStorage.setItem(TK,JSON.stringify(TS))}catch(e){}}
-function tload(){try{var o=JSON.parse(localStorage.getItem(TK)||"null");if(o&&Array.isArray(o.w)){TS=o;if(o.tt!=null)$("tt").value=o.tt;if(o.ac!=null)$("ac").value=o.ac}}catch(e){}}
+function tload(){try{var o=JSON.parse(localStorage.getItem(TK)||"null");if(o&&Array.isArray(o.w)){TS=o;if(o.tt!=null&&num(o.tt)!==81000)$("tt").value=o.tt;if(o.ac!=null)$("ac").value=o.ac}}catch(e){}}
 function tren(){var tt=num($("tt").value),fat=num($("ac").value)+winSum(),sal=tt-fat;
  $("tsum").innerHTML='<div class="cards" style="margin-top:10px"><div class="card"><small>Já faturado</small><b>'+money(fat)+'</b><span>'+(tt>0?pct(fat/tt*100)+" do teto":"")+'</span></div><div class="card main"><small>Pode vender ainda</small><b>'+money(sal)+'</b><span>Saldo do teto</span></div></div>'+(sal<0?'<div class="msg bad">Você já passou do teto em '+money(-sal)+'. Fale com o seu contador.</div>':"");
  var h="";TS.w.forEach(function(x,i){h+='<div class="hist" style="cursor:default"><div><strong>'+esc(x.nm)+'</strong><small>Ganha em '+esc(x.when)+'</small></div><input data-wv="'+i+'" value="'+esc(String(x.val).replace(".",","))+'" inputmode="decimal" style="width:120px;margin:0 8px"><button class="lnk ib" data-wd="'+i+'" type="button" title="Remover" aria-label="Remover">✕</button></div>'});
