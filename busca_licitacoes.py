@@ -2731,9 +2731,9 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
 .md-ola{font:800 22px/1.3 var(--font);color:var(--ink);margin:14px 0 0}
-.bv{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;border:1px solid var(--line2);border-radius:14px;background:var(--surf);padding:14px 18px;margin:0 0 16px}.bv[hidden]{display:none}.bv h2{font:800 19px/1.3 var(--font);margin:0;color:var(--ink)}.bv p{margin:3px 0 0;font:500 15.5px/1.45 var(--font);color:var(--muted)}.bv p b{color:var(--ink)}
-.bv button,html.nm-black:not([data-theme="light"]) .bv button{flex:none;min-height:44px;padding:8px 20px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:700 15px var(--font);cursor:pointer;box-shadow:none}.bv button:hover{border-color:var(--gold)}
-@media (max-width:760px){.bv{flex-direction:column;align-items:stretch}}
+.bv{position:relative;height:0;z-index:30;pointer-events:none}.bv>div{position:absolute;left:0;right:0;top:0;margin:auto;width:fit-content;max-width:calc(100% - 24px);text-align:center;border:1px solid var(--gold);border-radius:16px;background:var(--bg2,var(--surf));padding:14px 30px;box-shadow:0 14px 40px rgba(0,0,0,.4);animation:bvE .6s ease-out;transition:opacity .6s,transform .6s}.bv>div[hidden]{display:none}.bv>div.sai{opacity:0;transform:translateY(-10px)}
+.bv b{display:block;font:800 22px/1.3 var(--font);color:var(--ink)}.bv span{display:block;margin-top:2px;font:500 16.5px/1.4 var(--font);color:var(--muted)}:root[data-theme="light"] .bv>div{border-color:var(--accent);background:#fff;box-shadow:0 12px 32px rgba(30,60,110,.2)}html:not([data-theme="light"]) .bv>div{background:#171B21}
+@keyframes bvE{from{opacity:0;transform:translateY(-12px)}}@media (prefers-reduced-motion:reduce){.bv>div{animation:none;transition:none}}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
 .dc-grupo h3{margin:6px 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -6088,7 +6088,7 @@ button{{width:100%;margin-top:14px;font:inherit;font-weight:800;padding:12px;bor
 </style>{CSS_BLACK_PUB}</head><body><form class="box" method="post" action="/entrar">
 <img class="logo" src="{LOGO_ENTRAR}" alt="NaMiraPregão"><p>Área restrita. Entre com o seu e-mail e senha.</p>
 {f'<div class="erro">{e(msg)}</div>' if erro else ''}
-<label for="u">E-mail</label><input id="u" name="usuario" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="seu@email.com" autofocus required>
+<script>try{{sessionStorage.removeItem("nm_ola")}}catch(e){{}}</script><label for="u">E-mail</label><input id="u" name="usuario" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="seu@email.com" autofocus required>
 <label for="s" style="margin-top:12px">Senha</label>
 <div class="sw"><input id="s" name="senha" type="password" autocomplete="current-password" required>
 <button type="button" class="olho" id="olho" aria-label="Mostrar senha" title="Mostrar senha" onclick="var s=document.getElementById('s'),v=s.type==='password';s.type=v?'text':'password';this.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');this.title=this.getAttribute('aria-label');this.classList.toggle('on',v);"><svg class="a" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="f" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg></button></div>
@@ -9936,10 +9936,8 @@ class Handler(BaseHTTPRequestHandler):
                 uf_c = "" if c.get("dona") else uf_da_conta(c)
                 if uf_c:  # a busca abre no estado da empresa
                     pagina = pagina.replace("</head>", f'<script>window.NM_UF="{uf_c}"</script></head>', 1)
-                if u.path in ("/", "/index.html") and u.query.rstrip("=") in ("", "boas-vindas"):  # cumprimento: todas as contas, até a pessoa fechar; /?boas-vindas mostra de novo
-                    est = "DF" if c.get("dona") else uf_c
-                    txt = (f"A busca já abre no seu estado: <b>{UF_NOMES[est]}</b>. " if est else "") + "Para começar, escreva na barra o que você vende."
-                    pagina = pagina.replace("<!--BOAS-->", BOAS_HTML.replace("__TXT__", txt).replace("__NOME__", escape(_primeiro_nome(c))).replace("__K__", hashlib.sha256((c.get("email") or "").encode()).hexdigest()[:10]), 1)
+                if u.path in ("/", "/index.html") and not u.query:  # cumprimento ao entrar: aparece e some sozinho (uma vez por período, em cada aba)
+                    pagina = pagina.replace("<!--BOAS-->", BOAS_HTML.replace("__NOME__", escape(_primeiro_nome(c))).replace("__K__", hashlib.sha256((c.get("email") or "").encode()).hexdigest()[:10]), 1)
                 if u.path == "/meu-dia":  # Meu dia: quantos dias faltam do plano
                     s = _situacao(c)
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
@@ -9990,9 +9988,10 @@ def _iniciar_mirascore():
     threading.Thread(target=MS.aquecer, daemon=True).start()
 
 
-BOAS_HTML = """<section class="bv" id="bv" data-k="__K__" hidden><div><h2>Que bom ter você aqui, __NOME__!</h2><p>__TXT__</p></div><button type="button">Entendi</button></section>
-<script>(function(){var b=document.getElementById("bv"),k="nm_bv_"+b.dataset.k;try{if(!/boas-vindas/.test(location.search)&&localStorage.getItem(k))return}catch(e){}b.hidden=false;
-b.querySelector("button").addEventListener("click",function(){b.hidden=true;try{localStorage.setItem(k,"1")}catch(e){}})})()</script>"""
+BOAS_HTML = """<div class="bv" role="status" data-n="__NOME__"><div id="bv" hidden><b></b><span>Vamos conferir as oportunidades de hoje?</span></div></div>
+<script>(function(){var b=document.getElementById("bv"),d=new Date(),h=d.getHours(),o=h>=5&&h<12?"Bom dia":h>=12&&h<18?"Boa tarde":"Boa noite",v="__K__"+d.toDateString()+o;
+try{if(sessionStorage.getItem("nm_ola")===v)return;sessionStorage.setItem("nm_ola",v)}catch(e){}
+b.firstChild.textContent=o+", "+b.parentNode.dataset.n+"!";b.hidden=false;setTimeout(function(){b.classList.add("sai");setTimeout(function(){b.hidden=true},700)},7000)})()</script>"""
 
 
 def _pagina_mirascore(plano):
