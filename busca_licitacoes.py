@@ -2730,10 +2730,10 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 @media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-tag{display:none}.fn-li{display:grid;grid-template-columns:32px 1fr;gap:4px 12px;padding:10px 14px}.fn-li>.fn-ico,.fn-li>.fn-ico-a{grid-row:span 3;align-self:start;margin-top:2px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
-.bv{border:1px solid var(--line2);border-radius:16px;background:var(--surf);padding:18px 20px;margin:0 0 16px}.bv[hidden]{display:none}.bv h2{font:800 20px var(--font);margin:0;color:var(--ink)}.bv p{margin:4px 0 0;font:500 15.5px var(--font);color:var(--muted)}
-.bv ol{list-style:none;counter-reset:bv;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0;padding:0}.bv li{counter-increment:bv;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:14px}.bv li b{font:700 16px var(--font);color:var(--ink)}.bv li b::before{content:counter(bv) ". ";color:var(--gold)}.bv li span{font:500 14.5px/1.45 var(--font);color:var(--muted);flex:1}
-.bv button,.bv li a,.bv-f a,html.nm-black:not([data-theme="light"]) .bv button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:700 15px var(--font);text-decoration:none;cursor:pointer;box-shadow:none}.bv button:hover,.bv li a:hover,.bv-f a:hover{border-color:var(--gold)}:root[data-theme="light"] .bv li b::before{color:var(--accent)}.bv-f{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
-@media (max-width:760px){.bv{padding:16px}.bv ol{grid-template-columns:1fr}.bv-f>*{flex:1}}
+.md-ola{font:800 22px/1.3 var(--font);color:var(--ink);margin:14px 0 0}
+.bv{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;border:1px solid var(--line2);border-radius:14px;background:var(--surf);padding:14px 18px;margin:0 0 16px}.bv[hidden]{display:none}.bv h2{font:800 19px/1.3 var(--font);margin:0;color:var(--ink)}.bv p{margin:3px 0 0;font:500 15.5px/1.45 var(--font);color:var(--muted)}.bv p b{color:var(--ink)}
+.bv button,html.nm-black:not([data-theme="light"]) .bv button{flex:none;min-height:44px;padding:8px 20px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:700 15px var(--font);cursor:pointer;box-shadow:none}.bv button:hover{border-color:var(--gold)}
+@media (max-width:760px){.bv{flex-direction:column;align-items:stretch}}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
 .dc-grupo h3{margin:6px 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -3207,8 +3207,8 @@ function salvar() { if (CIDADE || ORGAO) return; try { localStorage.setItem("bus
 
 $("#uf").innerHTML = `<option value="BR">Todo o Brasil</option>` + UFS.map(([s, n]) => `<option value="${s}">${s} — ${n}</option>`).join("");
 $("#uf").value = "DF";
-// assinante: abre no último estado que a pessoa escolheu; CEO: abre sempre no DF
-if (!window.NM_UF_FIXA && [...$("#uf").options].some((o) => o.value === PREF.uf)) $("#uf").value = PREF.uf;
+// assinante: abre no estado da empresa (CNPJ); sem ele, no último que a pessoa escolheu. CEO: sempre no DF
+{ const e = window.NM_UF || PREF.uf; if (!window.NM_UF_FIXA && [...$("#uf").options].some((o) => o.value === e)) $("#uf").value = e; }
 $("#f-prazo").innerHTML = PRAZOS.map(([v, t], i) => `<label class="opc"><input type="radio" name="prazo" value="${v}"${i === 0 ? " checked" : ""}><span>${t}</span></label>`).join("");
 
 function diasAte(s) {
@@ -4843,6 +4843,7 @@ async function paginaMeuDia() {
   const hoje = new Date(), nomeDia = hoje.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
   const topo = `<a class="voltar" href="/">← Voltar para a busca</a>
     <div><h2 class="g-tit"><span class="g-ico">${icone}</span>Meu dia</h2>
+    ${window.NM_PLANO && NM_PLANO.quem ? `<p class="md-ola">${(() => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite"; })()}, ${esc(NM_PLANO.quem)}!</p>` : ""}
     <p class="g-nota" style="margin:6px 0 0">${esc(nomeDia[0].toUpperCase() + nomeDia.slice(1))} · o que você tem hoje, o que vem pela frente e o que precisa da sua atenção.</p></div>`;
   alvo.innerHTML = topo + `<div class="sup-vazio">Carregando…</div>`;
   async function desenhar() {
@@ -7002,15 +7003,45 @@ def _email_token_google(t):
         return ""
 
 
+UF_NOMES = {"AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas", "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal", "ES": "Espírito Santo", "GO": "Goiás", "MA": "Maranhão", "MT": "Mato Grosso", "MS": "Mato Grosso do Sul", "MG": "Minas Gerais", "PA": "Pará", "PB": "Paraíba", "PR": "Paraná", "PE": "Pernambuco", "PI": "Piauí", "RJ": "Rio de Janeiro", "RN": "Rio Grande do Norte", "RS": "Rio Grande do Sul", "RO": "Rondônia", "RR": "Roraima", "SC": "Santa Catarina", "SP": "São Paulo", "SE": "Sergipe", "TO": "Tocantins"}
+_uf_pedida = {}  # CNPJ -> hora da última consulta
+
+
+def _uf_buscar(email, cnpj):
+    """Estado da empresa pelo CNPJ (Receita), guardado na conta."""
+    for url in (f"https://brasilapi.com.br/api/cnpj/v1/{cnpj}", f"https://minhareceita.org/{cnpj}"):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=12) as r:
+                uf = str(json.loads(r.read()).get("uf") or "").upper()
+        except Exception:
+            continue
+        if uf in UF_NOMES:
+            _eq_gravar("uf:" + email, uf)
+            return
+
+
+def uf_da_conta(c):
+    """Estado da conta, sem perguntar: o do CNPJ; sem CNPJ, o do endereço de quem assinou; senão, vazio."""
+    email = str(c.get("email") or "").lower()
+    uf = _eq_ler("uf:" + email) or str(cadastro_de(email).get("uf") or "").upper()
+    if uf in UF_NOMES:
+        return uf
+    cnpj = _so_numeros(c.get("cnpj"))
+    if len(cnpj) == 14 and time.time() - _uf_pedida.get(cnpj, 0) > 3600:  # conta antiga: descobre agora e vale na próxima página
+        _uf_pedida[cnpj] = time.time()
+        threading.Thread(target=_uf_buscar, args=(email, cnpj), daemon=True).start()
+    return ""
+
+
 _criar_trava = threading.Lock()
 
 
-def conta_criar(nome, cpf, cnpj, empresa, email, senha, google=False):
+def conta_criar(nome, cpf, cnpj, empresa, email, senha, google=False, uf=""):
     with _criar_trava:  # dois cliques seguidos não criam dois testes
-        return _conta_criar(nome, cpf, cnpj, empresa, email, senha, google)
+        return _conta_criar(nome, cpf, cnpj, empresa, email, senha, google, uf)
 
 
-def _conta_criar(nome, cpf, cnpj, empresa, email, senha, google):
+def _conta_criar(nome, cpf, cnpj, empresa, email, senha, google, uf=""):
     email = str(email or "").strip().lower()
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         raise ValueError("E-mail inválido.")
@@ -7031,6 +7062,11 @@ def _conta_criar(nome, cpf, cnpj, empresa, email, senha, google):
                              "cnpj": cnpj or cpf, "senha": _cifrar(senha) if senha else "", "google": bool(google), "plano": "sigalicita",
                              "status": "teste", "teste_ate": _data_iso(dias), "ativo": True}, "return=minimal")
     _eq_gravar("cpf:" + cpf, email)
+    try:
+        uf = str(uf or "").upper()
+        _eq_gravar("uf:" + email, uf if cnpj and uf in UF_NOMES else "")
+    except Exception:
+        pass  # a conta já está criada; o estado é descoberto depois pelo CNPJ
     _contas_cache.pop(email, None)
     if dias:
         _em_fundo(email_boas_vindas, {"email": email, "nome": str(nome or "").strip(), "google": bool(google), "teste_ate": _data_iso(DIAS_TESTE)})
@@ -7099,7 +7135,7 @@ def pagina_criar_conta(erro="", dados=None):
 <div class="achou" id="cpfm" style="min-height:0"></div>
 <p style="margin:7px 0 0;font-size:13.5px;line-height:1.45;text-align:left;color:#a9b4c6">🔒 <b style="color:#e8eef8">Uma conta por CPF ou CNPJ.</b> Usamos o documento apenas para identificação e cobrança.</p>
 <label for="cnpj" style="margin-top:12px">CNPJ da empresa <span style="font-weight:400">(se já tiver)</span></label><input id="cnpj" name="cnpj" inputmode="numeric" autocomplete="off" value="{e(d.get('cnpj', ''))}" placeholder="00.000.000/0000-00">
-<input type="hidden" id="empresa" name="empresa" value="{e(d.get('empresa', ''))}"><div class="achou" id="achou"></div>
+<input type="hidden" id="empresa" name="empresa" value="{e(d.get('empresa', ''))}"><input type="hidden" id="uf" name="uf" value="{e(d.get('uf', ''))}"><div class="achou" id="achou"></div>
 {f'<input type="hidden" name="g" value="{e(d.get("g"))}"><label style="margin-top:12px">E-mail do Google</label><input value="{e(g)}" readonly aria-label="E-mail do Google">' if g else f"""<label for="email" style="margin-top:12px">E-mail</label><input id="email" name="email" type="email" value="{e(d.get('email', ''))}" placeholder="seu@email.com" autocomplete="username" required>
 <label for="senha" style="margin-top:12px">Senha</label><input id="senha" name="senha" type="password" placeholder="mínimo 8 caracteres" minlength="8" autocomplete="new-password" required>"""}
 <label class="ck2"><input type="checkbox" name="aceite" required> <span>Li e aceito os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a></span></label>
@@ -7118,11 +7154,11 @@ p.addEventListener("input", () => {{
 c.addEventListener("input", () => {{
   const v = c.value.replace(/\\D/g, "").slice(0, 14);
   c.value = v.replace(/^(\\d{{2}})(\\d)/, "$1.$2").replace(/^(\\d{{2}})\\.(\\d{{3}})(\\d)/, "$1.$2.$3").replace(/\\.(\\d{{3}})(\\d)/, ".$1/$2").replace(/(\\d{{4}})(\\d)/, "$1-$2");
-  a.textContent = ""; a.style.color = ""; emp.value = "";
+  a.textContent = ""; a.style.color = ""; emp.value = ""; document.getElementById("uf").value = "";
   if (v.length !== 14) return;
   a.textContent = "Buscando na Receita…";
   fetch("https://brasilapi.com.br/api/cnpj/v1/" + v).then((r) => r.ok ? r.json() : Promise.reject()).then((d) => {{
-    emp.value = d.razao_social || ""; a.textContent = "✔ " + (d.razao_social || "") + (d.municipio ? " · " + d.municipio + "/" + d.uf : "");
+    emp.value = d.razao_social || ""; document.getElementById("uf").value = d.uf || ""; a.textContent = "✔ " + (d.razao_social || "") + (d.municipio ? " · " + d.municipio + "/" + d.uf : "");
   }}).catch(() => {{ a.textContent = "Não achei esse CNPJ na Receita. Confira os números."; a.style.color = "#f5b94a"; }});
 }});
 </script>""")
@@ -8788,7 +8824,7 @@ def pagina_privacidade():
     c = _contato_html()
     return _texto_legal("Política de privacidade", [
         ("1. Quem cuida dos seus dados", [f"Esta Política explica como o NaMiraPregão (namirapregao.com.br), oferecido por Rute Pereira da Silva, de Brasília/DF, trata os seus dados pessoais, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Contato para assuntos de privacidade: {c}."]),
-        ("2. Quais dados coletamos", ["<b>Cadastro:</b> nome, e-mail, CPF (para identificar você e dar um só teste grátis por pessoa) e, se você informar, CNPJ e razão social da empresa (a razão social é preenchida automaticamente com dados públicos da Receita Federal) e sua senha, guardada de forma cifrada (nem nós conseguimos ler).",
+        ("2. Quais dados coletamos", ["<b>Cadastro:</b> nome, e-mail, CPF (para identificar você e dar um só teste grátis por pessoa) e, se você informar, CNPJ, razão social e estado da empresa (a razão social e o estado são preenchidos automaticamente com dados públicos da Receita Federal) e sua senha, guardada de forma cifrada (nem nós conseguimos ler).",
                                       "<b>Login com Google:</b> se você entrar pelo Google, recebemos apenas o seu e-mail; o nome e o CPF você informa no cadastro.",
                                       "<b>Uso do serviço:</b> os alertas que você cria (palavras, estados, categorias) e a data do último e-mail enviado.",
                                       "<b>Meus Documentos e foto:</b> os arquivos que você enviar (contrato social, certidões, atestados e outros), com as datas de validade que você informar, e a foto ou logo da conta. Ficam numa área privada: só você acessa pelo site, e servem apenas para você guardar, baixar e receber o aviso de vencimento. Ao remover um documento, o arquivo é apagado.",
@@ -8997,7 +9033,7 @@ def _tratar_contas(handler):
                 if not d["email"]:
                     d = {k: v for k, v in d.items() if k != "g"}
                     raise ValueError("Demorou mais de 1 hora e o acesso pelo Google venceu. Clique em Criar conta com Google de novo.")
-            conta_criar(d.get("nome"), d.get("cpf"), d.get("cnpj"), d.get("empresa"), d.get("email"), "" if d.get("g") else d.get("senha"), google=bool(d.get("g")))
+            conta_criar(d.get("nome"), d.get("cpf"), d.get("cnpj"), d.get("empresa"), d.get("email"), "" if d.get("g") else d.get("senha"), google=bool(d.get("g")), uf=d.get("uf"))
         except ValueError as ex:
             _html(handler, pagina_criar_conta(str(ex), d))
             return True
@@ -9897,14 +9933,20 @@ class Handler(BaseHTTPRequestHandler):
                     pagina = pagina.replace("</head>", "<script>window.NM_CERT=" + json.dumps(cd, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
                 if c.get("dona"):
                     pagina = pagina.replace("</head>", "<script>window.NM_UF_FIXA=1</script></head>", 1)
-                elif u.path in ("/", "/index.html") and not u.query and _situacao(c)["cod"] == "teste":  # primeiros passos, na tela, até a pessoa fechar
-                    pagina = pagina.replace("<!--BOAS-->", BOAS_HTML.replace("__NOME__", escape(_primeiro_nome(c))).replace("__K__", hashlib.sha256((c.get("email") or "").encode()).hexdigest()[:10]), 1)
+                uf_c = "" if c.get("dona") else uf_da_conta(c)
+                if uf_c:  # a busca abre no estado da empresa
+                    pagina = pagina.replace("</head>", f'<script>window.NM_UF="{uf_c}"</script></head>', 1)
+                if u.path in ("/", "/index.html") and u.query.rstrip("=") in ("", "boas-vindas"):  # cumprimento: todas as contas, até a pessoa fechar; /?boas-vindas mostra de novo
+                    est = "DF" if c.get("dona") else uf_c
+                    txt = (f"A busca já abre no seu estado: <b>{UF_NOMES[est]}</b>. " if est else "") + "Para começar, escreva na barra o que você vende."
+                    pagina = pagina.replace("<!--BOAS-->", BOAS_HTML.replace("__TXT__", txt).replace("__NOME__", escape(_primeiro_nome(c))).replace("__K__", hashlib.sha256((c.get("email") or "").encode()).hexdigest()[:10]), 1)
                 if u.path == "/meu-dia":  # Meu dia: quantos dias faltam do plano
                     s = _situacao(c)
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
                     plano = {"nome": "Seu plano" if c.get("dona") else _plano_txt(c), "dias": dias,
                              "texto": "CEO do NaMiraPregão" if c.get("dona") else (("restante" if dias == 1 else "restantes") + (" do teste" if s["cod"] == "teste" else "")) if dias else s["texto"]}
                     vc = _ver_como(self) if c.get("dona") else ""
+                    plano["quem"] = _primeiro_nome(c)
                     plano["selo"] = _selo_plano(c, vc)  # o mesmo selo do topo (Silver, Premium, Black)
                     if c.get("dona"):  # a dona tem o Black, sem vencimento (ou o plano que está vendo em "ver como")
                         plano.update({"plano": {"std": "Silver", "gold": "Premium"}.get(vc, "Black"), "texto": "Sem vencimento · CEO do NaMiraPregão"})
@@ -9948,14 +9990,9 @@ def _iniciar_mirascore():
     threading.Thread(target=MS.aquecer, daemon=True).start()
 
 
-BOAS_HTML = """<section class="bv" id="bv" data-k="__K__" hidden><div class="bv-t"><h2>Que bom ter você aqui, __NOME__!</h2><p>Comece em 3 passos:</p></div>
-    <ol><li><b>Escolha o seu estado</b><span>Na próxima vez, a busca já abre nele.</span><button type="button" data-bv="uf">Escolher o estado</button></li>
-    <li><b>Escreva o que você vende</b><span>Exemplo: papel A4, uniforme, limpeza.</span><button type="button" data-bv="q">Escrever</button></li>
-    <li><b>Receba no seu e-mail</b><span>Crie um alerta e as licitações novas chegam de manhã.</span><a href="/alertas">Criar alerta</a></li></ol>
-    <div class="bv-f"><a href="/como-usar">Ver os vídeos</a><button type="button" data-bv="x">Entendi, fechar</button></div></section>
-<script>(function(){var b=document.getElementById("bv"),k="nm_bv_"+b.dataset.k;try{if(localStorage.getItem(k))return}catch(e){}b.hidden=false;
-b.addEventListener("click",function(e){var t=e.target.closest("[data-bv]");if(!t)return;var v=t.dataset.bv;if(v==="x"){b.hidden=true;try{localStorage.setItem(k,"1")}catch(x){}return}
-var c=document.getElementById(v);c.scrollIntoView({block:"center",behavior:"smooth"});c.focus({preventScroll:true});if(v==="uf"&&c.showPicker)try{c.showPicker()}catch(x){}})})()</script>"""
+BOAS_HTML = """<section class="bv" id="bv" data-k="__K__" hidden><div><h2>Que bom ter você aqui, __NOME__!</h2><p>__TXT__</p></div><button type="button">Entendi</button></section>
+<script>(function(){var b=document.getElementById("bv"),k="nm_bv_"+b.dataset.k;try{if(!/boas-vindas/.test(location.search)&&localStorage.getItem(k))return}catch(e){}b.hidden=false;
+b.querySelector("button").addEventListener("click",function(){b.hidden=true;try{localStorage.setItem(k,"1")}catch(e){}})})()</script>"""
 
 
 def _pagina_mirascore(plano):
