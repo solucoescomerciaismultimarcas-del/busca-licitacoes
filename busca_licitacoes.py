@@ -2730,6 +2730,10 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 @media(max-width:640px){.fn-form{grid-template-columns:1fr}.fn-tag{display:none}.fn-li{display:grid;grid-template-columns:32px 1fr;gap:4px 12px;padding:10px 14px}.fn-li>.fn-ico,.fn-li>.fn-ico-a{grid-row:span 3;align-self:start;margin-top:2px}.fn-info{justify-content:flex-start}.fn-ed{opacity:1;margin-left:-6px}}
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
+.bv{border:1px solid var(--line2);border-radius:16px;background:var(--surf);padding:18px 20px;margin:0 0 16px}.bv[hidden]{display:none}.bv h2{font:800 20px var(--font);margin:0;color:var(--ink)}.bv p{margin:4px 0 0;font:500 15.5px var(--font);color:var(--muted)}
+.bv ol{list-style:none;counter-reset:bv;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0;padding:0}.bv li{counter-increment:bv;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:14px}.bv li b{font:700 16px var(--font);color:var(--ink)}.bv li b::before{content:counter(bv) ". ";color:var(--gold)}.bv li span{font:500 14.5px/1.45 var(--font);color:var(--muted);flex:1}
+.bv button,.bv li a,.bv-f a,html.nm-black:not([data-theme="light"]) .bv button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:700 15px var(--font);text-decoration:none;cursor:pointer;box-shadow:none}.bv button:hover,.bv li a:hover,.bv-f a:hover{border-color:var(--gold)}:root[data-theme="light"] .bv li b::before{color:var(--accent)}.bv-f{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+@media (max-width:760px){.bv{padding:16px}.bv ol{grid-template-columns:1fr}.bv-f>*{flex:1}}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
 .dc-grupo h3{margin:6px 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -2912,7 +2916,7 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
     <a class="aba" id="aba-dia" href="/meu-dia" title="Disputas de hoje, próximas e avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>Meu dia</a>
     <a class="aba" id="aba-msg" href="/mensagens" title="Mensagens do Pregoeiro e disputas ao vivo (abre em janela separada)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mensagens do Pregoeiro <b class="nmsg" id="n-msg" hidden>0</b></a>
     <a class="aba" id="aba-alerta" href="/alertas" title="Escolha o que quer receber no e-mail do dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas</a>
-    <a class="aba" id="aba-docs" href="/documentos" title="Contrato social, certidões e atestados, com aviso de vencimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M8.5 13.5l2.2 2.2 4.8-4.8"/></svg>Minha Empresa</a>
+    <a class="aba" id="aba-docs" href="/documentos" title="Contrato social, certidões e atestados, com aviso de vencimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M8.5 13.5l2.2 2.2 4.8-4.8"/></svg>Meus Documentos</a>
     <a class="aba" id="aba-forn" href="/fornecedores" title="Sua lista de fornecedores: nome, site, telefone e e-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Meus Fornecedores</a>
     <a class="aba" id="aba-gasto" href="/gastos" title="Quanto o governo comprou de cada produto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/></svg>Gastos<span class="so-pc">do governo</span></a>
     <a class="aba" id="aba-score" href="/score" title="MiraScore: veja se um órgão costuma pagar em dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></svg>MiraScore</a>
@@ -2928,6 +2932,7 @@ footer{font-size:12.5px;color:var(--muted)}html.std.nm-grafite:not([data-theme="
   </nav>
 
   <div id="ped" role="status" aria-live="polite"></div>
+  <!--BOAS-->
   <div class="grade">
     <aside id="filtros">
       <details open id="box-uf"><summary>Estado</summary>
@@ -3201,7 +3206,9 @@ if (CIDADE || ORGAO) { PREF.portais = []; PREF.tipo = ""; PREF.cats = []; }
 function salvar() { if (CIDADE || ORGAO) return; try { localStorage.setItem("busca_pref", JSON.stringify(PREF)); } catch (e) {} }
 
 $("#uf").innerHTML = `<option value="BR">Todo o Brasil</option>` + UFS.map(([s, n]) => `<option value="${s}">${s} — ${n}</option>`).join("");
-$("#uf").value = "DF";  // abre sempre no DF; Brasil só se ela escolher
+$("#uf").value = "DF";
+// assinante: abre no último estado que a pessoa escolheu; CEO: abre sempre no DF
+if (!window.NM_UF_FIXA && [...$("#uf").options].some((o) => o.value === PREF.uf)) $("#uf").value = PREF.uf;
 $("#f-prazo").innerHTML = PRAZOS.map(([v, t], i) => `<label class="opc"><input type="radio" name="prazo" value="${v}"${i === 0 ? " checked" : ""}><span>${t}</span></label>`).join("");
 
 function diasAte(s) {
@@ -4731,7 +4738,7 @@ function paginaAtendimento() {
   setInterval(lista, 20000);
 }
 
-// ===================== Meu dia e Minhas participações (dados da extensão + Oportunidades + Minha Empresa) =====================
+// ===================== Meu dia e Minhas participações (dados da extensão + Oportunidades + Meus Documentos) =====================
 function comprasLidas(r) {  // as licitações que a extensão acompanhou, com o resultado de cada item em que você participa
   const agora = Date.now();
   return Object.values((r && r.compras) || {}).map((c) => {
@@ -4896,7 +4903,7 @@ async function paginaMeuDia() {
     const P = window.NM_PLANO || null;
     const linha = (e) => `<a class="md-ev md-${e.st}" href="${e.href}"><span class="md-h">${horaDe(e.t)}${diaDe(e.t) !== hj ? `<small>${new Date(e.t).toLocaleDateString("pt-BR", {weekday: "short", day: "2-digit", month: "2-digit"})}</small>` : ""}</span>
       <span class="md-c"><b>${esc(e.titulo)}</b><small>${esc(e.orgao)}</small>${e.objeto ? `<small class="md-obj">${esc(e.objeto)}</small>` : ""}<span class="md-i">${e.info}</span></span></a>`;
-    const semExt = !r ? `<p class="txt md-aviso">🧩 Instale a extensão do NaMiraPregão no Chrome para ver aqui as disputas ao vivo, as convocações e os prazos do pregoeiro. <a href="/tutorial">Como instalar →</a></p>` : "";
+    const semExt = NO_CELULAR ? `<p class="txt md-aviso">💻 As disputas ao vivo e as convocações do pregoeiro aparecem no computador, com a extensão do NaMiraPregão no Chrome.</p>` : !r ? `<p class="txt md-aviso">🧩 Instale a extensão do NaMiraPregão no Chrome para ver aqui as disputas ao vivo, as convocações e os prazos do pregoeiro. <a href="/tutorial">Como instalar →</a></p>` : "";
     alvo.innerHTML = topo + `
       <div class="md-cards">
         <div class="md-card"><span>Disputas hoje</span><b>${deHoje.length}</b></div>
@@ -4905,7 +4912,7 @@ async function paginaMeuDia() {
         ${P ? `<a class="md-card${P.dias != null && P.dias <= 5 ? " at" : ""}" href="/minha-conta">${P.selo && P.plano ? `<span>${esc(P.nome)}</span><b class="md-selo">${P.selo}</b>` : `<span>${P.selo ? `<span class="md-selo-p">${P.selo}${esc(/anual/i.test(P.nome) ? "Anual" : /mensal/i.test(P.nome) ? "Mensal" : "")}</span>` : esc(P.nome)}</span><b>${P.dias != null ? P.dias + (P.dias === 1 ? " dia" : " dias") : P.plano ? esc(P.plano) : "✓"}</b>`}<small>${esc(P.texto)}</small></a>` : ""}
       </div>${semExt}
       <section class="secao"><h3>⚠ Avisos</h3>${av.length ? `<div class="md-av">${av.map((a) => `<a class="md-a md-a-${a.k}" href="${a.href}"><span class="md-at">${a.txt}</span><span>→</span></a>`).join("")}</div>`
-        : `<p class="txt md-ok">✅ Nada pendente. Sem convocações, sem prazos abertos e seus documentos estão em dia.</p>`}</section>
+        : `<p class="txt md-ok">✅ Nada pendente. ${dc && dc.docs && dc.docs.length ? "Sem convocações, sem prazos abertos e nenhum documento enviado está vencendo." : "Sem convocações e sem prazos abertos."}</p>${dc && dc.docs && !dc.docs.length ? `<p class="txt">📄 Você ainda não enviou seus documentos. <a href="/documentos">Enviar agora →</a></p>` : ""}`}</section>
       <section class="secao"><h3>📅 Hoje</h3>${deHoje.length ? `<div class="md-lista">${deHoje.map(linha).join("")}</div>` : `<p class="txt md-ok">Nenhuma disputa marcada para hoje.</p>`}</section>
       <section class="secao"><h3>🗓 Próximos 7 dias</h3>${proximas.length ? `<div class="md-lista">${proximas.map(linha).join("")}</div>`
         : `<p class="txt md-ok">Nada nos próximos 7 dias. Salve licitações em <a href="/?op=1">Favoritos</a> para elas aparecerem aqui.</p>`}</section>
@@ -8291,7 +8298,7 @@ def pagina_assinar(u, erro="", d=None):
 <p class="grp-pl"><b>Black</b> · tudo do Premium + Painel do Licitante com IA: Manifestação de desclassificação e inabilitação, Calculadora de Lances, Buscador de Fornecedor, Leitor de Edital, Pergunte ao edital e Gerador de Proposta, com 100 créditos de IA por mês</p>
 {_op_plano("blk-mensal", "Black mensal", atual == 'blk-mensal')}
 {_op_plano("blk-anual", "Black anual", atual == 'blk-anual')}
-<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Favoritos e MiraChat</p>
+<p class="grp-pl"><b>Silver</b> · busca em todo o Brasil, alertas diários no e-mail, Favoritos, Meus Fornecedores e MiraChat</p>
 {_op_plano("std-mensal", "Silver mensal", atual == 'std-mensal')}
 {_op_plano("std-anual", "Silver anual", atual == 'std-anual')}
 <div class="cert-box"><b>🔐 Certificado digital e-CNPJ A1</b> <small>(vale 1 ano)</small>
@@ -9888,6 +9895,10 @@ class Handler(BaseHTTPRequestHandler):
                           "razao": uc.get("empresa") or "", "cnpj": _cnpj_fmt(uc.get("cnpj")) if len(_so_numeros(uc.get("cnpj"))) == 14 else "",
                           "resp": uc.get("nome") or "", "email": uc.get("email") or ""}
                     pagina = pagina.replace("</head>", "<script>window.NM_CERT=" + json.dumps(cd, ensure_ascii=False).replace("<", "\\u003c") + "</script></head>", 1)
+                if c.get("dona"):
+                    pagina = pagina.replace("</head>", "<script>window.NM_UF_FIXA=1</script></head>", 1)
+                elif u.path in ("/", "/index.html") and not u.query and _situacao(c)["cod"] == "teste":  # primeiros passos, na tela, até a pessoa fechar
+                    pagina = pagina.replace("<!--BOAS-->", BOAS_HTML.replace("__NOME__", escape(_primeiro_nome(c))).replace("__K__", hashlib.sha256((c.get("email") or "").encode()).hexdigest()[:10]), 1)
                 if u.path == "/meu-dia":  # Meu dia: quantos dias faltam do plano
                     s = _situacao(c)
                     dias = int((s["fim"] - time.time()) // 86400) + 1 if s.get("fim") and not c.get("dona") else None
@@ -9937,6 +9948,16 @@ def _iniciar_mirascore():
     threading.Thread(target=MS.aquecer, daemon=True).start()
 
 
+BOAS_HTML = """<section class="bv" id="bv" data-k="__K__" hidden><div class="bv-t"><h2>Que bom ter você aqui, __NOME__!</h2><p>Comece em 3 passos:</p></div>
+    <ol><li><b>Escolha o seu estado</b><span>Na próxima vez, a busca já abre nele.</span><button type="button" data-bv="uf">Escolher o estado</button></li>
+    <li><b>Escreva o que você vende</b><span>Exemplo: papel A4, uniforme, limpeza.</span><button type="button" data-bv="q">Escrever</button></li>
+    <li><b>Receba no seu e-mail</b><span>Crie um alerta e as licitações novas chegam de manhã.</span><a href="/alertas">Criar alerta</a></li></ol>
+    <div class="bv-f"><a href="/como-usar">Ver os vídeos</a><button type="button" data-bv="x">Entendi, fechar</button></div></section>
+<script>(function(){var b=document.getElementById("bv"),k="nm_bv_"+b.dataset.k;try{if(localStorage.getItem(k))return}catch(e){}b.hidden=false;
+b.addEventListener("click",function(e){var t=e.target.closest("[data-bv]");if(!t)return;var v=t.dataset.bv;if(v==="x"){b.hidden=true;try{localStorage.setItem(k,"1")}catch(x){}return}
+var c=document.getElementById(v);c.scrollIntoView({block:"center",behavior:"smooth"});c.focus({preventScroll:true});if(v==="uf"&&c.showPicker)try{c.showPicker()}catch(x){}})})()</script>"""
+
+
 def _pagina_mirascore(plano):
     global _MS_PAGINA
     if _MS_PAGINA is None:
@@ -9949,6 +9970,8 @@ def _pagina_mirascore(plano):
             p = p.replace("const BR_MAPA = null;/*MAPA*/", "const BR_MAPA = " + mapa.group(1) + ";", 1)
         # dentro da janelinha da lista: só o resultado, sem o cabeçalho e o campo de busca
         p = p.replace("</head>", '<style>.emb .top,.jan .busca,.jan .modos,.emb .familia{display:none!important}.voltas:not(:has(#volta-mapa:not([hidden]))),:is(.no-mapa,.no-feds) .voltas{display:none}html.pag,html.pag body{background:transparent!important}html.pag .wrap,html.pag.no-mapa .wrap{max-width:none;padding:0 0 6px}</style><script>if(window!==window.top){const h=document.documentElement;h.classList.add("emb",window.name==="nm-janela"?"jan":"pag");addEventListener("storage",e=>{if(e.key!=="siga_tema")return;if(e.newValue==="claro")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")});try{if(window.top.document.documentElement.getAttribute("data-theme")==="light")h.setAttribute("data-theme","light");else h.removeAttribute("data-theme")}catch(e){}}</script></head>', 1)
+        if os.environ.get("PORTAL_TRANSPARENCIA_CHAVE"):  # a chave já está no site: o assinante não precisa de uma
+            p = p.replace('<details class="chv">', '<details class="chv" hidden>', 1)
         _MS_PAGINA = p
     return _MS_PAGINA.replace('<html lang="pt-BR">', f'<html lang="pt-BR" class="{plano}">', 1) if plano else _MS_PAGINA
 
