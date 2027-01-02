@@ -2731,9 +2731,10 @@ a.pl-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow
 .dc-cab{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .dc-zip{font:700 14px var(--font);padding:10px 16px;border-radius:10px;background:var(--accent);color:#06121f;text-decoration:none;white-space:nowrap}
 .md-ola{font:800 22px/1.3 var(--font);color:var(--ink);margin:14px 0 0}
-.bv{position:relative;height:0;z-index:30;pointer-events:none}.bv>div{position:absolute;left:0;right:0;top:0;margin:auto;width:fit-content;max-width:calc(100% - 24px);text-align:center;border:1px solid var(--gold);border-radius:16px;background:var(--bg2,var(--surf));padding:14px 30px;box-shadow:0 14px 40px rgba(0,0,0,.4);animation:bvE .6s ease-out;transition:opacity .6s,transform .6s}.bv>div[hidden]{display:none}.bv>div.sai{opacity:0;transform:translateY(-10px)}
-.bv b{display:block;font:800 22px/1.3 var(--font);color:var(--ink)}.bv span{display:block;margin-top:2px;font:500 16.5px/1.4 var(--font);color:var(--muted)}:root[data-theme="light"] .bv>div{border-color:var(--accent);background:#fff;box-shadow:0 12px 32px rgba(30,60,110,.2)}html:not([data-theme="light"]) .bv>div{background:#171B21}
-@keyframes bvE{from{opacity:0;transform:translateY(-12px)}}@media (prefers-reduced-motion:reduce){.bv>div{animation:none;transition:none}}
+#bv[hidden]{display:none}#bv b{font:800 20px/1.25 var(--font);color:var(--ink)}#bv span{font:500 16px/1.3 var(--font);color:var(--muted)}
+.top-t{position:relative}.top-t>h1,.top-t>p{transition:opacity .5s}.top-t.ola>h1,.top-t.ola>p{opacity:0}.top-t>#bv{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 17px;white-space:nowrap;overflow:hidden;opacity:0;transition:opacity .5s}.top-t>#bv[hidden]{display:none}.top-t.ola>#bv{opacity:1}
+.bv>#bv{position:fixed;z-index:60;left:12px;right:80px;bottom:16px;padding:12px 16px;border:1px solid var(--gold);border-radius:14px;background:#171B21;box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none;animation:bvE .5s ease-out;transition:opacity .5s}.bv>#bv b,.bv>#bv span{display:block}.bv>#bv b{font-size:18.5px}.bv>#bv.sai{opacity:0}:root[data-theme="light"] .bv>#bv{background:#fff;border-color:var(--accent);box-shadow:0 10px 28px rgba(30,60,110,.22)}
+@keyframes bvE{from{opacity:0;transform:translateY(12px)}}@media (prefers-reduced-motion:reduce){.bv>#bv{animation:none}}
 .dc-res{display:flex;flex-wrap:wrap;gap:8px}.dc-res span{font:500 13px var(--font);padding:6px 12px;border-radius:999px;background:var(--surf);border:1px solid var(--line);color:var(--muted)}.dc-res b{font-weight:800;color:var(--ink);margin-right:2px}.dc-res .r-av b{color:var(--gold)}.dc-res .r-vc b{color:var(--bad)}html.std.nm-black.nm-grafite:not([data-theme="light"]) .dc-res .r-av b{color:#9A7512}
 .dc-grupo h3{margin:6px 0 10px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .dc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -9991,7 +9992,8 @@ def _iniciar_mirascore():
 BOAS_HTML = """<div class="bv" role="status" data-n="__NOME__"><div id="bv" hidden><b></b><span>Vamos conferir as oportunidades de hoje?</span></div></div>
 <script>(function(){var b=document.getElementById("bv"),d=new Date(),h=d.getHours(),o=h>=5&&h<12?"Bom dia":h>=12&&h<18?"Boa tarde":"Boa noite",v="__K__"+d.toDateString()+o;
 try{if(sessionStorage.getItem("nm_ola")===v)return;sessionStorage.setItem("nm_ola",v)}catch(e){}
-b.firstChild.textContent=o+", "+b.parentNode.dataset.n+"!";b.hidden=false;setTimeout(function(){b.classList.add("sai");setTimeout(function(){b.hidden=true},700)},7000)})()</script>"""
+b.firstChild.textContent=o+", "+b.parentNode.dataset.n+"!";var t=document.querySelector(".top-t"),pc=t&&t.offsetWidth>0;if(pc)t.appendChild(b);b.hidden=false;if(pc){b.offsetWidth;t.classList.add("ola")}
+setTimeout(function(){pc?t.classList.remove("ola"):b.classList.add("sai");setTimeout(function(){b.hidden=true},600)},7000)})()</script>"""
 
 
 def _pagina_mirascore(plano):
